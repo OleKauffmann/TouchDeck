@@ -81,10 +81,12 @@ TouchDeck ist quelloffen (MIT-Lizenz): [github.com/dressler-apps/TouchDeck](http
 ## Abfahrten {#abfahrten}
 Beim Bearbeiten die Haltestelle suchen. Die Kachel zeigt die nächsten Abfahrten, mit Verspätung, soweit der Verkehrsbetrieb sie meldet. Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetMap.
 
-## Spotify-Bibliothek {#spotify}
-Braucht Spotify Premium und die Spotify-App auf dem Mac. Einmal unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, Client-ID in TouchDeck übernehmen und anmelden.
+## Spotify-Kachel {#spotify}
+Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Auf dem Player **halten und ziehen** regelt die Lautstärke. Der Player braucht nur die Spotify-App auf dem Mac.
 
-Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Für die Suche braucht es eine Tastatur. Spotify liefert je Art höchstens 10 Treffer.
+**Bibliothek** (Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
+
+Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
 ## Backup-Status {#backup}
 Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung` und `gueltigTage`.

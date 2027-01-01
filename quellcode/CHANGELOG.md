@@ -1,5 +1,10 @@
 # Release Log
 
+## 1.60 – 01.01.2027
+- Spotify-Kachel mit Cover, Zurück, Play/Pause und Vor; Halten und Ziehen regelt die Lautstärke
+- Die gezeigten Bereiche (Playlists, Alben, Künstler, Als Nächstes, Suche) sind wählbar
+- Suche direkt in der Kachel, mit Bildschirmtastatur
+
 ## 1.51 – 01.01.2027
 - Lautstärke: kompaktere Zeilen; nicht regelbare Geräte lassen sich ausblenden
 

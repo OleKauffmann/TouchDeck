@@ -94,11 +94,21 @@ struct ModulFelder: View {
             Section("Inhalt") { HaltestellenWahl(kachel: $kachel) }
             Section("Aussehen") { titel }
         case .spotify:
+            Section("Bibliothek zeigt") {
+                ForEach(SpotifyKachel.Reiter.allCases, id: \.self) { r in
+                    Toggle(r.name, isOn: Binding {
+                        SpotifyKachel.Reiter.gezeigt(kachel.reiter).contains(r)
+                    } set: { an in
+                        let jetzt = SpotifyKachel.Reiter.gezeigt(kachel.reiter)
+                        kachel.reiter = SpotifyKachel.Reiter.allCases.filter { $0 == r ? an : jetzt.contains($0) }.map(\.rawValue)
+                    })
+                }
+                Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Verhalten") {
-                Text("Antippen öffnet eine Liste oder spielt einen Titel. Gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Anmeldung unter „App → Module → Spotify“.")
+                Text("Player: Antippen wie die Spotify-Tasten, halten und ziehen regelt die Lautstärke. Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
                     .foregroundStyle(.secondary)
             }
-            Section("Aussehen") { titel }
         case .regenradar, .luft:
             Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
             Section("Aussehen") { titel }

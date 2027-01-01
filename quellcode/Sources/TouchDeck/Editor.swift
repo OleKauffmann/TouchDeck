@@ -262,7 +262,7 @@ final class LayoutEditor {
         ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),
         ("Backup-Status", 5, 7, Kachel(typ: .sicherungsstatus)),
         ("Abfahrten (Bus und Bahn)", 9, 9, Kachel(typ: .abfahrten)),
-        ("Spotify-Bibliothek", 12, 12, Kachel(typ: .spotify)),
+        ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
 
     /// Legt den Baustein auf den nächsten freien Platz, notfalls durch Verkleinern eines anderen.

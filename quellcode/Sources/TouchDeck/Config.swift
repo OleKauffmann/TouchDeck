@@ -216,6 +216,8 @@ struct Kachel: Codable, Equatable {
     var datei: String?
     /// Abfahrten: Kennung der Haltestelle bei Transitous.
     var haltestelle: String?
+    /// Spotify: gezeigte Reiter der Bibliothek; ohne Angabe alle, leer nur der Player.
+    var reiter: [String]?
     /// HA-Wert: ring, zahl, status oder schalter; leer = automatisch.
     /// Wetter: „allgemein“ zeigt nie Flugampel, Kp-Wert und goldene Stunde.
     /// Timer: „pomodoro“. Countdown: „jaehrlich“.
@@ -255,6 +257,7 @@ extension Kachel {
         datum = try c.decodeIfPresent(String.self, forKey: .datum)
         datei = try c.decodeIfPresent(String.self, forKey: .datei)
         haltestelle = try c.decodeIfPresent(String.self, forKey: .haltestelle)
+        reiter = try c.decodeIfPresent([String].self, forKey: .reiter)
         darstellung = try c.decodeIfPresent(String.self, forKey: .darstellung)
         sq = try c.decodeIfPresent(SQRegler.self, forKey: .sq)
         kalender = try c.decodeIfPresent([String].self, forKey: .kalender)

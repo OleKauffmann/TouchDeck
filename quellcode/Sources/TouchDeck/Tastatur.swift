@@ -110,7 +110,7 @@ final class Tastatur {
     var ausgabe: Tongeraet? { ton.geraete.first { $0.ausgabe && $0.standard } }
 
     /// Nur mit bekanntem Stand; sonst würde blind geschrieben.
-    private func reglerOeffnen(_ quelle: Tonquelle) {
+    func reglerOeffnen(_ quelle: Tonquelle) {
         let wert: Double?
         let name: String
         switch quelle {

@@ -1,80 +1,202 @@
+import AppKit
 import SwiftUI
 
-/// Bibliothek, Suche und Warteschlange. Antippen öffnet bzw. spielt; gedrückt halten spielt eine Liste sofort
-/// oder reiht einen Titel ein.
+/// Tippen in einer Kachel: Solange sie sucht, nimmt das Deck auch die echte Tastatur an, ohne die App zu aktivieren.
+@MainActor
+enum Tippen {
+    /// Bekommt jeden Anschlag, solange es gesetzt ist.
+    static private(set) var empfaenger: ((NSEvent) -> Void)?
+    /// Vom Fenster gesetzt: Eingaben annehmen bzw. die Tastatur zurückgeben.
+    static var fenster: (Bool) -> Void = { _ in }
+
+    static func beginnen(_ e: @escaping (NSEvent) -> Void) {
+        empfaenger = e
+        fenster(true)
+    }
+
+    static func beenden() {
+        guard empfaenger != nil else { return }
+        empfaenger = nil
+        fenster(false)
+    }
+}
+
+/// Player wie die Spotify-Tasten, dazu Bibliothek, Suche und Warteschlange. Antippen öffnet bzw. spielt; gedrückt
+/// halten spielt eine Liste sofort oder reiht einen Titel ein. Auf dem Player regelt Halten und Ziehen die Lautstärke.
 struct SpotifyKachel: View {
     @Environment(\.u) private var u
     @Environment(ConfigStore.self) private var store
     @Environment(Tastatur.self) private var tastatur
     var kachel: Kachel
 
-    private enum Reiter: String, CaseIterable {
-        case playlists = "Playlists", alben = "Alben", kuenstler = "Künstler", schlange = "Als Nächstes", suche = "Suche"
+    enum Reiter: String, CaseIterable {
+        case playlists, alben, kuenstler, schlange, suche
+
+        var name: String {
+            switch self {
+            case .playlists: "Playlists"
+            case .alben: "Alben"
+            case .kuenstler: "Künstler"
+            case .schlange: "Als Nächstes"
+            case .suche: "Suche"
+            }
+        }
+
+        /// Gewählte Reiter in fester Reihenfolge; ohne Angabe alle.
+        static func gezeigt(_ wahl: [String]?) -> [Reiter] { allCases.filter { wahl?.contains($0.rawValue) ?? true } }
     }
 
-    @State private var reiter = Reiter.playlists
+    @State private var gewaehlt: Reiter?
     /// Geöffnete Listen, die letzte wird gezeigt.
     @State private var weg: [SpotifyWeb.Eintrag] = []
     @State private var liste: [SpotifyWeb.Eintrag] = []
     @State private var suchwort = ""
+    @State private var tasten = false
     @State private var laedt = false
 
     private var web: SpotifyWeb { SpotifyWeb.aktuell }
     private var id: String { store.config.spotifyClientID }
+    private var reiter: [Reiter] { Reiter.gezeigt(kachel.reiter) }
+    private var jetzt: Reiter? { gewaehlt.flatMap { reiter.contains($0) ? $0 : nil } ?? reiter.first }
 
     private struct Stand: Equatable {
-        var reiter: Reiter
+        var reiter: Reiter?
         var weg: [SpotifyWeb.Eintrag]
         var suchwort: String
         var angemeldet: Bool
     }
 
     var body: some View {
-        Glas {
-            VStack(alignment: .leading, spacing: 0.6 * u) {
-                if !web.angemeldet {
-                    Ueberschrift(text: kachel.titel ?? "Spotify")
-                    Text(web.meldung.isEmpty ? "Anmelden unter „App → Module → Spotify“" : web.meldung)
-                        .schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
-                    Spacer(minLength: 0)
-                } else {
-                    kopf
-                    if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
-                    ScrollView {
-                        LazyVStack(spacing: 0.4 * u) {
-                            ForEach(Array(liste.enumerated()), id: \.offset) { _, e in zeile(e) }
-                            if liste.isEmpty {
-                                Text(laedt ? "lädt …" : reiter == .suche && suchwort.isEmpty ? "Oben auf die Lupe tippen" : "nichts gefunden")
-                                    .schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
-                            }
-                        }
+        Glas(waagerecht: 1.2, senkrecht: 1.2) {
+            GeometryReader { g in
+                if reiter.isEmpty {
+                    player(g.size)
+                } else if g.size.width > g.size.height * 1.35 {
+                    HStack(spacing: 1.2 * u) {
+                        let breite = min(g.size.width * 0.36, g.size.height * 0.85)
+                        player(CGSize(width: breite, height: g.size.height)).frame(width: breite)
+                        bibliothek
                     }
-                    .scrollIndicators(.never)
+                } else {
+                    VStack(spacing: u) {
+                        let hoehe = min(g.size.height * 0.24, 13 * u)
+                        player(CGSize(width: g.size.width, height: hoehe)).frame(height: hoehe)
+                        bibliothek
+                    }
                 }
             }
         }
-        .task(id: Stand(reiter: reiter, weg: weg, suchwort: suchwort, angemeldet: web.angemeldet)) { await laden() }
+        .task(id: Stand(reiter: jetzt, weg: weg, suchwort: suchwort, angemeldet: web.angemeldet)) { await laden() }
+        .onDisappear { tastaturZeigen(false) }
+    }
+
+    // MARK: Player
+
+    /// Breit: Cover links, Titel und Tasten rechts. Sonst untereinander.
+    @ViewBuilder private func player(_ g: CGSize) -> some View {
+        let sp = tastatur.spotify
+        if g.width > g.height * 1.6 {
+            HStack(spacing: 1.2 * u) {
+                cover(sp, g.height)
+                VStack(spacing: 0.4 * u) {
+                    titel(sp)
+                    knoepfe(sp, min(g.height * 0.45, 7 * u))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        } else {
+            let taste = min(g.width / 4.2, g.height * 0.18)
+            VStack(spacing: 0.8 * u) {
+                cover(sp, max(min(g.width, g.height - taste - 6 * u), 4 * u))
+                titel(sp)
+                knoepfe(sp, taste)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func titel(_ sp: Spotify) -> some View {
+        VStack(spacing: 0) {
+            Text(sp.fehler ?? (sp.laeuft ? sp.titel : "Spotify läuft nicht")).schrift(u, 1.8, .bold)
+            Text(sp.interpret).schrift(u, 1.5).foregroundStyle(Theme.gedimmt)
+        }
+        .lineLimit(1)
+    }
+
+    private func cover(_ sp: Spotify, _ kante: CGFloat) -> some View {
+        Group {
+            if let bild = sp.cover {
+                Image(nsImage: bild).resizable().scaledToFill()
+            } else {
+                Image(systemName: "music.note").font(.system(size: kante * 0.4)).foregroundStyle(Theme.gedimmt)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.06))
+            }
+        }
+        .frame(width: kante, height: kante)
+        .clipShape(RoundedRectangle(cornerRadius: 1.4 * u))
+        .contentShape(Rectangle())
+        .modifier(PlayerGeste(tippen: { sp.ausfuehren(.cover) }))
+    }
+
+    private func knoepfe(_ sp: Spotify, _ hoehe: CGFloat) -> some View {
+        HStack(spacing: 0.8 * u) {
+            ForEach([SpotifyAktion.zurueck, .playpause, .vor], id: \.self) { a in
+                Image(systemName: a == .zurueck ? "backward.fill" : a == .vor ? "forward.fill" : sp.spielt ? "pause.fill" : "play.fill")
+                    .font(.system(size: hoehe * 0.46, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x1ED760))
+                    .frame(maxWidth: hoehe * 1.5).frame(height: hoehe)
+                    .background(Capsule().fill(.white.opacity(0.1)))
+                    .contentShape(Capsule())
+                    .modifier(PlayerGeste(tippen: { sp.ausfuehren(a) }))
+                    .accessibilityLabel(a.name)
+            }
+        }
+    }
+
+    // MARK: Bibliothek
+
+    @ViewBuilder private var bibliothek: some View {
+        VStack(spacing: 0.6 * u) {
+            if !web.angemeldet {
+                Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Module → Spotify“" : web.meldung)
+                    .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                kopf
+                if jetzt == .suche && weg.isEmpty { suchfeld }
+                if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
+                ScrollView {
+                    LazyVStack(spacing: 0.4 * u) {
+                        ForEach(Array(liste.enumerated()), id: \.offset) { _, e in zeile(e) }
+                        if liste.isEmpty {
+                            Text(laedt ? "lädt …" : jetzt == .suche && suchwort.isEmpty ? "Suchwort eingeben" : "nichts gefunden")
+                                .schrift(u, 1.6).foregroundStyle(Theme.gedimmt)
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+                if tasten && jetzt == .suche && weg.isEmpty { bildschirmtastatur }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var kopf: some View {
-        HStack(spacing: 0.6 * u) {
+        HStack(spacing: 0.5 * u) {
             if let offen = weg.last {
                 knopf("chevron.left") { weg.removeLast() }
                 Text(offen.name).schrift(u, 1.8, .bold).lineLimit(1)
                 Spacer(minLength: 0)
                 if offen.art != "artist" { knopf("play.fill") { spielen(offen) } }
             } else {
-                ForEach(Reiter.allCases, id: \.self) { r in
-                    Text(r.rawValue).schrift(u, 1.5, .bold).lineLimit(1).minimumScaleFactor(0.5)
-                        .foregroundStyle(reiter == r ? Theme.cyan : Theme.gedimmt)
+                ForEach(reiter, id: \.self) { r in
+                    Text(r.name).schrift(u, 1.5, .bold).lineLimit(1).minimumScaleFactor(0.5)
+                        .foregroundStyle(jetzt == r ? Theme.cyan : Theme.gedimmt)
                         .frame(maxWidth: .infinity).frame(height: 3.4 * u).contentShape(Rectangle())
                         .onTapGesture {
-                            if r == .suche { Dialog.nachher { sucheFragen() } }
-                            reiter = r
+                            gewaehlt = r
+                            tastaturZeigen(r == .suche)
                         }
-                }
-                knopf(reiter == .suche ? "magnifyingglass" : "arrow.clockwise") {
-                    if reiter == .suche { Dialog.nachher { sucheFragen() } } else { Task { await laden() } }
                 }
             }
         }
@@ -85,6 +207,74 @@ struct SpotifyKachel: View {
             .background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
             .onTapGesture(perform: aktion)
     }
+
+    // MARK: Suche
+
+    private var suchfeld: some View {
+        HStack(spacing: 0.8 * u) {
+            Image(systemName: "magnifyingglass").schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
+            Text(suchwort.isEmpty ? "Titel, Künstler, Album …" : suchwort + (tasten ? "|" : ""))
+                .schrift(u, 1.7).foregroundStyle(suchwort.isEmpty ? Theme.gedimmt : Theme.text)
+                .lineLimit(1).truncationMode(.head)
+            Spacer(minLength: 0)
+            if !suchwort.isEmpty {
+                Image(systemName: "xmark.circle.fill").schrift(u, 1.9).foregroundStyle(Theme.gedimmt)
+                    .frame(width: 3.4 * u, height: 3.4 * u).contentShape(Rectangle())
+                    .onTapGesture { suchwort = "" }
+            }
+        }
+        .padding(.horizontal, u).frame(height: 3.8 * u)
+        .background(RoundedRectangle(cornerRadius: u).fill(.black.opacity(0.35)))
+        .contentShape(Rectangle())
+        .onTapGesture { tastaturZeigen(!tasten) }
+    }
+
+    private static let reihen = ["1234567890", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"]
+
+    private var bildschirmtastatur: some View {
+        VStack(spacing: 0.4 * u) {
+            ForEach(Self.reihen, id: \.self) { reihe in
+                HStack(spacing: 0.4 * u) {
+                    ForEach(reihe.map(String.init), id: \.self) { z in taste(z) { suchwort += z } }
+                    if reihe == Self.reihen.last { taste("⌫") { suchwort = String(suchwort.dropLast()) } }
+                }
+            }
+            HStack(spacing: 0.4 * u) {
+                taste("Leerzeichen") { suchwort += " " }
+                taste("Fertig") { tastaturZeigen(false) }.frame(width: 12 * u)
+            }
+        }
+    }
+
+    private func taste(_ text: String, _ aktion: @escaping () -> Void) -> some View {
+        Text(text).schrift(u, 1.8, .bold).lineLimit(1).minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity).frame(height: 3.8 * u)
+            .background(RoundedRectangle(cornerRadius: 0.7 * u).fill(.white.opacity(0.13)))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: aktion)
+    }
+
+    private func tastaturZeigen(_ an: Bool) {
+        guard an else {
+            if tasten { Tippen.beenden() }
+            tasten = false
+            return
+        }
+        guard !Sperre.aktiv else { return }
+        tasten = true
+        Tippen.beginnen { e in
+            switch e.keyCode {
+            case 51: suchwort = String(suchwort.dropLast())
+            // Eingabe und Esc schließen die Tastatur.
+            case 36, 53, 76: tastaturZeigen(false)
+            default:
+                // Pfeil- und Funktionstasten liefern Zeichen aus dem privaten Bereich.
+                suchwort += (e.characters ?? "").filter { z in z.unicodeScalars.allSatisfy { $0.value >= 32 && !(0xE000...0xF8FF).contains($0.value) } }
+            }
+        }
+    }
+
+    // MARK: Liste
 
     private func zeile(_ e: SpotifyWeb.Eintrag) -> some View {
         HStack(spacing: u) {
@@ -97,10 +287,13 @@ struct SpotifyKachel: View {
             .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 0.8 * u).frame(height: 4.4 * u)
+        .padding(.horizontal, 0.8 * u).frame(height: 4.2 * u)
         .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(0.06)))
         .contentShape(Rectangle())
-        .onTapGesture { e.art == "track" || e.art == "episode" ? spielen(e) : weg.append(e) }
+        .onTapGesture {
+            tastaturZeigen(false)
+            if e.art == "track" || e.art == "episode" { spielen(e) } else { weg.append(e) }
+        }
         .onLongPressGesture {
             if e.art == "track" || e.art == "episode" { Task { await web.einreihen(e, id) } } else { spielen(e) }
         }
@@ -112,28 +305,63 @@ struct SpotifyKachel: View {
         tastatur.spotify.abspielen(e.uri, in: kontext)
     }
 
-    private func sucheFragen() {
-        guard !Sperre.aktiv, let text = Dialog.text("Bei Spotify suchen", "Titel, Künstler, Album oder Playlist", suchwort) else { return }
-        weg = []
-        suchwort = text
-    }
-
     private func laden() async {
-        guard web.angemeldet else { return }
+        guard web.angemeldet, let jetzt else { return }
+        // Beim Tippen erst suchen, wenn kurz nichts kommt.
+        if jetzt == .suche && weg.isEmpty {
+            try? await Task.sleep(for: .milliseconds(500))
+            if Task.isCancelled { return }
+        }
         laedt = true
         defer { laedt = false }
         liste = []
         let neu: [SpotifyWeb.Eintrag]? = if let offen = weg.last {
             await web.inhalt(offen, id)
         } else {
-            switch reiter {
+            switch jetzt {
             case .playlists: await web.playlists(id)
             case .alben: await web.alben(id)
             case .kuenstler: await web.kuenstler(id)
             case .schlange: await web.warteschlange(id)
-            case .suche: suchwort.isEmpty ? [] : await web.suchen(suchwort, id)
+            case .suche: suchwort.trimmingCharacters(in: .whitespaces).isEmpty ? [] : await web.suchen(suchwort, id)
             }
         }
         if !Task.isCancelled { liste = neu ?? [] }
+    }
+}
+
+/// Wie auf den Spotify-Tasten: Antippen löst aus, Halten öffnet den Lautstärkeregler, Ziehen stellt ihn.
+private struct PlayerGeste: ViewModifier {
+    @Environment(\.u) private var u
+    @Environment(Tastatur.self) private var tastatur
+    var tippen: () -> Void
+    @State private var warten: Task<Void, Never>?
+    @State private var gehalten = false
+    @State private var zug: CGFloat = 0
+    @State private var beginn: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content.gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { d in
+                if warten == nil {
+                    gehalten = false
+                    warten = Task {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        guard !Task.isCancelled else { return }
+                        gehalten = true
+                        beginn = zug
+                        tastatur.reglerOeffnen(.spotify)
+                    }
+                }
+                zug = d.translation.height
+                if tastatur.lautregler != nil { tastatur.reglerZiehen(zug - beginn, strecke: 50 * u) }
+            }
+            .onEnded { d in
+                warten?.cancel()
+                warten = nil
+                zug = 0
+                if gehalten { tastatur.reglerSchliessen() }
+                else if hypot(d.translation.width, d.translation.height) < 4 * u { tippen() }
+            })
     }
 }

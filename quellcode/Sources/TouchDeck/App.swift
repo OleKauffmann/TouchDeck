@@ -289,6 +289,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         editor.auswahlGewechselt = { [weak self] in
             if self?.fenster.firstResponder is NSText { self?.fenster.makeFirstResponder(nil) }
         }
+        // Eine suchende Kachel bekommt die Tastatur, ohne dass TouchDeck nach vorn kommt.
+        Tippen.fenster = { [weak self] an in
+            guard let self, let deck = self.fenster as? Deckfenster, !self.editor.aktiv else { return }
+            deck.nimmtEingaben = an
+            if an {
+                deck.makeKeyAndOrderFront(nil)
+            } else if deck.isKeyWindow {
+                deck.orderOut(nil)
+                deck.orderFrontRegardless()
+            }
+        }
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            let verbraucht = MainActor.assumeIsolated {
+                guard let empfaenger = Tippen.empfaenger, e.window === self?.fenster,
+                      e.modifierFlags.isDisjoint(with: [.command, .control]) else { return false }
+                empfaenger(e)
+                return true
+            }
+            return verbraucht ? nil : e
+        }
         // Rücktaste und Entfernen (51, 117), außer beim Tippen in ein Feld.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             let verbraucht = MainActor.assumeIsolated {
@@ -434,6 +454,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Beim Bearbeiten nimmt das Fenster Eingaben an und ist groß genug für das Panel.
     private func bearbeiten(_ an: Bool) {
         guard let deck = fenster as? Deckfenster else { return }
+        if an { Tippen.beenden() }
         deck.nimmtEingaben = an
         if an {
             let inhalt = deck.contentLayoutRect.size
