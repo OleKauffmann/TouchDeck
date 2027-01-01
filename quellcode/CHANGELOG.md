@@ -1,5 +1,11 @@
 # Release Log
 
+## 4.12 – 01.01.2027
+### Besser
+- Bei verdeckter Menüleiste liegt das Deck auch über den Einblendungen von Menüleisten-Verwaltern wie Barbee
+### Behoben
+- Auf einen anderen Bildschirm gezogen, schrumpft das Fenster nicht mehr zu einem kleinen Streifen
+
 ## 4.11 – 01.01.2027
 ### Besser
 - „Was ist neu“ steht nicht mehr im Menü; die Release Notes öffnen sich über „Version“ in der Titelleiste oder in der Mac-Menüleiste

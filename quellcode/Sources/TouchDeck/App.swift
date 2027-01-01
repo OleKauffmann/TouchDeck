@@ -122,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Die Menüleiste ist gerade verdeckt; Fensterlage davor.
     private var verdeckt = false
     private var vorDemVerdecken: NSRect?
+    private var ziehen: Task<Void, Never>?
     private lazy var anheftung = Anheftung(fenster: fenster)
     /// Fensterlage vor dem Anheften.
     private var vorDemAnheften: NSRect?
@@ -202,6 +203,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.aufBildschirm()
             }
         }
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: fenster, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.nachDemZiehen() }
+        }
         bildschirmUebernehmen()
         bildschirmBeobachten()
         aufBildschirm()
@@ -245,6 +249,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             r.size = NSSize(width: (r.width * faktor).rounded(), height: (r.height * faktor).rounded())
             r.origin = NSPoint(x: platz.midX - r.width / 2, y: platz.midY - r.height / 2)
             fenster.setFrame(r, display: true)
+        }
+    }
+
+    /// macOS gibt einem gefüllten Fenster beim Wegziehen seine frühere, kleine Größe zurück. Nach dem Loslassen
+    /// bekommt es deshalb wieder die Größe, die zu dem Bildschirm passt, auf dem es jetzt liegt.
+    private func nachDemZiehen() {
+        ziehen?.cancel()
+        ziehen = Task { [weak self] in
+            repeat {
+                try? await Task.sleep(for: .milliseconds(150))
+                if Task.isCancelled { return }
+            } while NSEvent.pressedMouseButtons != 0
+            guard let self, !self.anheftung.aktiv, !self.fenster.inLiveResize, let schirm = self.fenster.screen,
+                  let neu = Fensterlage.nachZiehen(self.fenster.frame, voll: schirm.frame, sichtbar: schirm.visibleFrame,
+                                                   hochkant: self.store.config.layout.istHochkant, verdeckt: self.verdeckt)
+            else { return }
+            self.fenster.setFrame(neu, display: true)
         }
     }
 
@@ -540,7 +561,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func ebeneSetzen() {
         // Bei verdeckter Menüleiste liegt das Deck auch über Menüleiste und Dock seines Bildschirms.
-        fenster.level = verdeckt ? .statusBar : store.config.immerImVordergrund || anheftung.aktiv ? .floating : .normal
+        fenster.level = verdeckt ? Fensterlage.ueberLeisten : store.config.immerImVordergrund || anheftung.aktiv ? .floating : .normal
         Dialog.ueber = fenster.level
         Dialog.deck = fenster
         Fensterwache.pruefen()

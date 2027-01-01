@@ -13,7 +13,7 @@ Beim ersten Start öffnet sich die Einrichtung. Alles, was dort steht, findest D
 - **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
 - **Plugins:** Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus; aufgeklappt richtest Du es ein; eigene lassen sich dort hinzufügen und entfernen. Alle liegen im Ordner `~/Library/Application Support/TouchDeck/Plugins` („Mitgeliefert“ und „Eigene“). Jedes Plugin hat eine Version; eine erlaubte eigene mit höherer Version ersetzt die mitgelieferte (wirkt nach einem Neustart). Ein Plugin läuft mit allen Rechten von TouchDeck, deshalb nur Vertrautes laden. Vorlage für eigene: Ordner `Beispiele/Hallo` im Quellcode.
 - **An den Bildschirmrand heften** (Menü oder Einstellungen → Allgemein): Das Deck verschwindet am linken, rechten, oberen oder unteren Rand, nur eine kleine Lasche bleibt. Mit der Maus darauf (oder per Tipp) fährt es herein und verschwindet wieder, sobald die Maus es verlässt. Beim Bearbeiten bleibt es offen. Bei verdeckter Menüleiste ruht die Funktion.
-- **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer.
+- **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer. Auch Einblendungen von Menüleisten-Verwaltern wie Barbee liegen dann dahinter.
 
 ## Touch-Bedienung {#touch}
 Wähle unter **Einstellungen → Bildschirm** den Touch-Monitor. TouchDeck liest den Touchscreen dann selbst und legt Berührungen auf diesen Bildschirm, solange es läuft.
