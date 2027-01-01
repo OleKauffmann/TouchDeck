@@ -179,13 +179,16 @@ enum Plugins {
         Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
     }
 
+    /// Das Plugin, das eine Tastenart mitbringt.
+    static func fuer(_ art: Taste.Art) -> TouchDeckPlugin? { Verzeichnis.taste(art.rawValue).flatMap { geladen[$0.modul] } }
+
     static func takt(_ typen: Set<String>) {
         for p in geladen.values { p.takt(typen) }
     }
 
     static func anmelden(_ plugin: TouchDeckPlugin) {
         geladen[plugin.kennung] = plugin
-        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock)
+        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock, tasten: plugin.tasten)
     }
 
     static func fuer(_ typ: Kachel.Typ) -> TouchDeckPlugin? { Verzeichnis.modul(typ).flatMap { geladen[$0] } }
@@ -287,5 +290,13 @@ struct PluginFehlt: View {
         Glas(ausrichtung: .center) {
             Text("Plugin „\(name)“ fehlt").schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
         }
+    }
+}
+
+extension Taste {
+    /// Was ein Plugin von der Belegung sieht.
+    var daten: TasteDaten {
+        get { TasteDaten(titel: titel, ziel: ziel, werte: werte ?? [:]) }
+        set { (titel, ziel, werte) = (newValue.titel, newValue.ziel, newValue.werte.isEmpty ? nil : newValue.werte) }
     }
 }

@@ -149,6 +149,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Bundle.main.bundleURL.pathExtension == "app" { Plugins.ordnerAnlegen() }
         Plugins.werteVerbinden(store)
+        Wirt.melden = { Dialog.melden($0) }
+        Wirt.kuerzelSenden = { code, flags in
+            guard !Sperre.aktiv, Senden.erlaubt else { return false }
+            Senden.kuerzel(Kuerzel(code: code, flags: NSEvent.ModifierFlags(rawValue: flags), zeichen: nil))
+            return true
+        }
         Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
         Wirt.dateiWaehlen = { hinweis, endung, fertig in
             Dialog.nachher {

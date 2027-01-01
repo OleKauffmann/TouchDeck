@@ -198,7 +198,7 @@ struct AppPanel: View {
                     p.einstellungen()
                 } else {
                     Section {
-                        Text(modul == .teams ? "Keine Einstellungen. Teams-Aktionen wählst Du beim Belegen einer Taste."
+                        Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
                              : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
                             .foregroundStyle(.secondary)
                     }

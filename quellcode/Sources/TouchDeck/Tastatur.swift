@@ -282,21 +282,6 @@ final class Tastatur {
             } else {
                 ha.ausloesen(id)
             }
-        case .teams:
-            guard let aktion = taste.ziel.flatMap(TeamsAktion.init) else { return true }
-            guard darfSenden() else { return false }
-            guard let teams = NSRunningApplication.runningApplications(withBundleIdentifier: "com.microsoft.teams2").first else {
-                melden("Teams läuft nicht.")
-                return false
-            }
-            // Teams muss vorn sein, sonst kommt das Kürzel nicht an; danach zurück.
-            let davor = NSWorkspace.shared.frontmostApplication
-            teams.activate()
-            try? await Task.sleep(for: .milliseconds(350))
-            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == teams.processIdentifier else { return false }
-            Senden.kuerzel(aktion.kuerzel)
-            try? await Task.sleep(for: .milliseconds(150))
-            if aktion != .auflegen, davor?.processIdentifier != teams.processIdentifier { davor?.activate() }
         case .haGruppe:
             guard ha.verbunden, let ids = taste.ziele else { return false }
             // Ist eines an, geht alles aus, sonst alles an.
@@ -330,6 +315,9 @@ final class Tastatur {
             try? await Task.sleep(for: .seconds(min(max(Double(taste.ziel ?? "") ?? 1, 0), 60)))
         case .ordner, .zurueck, .seiteVor, .seiteZurueck, .mehrfach, .thermostat:
             break
+        default:
+            guard let p = Plugins.fuer(taste.art) else { melden("Das Plugin dieser Taste fehlt."); return false }
+            return await p.tasteAusfuehren(taste.art.rawValue, taste.daten)
         }
         return true
     }
@@ -447,7 +435,6 @@ final class Tastatur {
         case .mehrfach: neu = Taste(art: .mehrfach, titel: "Sequenz", zeichen: "square.stack.3d.up.fill", schritte: [])
         case .spotify: neu = .spotify(.playpause)
         case .medien: neu = .medien(.playpause)
-        case .teams: neu = Taste(art: .teams, ziel: TeamsAktion.mute.rawValue)
         case .layout:
             let l = layouts.first { $0.id != aktivesLayout } ?? layouts.first
             neu = Taste(art: .layout, titel: l?.name, ziel: l?.id)
@@ -455,6 +442,12 @@ final class Tastatur {
         case .seiteZurueck: neu = Taste(art: .seiteZurueck)
         case .seiteVor: neu = Taste(art: .seiteVor)
         case .pause: neu = Taste(art: .pause, ziel: "1")
+        default:
+            let art = Taste.Art(rawValue: art.rawValue)
+            guard let p = Plugins.fuer(art) else { return nil }
+            var t = Taste(art: art)
+            t.daten = p.tasteNeu(art.rawValue)
+            neu = t
         }
         guard var t = neu else { return nil }
         if schritt { return t }

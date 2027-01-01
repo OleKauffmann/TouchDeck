@@ -78,10 +78,6 @@ struct TasteFelder: View {
             Picker("Aktion", selection: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }) {
                 ForEach(MedienAktion.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
             }
-        case .teams:
-            Picker("Aktion", selection: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }) {
-                ForEach(TeamsAktion.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-            }
         case .layout:
             Picker("Layout", selection: Binding { taste.ziel ?? "" } set: { id in
                 var neu = taste
@@ -106,6 +102,12 @@ struct TasteFelder: View {
             Text("\(max((taste.tasten?.count ?? 1) - 1, 0)) Tasten im Ordner").foregroundStyle(.secondary)
         case .zurueck, .seiteVor, .seiteZurueck:
             Text("Hier gibt es nichts zu wählen.").foregroundStyle(.secondary)
+        default:
+            if let p = Plugins.fuer(taste.art) {
+                p.tasteEinstellungen(taste.art.rawValue, Binding { taste.daten } set: { taste.daten = $0 })
+            } else {
+                Text("Das Plugin dieser Taste fehlt. Die Belegung bleibt erhalten.").foregroundStyle(.secondary)
+            }
         }
     }
 

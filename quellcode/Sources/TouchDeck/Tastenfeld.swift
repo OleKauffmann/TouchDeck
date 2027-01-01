@@ -331,14 +331,14 @@ struct TasteView: View {
                 symbol("square.stack.3d.up.fill", t.titel, Theme.pink)
             }
         case .haGruppe: gruppe(t)
-        case .teams:
-            let aktion = t.ziel.flatMap(TeamsAktion.init)
-            symbol(aktion?.symbol ?? "questionmark", t.titel ?? aktion?.name, aktion == .auflegen ? Theme.rot : Theme.violett)
         case .thermostat: thermostat(t)
         case .pause: symbol("pause.circle", t.titel, Theme.gedimmt)
         case .ha: homeAssistant(t)
         case .sq: mischpult(t)
         case .layout: symbol("rectangle.3.group.fill", t.titel, t.ziel == tastatur.aktivesLayout ? Theme.gruen : Theme.blau)
+        default:
+            let bild = Plugins.fuer(t.art)?.tasteBild(t.art.rawValue, t.daten)
+            symbol(bild?.symbol ?? "questionmark", t.titel ?? bild?.titel, bild?.farbe ?? Theme.gedimmt)
         }
     }
 

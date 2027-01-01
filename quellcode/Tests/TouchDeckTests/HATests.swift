@@ -84,7 +84,7 @@ func verbindungZumTestserver() async throws {
     let c = Config.erststart
     #expect(c.layouts.count == 1 && c.bildschirm == nil && c.pluginWerte["wetter"]?["drohne"] == "0")
     #expect(c.moduleAus == Set(Modul.allCases))
-    #expect(!c.tastenarten(schritt: false).contains { [.ha, .sq, .spotify, .teams].contains($0) })
+    #expect(!c.tastenarten(schritt: false).contains { [Tastenart.ha, .sq, .spotify, Tastenart(rawValue: "teams")].contains($0) })
     #expect(Config.ortDerZeitzone("America/New_York") == "New York" && Config.ortDerZeitzone("GMT").isEmpty)
     // Alle Bausteine liegen im Raster und verdecken sich nicht, alle Programme gibt es.
     #expect(c.layout.bausteine.allSatisfy(c.layout.frei))

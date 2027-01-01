@@ -36,6 +36,42 @@ public struct KachelArt: Sendable {
     }
 }
 
+/// Eine Tastenart, die ein Plugin anbietet; auch als Schritt einer Sequenz.
+public struct TastenArt: Sendable {
+    /// Steht so im Layout.
+    public var typ: String
+    /// Name im Menü der Tastenarten.
+    public var name: String
+    public var symbol: String
+
+    public init(typ: String, name: String, symbol: String) {
+        (self.typ, self.name, self.symbol) = (typ, name, symbol)
+    }
+}
+
+/// Die Belegung einer Taste, soweit ein Plugin sie lesen und ändern darf.
+public struct TasteDaten: Sendable, Equatable {
+    public var titel: String?
+    /// Wofür die Taste steht: eine Aktion, ein Gerät, eine Adresse.
+    public var ziel: String?
+    public var werte: [String: String]
+
+    public init(titel: String? = nil, ziel: String? = nil, werte: [String: String] = [:]) {
+        (self.titel, self.ziel, self.werte) = (titel, ziel, werte)
+    }
+}
+
+/// Wie eine Taste aussieht: Zeichen, Farbe und Beschriftung.
+public struct TasteBild {
+    public var symbol: String
+    public var farbe: Color
+    public var titel: String?
+
+    public init(symbol: String, farbe: Color, titel: String? = nil) {
+        (self.symbol, self.farbe, self.titel) = (symbol, farbe, titel)
+    }
+}
+
 /// Die Einstellungen einer Kachel im Layout, soweit ein Plugin sie lesen und ändern darf.
 public struct KachelDaten: Sendable, Equatable {
     /// Alarm, wenn die letzte Sicherung so viele Tage alt ist.
@@ -75,6 +111,16 @@ public struct KachelDaten: Sendable, Equatable {
     open var grundstock: Bool { false }
     /// Alle zwei Sekunden, mit den Kachelarten aller Layouts: für Daten, die auch unsichtbar gesammelt werden.
     open func takt(_ typen: Set<String>) {}
+
+    open var tasten: [TastenArt] { [] }
+    /// Belegung einer frisch angelegten Taste.
+    open func tasteNeu(_ typ: String) -> TasteDaten { TasteDaten() }
+    open func tasteBild(_ typ: String, _ daten: TasteDaten) -> TasteBild { TasteBild(symbol: "questionmark", farbe: Theme.text, titel: daten.titel) }
+    /// `false`, wenn es nicht ging und eine Sequenz abbrechen soll.
+    open func tasteAusfuehren(_ typ: String, _ daten: TasteDaten) async -> Bool { false }
+    open func tasteEinstellungen(_ typ: String, _ daten: Binding<TasteDaten>) -> AnyView { AnyView(EmptyView()) }
+    /// Beschreibung in der Liste einer Sequenz.
+    open func tasteKurz(_ typ: String, _ daten: TasteDaten) -> String { tasteBild(typ, daten).titel ?? name }
     /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
     open var freigaben: Set<String> { [] }
 

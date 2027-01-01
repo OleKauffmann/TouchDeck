@@ -5,11 +5,11 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     var id: String { rawValue }
 
     static let homeAssistant = Modul(rawValue: "homeAssistant"), sq = Modul(rawValue: "sq")
-    static let spotify = Modul(rawValue: "spotify"), teams = Modul(rawValue: "teams")
+    static let spotify = Modul(rawValue: "spotify")
 
     private static let eingebaut: [Modul: String] = [
         .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ", .spotify: "Spotify",
-        .teams: "Microsoft Teams",
+       
     ]
     /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
     private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "wetter", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten",
@@ -40,8 +40,9 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
         case .ha: self = .homeAssistant
         case .sq: self = .sq
         case .spotify: self = .spotify
-        case .teams: self = .teams
-        default: return nil
+        default:
+            guard let kennung = Verzeichnis.taste(art.rawValue)?.modul else { return nil }
+            self.init(rawValue: kennung)
         }
     }
 }
