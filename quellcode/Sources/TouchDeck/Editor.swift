@@ -438,6 +438,7 @@ extension Kachel.Typ {
             case .alltag: .alltag
             case .mac: .mac
             case .draussen: .draussen
+            @unknown default: .mac
             }
         }
         if let modul = Modul(self) { return .modul(modul) }

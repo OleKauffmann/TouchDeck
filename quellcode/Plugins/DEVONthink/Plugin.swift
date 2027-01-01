@@ -18,7 +18,7 @@ final class DevonthinkErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_DevonthinkPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 5 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_DevonthinkPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

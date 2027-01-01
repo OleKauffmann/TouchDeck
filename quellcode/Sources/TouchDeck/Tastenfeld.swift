@@ -361,7 +361,9 @@ struct TasteView: View {
     /// Eine Taste, wie ihr Plugin sie beschreibt.
     @ViewBuilder private func pluginTaste(_ t: Taste) -> some View {
         let bild = Plugins.fuer(t.art)?.tasteBild(t.art.rawValue, t.daten)
-        if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
+        if let ansicht = bild?.ansicht {
+            beschriftet(bild?.titel) { ansicht }
+        } else if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
             Color.clear
                 .overlay(Image(nsImage: foto).resizable().scaledToFill())
                 .overlay(alignment: .bottom) {

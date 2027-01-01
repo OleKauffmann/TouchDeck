@@ -1,6 +1,12 @@
 import AppKit
 import SwiftUI
 
+// Regeln, damit gebaute Plugins weiterlaufen (Library Evolution ist an, siehe Kit/Package.swift):
+// 1. Nichts Öffentliches entfernen, umbenennen oder in seiner Signatur ändern, auch nicht um Parameter mit Vorgabe.
+// 2. Neue Angaben als `public var` mit Vorgabewert ergänzen, nicht als Parameter eines vorhandenen `init`.
+// 3. Neue Einstiege als `open func` bzw. `open var` mit brauchbarer Vorgabe, dann `schnittstelle` erhöhen.
+// `tools/abi.sh` prüft Regel 1 bei jedem Bau.
+
 /// Abschnitt im Menü „+ Neu“ für allgemeine Kacheln; ohne Angabe steht die Art beim Plugin selbst.
 public enum KachelGruppe: String, Sendable {
     case alltag, mac, draussen
@@ -34,6 +40,8 @@ public struct KachelArt: Sendable {
     public var werte: [String: String]
     /// Steht im leeren Feld „Titel“; ohne Angabe „ohne“.
     public var titelHinweis: String?
+    /// Für Angaben, die es noch nicht als eigenes Feld gibt.
+    public var extras: [String: String] = [:]
 
     public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1,
                 gruppe: KachelGruppe? = nil, farbe: String? = nil, werte: [String: String] = [:],
@@ -54,6 +62,7 @@ public struct TastenArt: Sendable {
     public var symbol: String
     /// Unter diesem Menüpunkt; ohne Angabe ein eigener. So teilen sich mehrere Arten eine Auswahl.
     public var familie: String?
+    public var extras: [String: String] = [:]
 
     public init(typ: String, name: String, symbol: String, familie: String? = nil) {
         (self.typ, self.name, self.symbol, self.familie) = (typ, name, symbol, familie)
@@ -88,6 +97,9 @@ public struct TasteBild {
     public var unterzeile: String?
     /// Die Taste leuchtet in der Farbe, etwa weil das Licht an ist.
     public var hervorgehoben: Bool
+    /// Eigene Zeichnung statt Zeichen und Wert; die App setzt nur den Titel darunter.
+    public var ansicht: AnyView?
+    public var extras: [String: String] = [:]
 
     public init(symbol: String, farbe: Color, titel: String? = nil, wert: String? = nil, bild: NSImage? = nil, zeilen: [String] = [],
                 unterzeile: String? = nil, hervorgehoben: Bool = false) {
@@ -110,7 +122,7 @@ public struct TastenRegler {
     }
 }
 
-public enum FreigabeStand: Equatable, Sendable {
+@frozen public enum FreigabeStand: Equatable, Sendable {
     case erteilt, fehlt, offen, unbekannt
 }
 
@@ -173,8 +185,10 @@ public struct VerbindungsHinweis {
 /// Ein Modul als Plugin. Die Bibliothek `libXyPlugin.dylib` exportiert dazu `touchDeckSchnittstelle_XyPlugin`
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
-    /// Erhöhen, sobald sich etwas Öffentliches in TouchDeckKit unverträglich ändert.
-    public static let schnittstelle: Int32 = 5
+    /// Bei jeder Ergänzung erhöhen. Ältere Plugins bis hinab zu `mindestens` laufen weiter.
+    public static var schnittstelle: Int32 { 6 }
+    /// Erst nach einer unverträglichen Änderung anheben; dann müssen alle Plugins neu gebaut werden.
+    public static var mindestens: Int32 { 6 }
 
     public override init() { super.init() }
 
@@ -231,6 +245,10 @@ public struct VerbindungsHinweis {
     /// Freigaben, die schon das eingeschaltete Plugin braucht, auch ohne Kachel.
     open var dauerFreigaben: Set<String> { [] }
     open var netzVerbunden: Bool { false }
+    /// Vor dem Beenden der App.
+    open func appEnde() {}
+    /// Offener Weg für alles, wofür es noch keinen eigenen Einstieg gibt; `nil`: kennt das Plugin nicht.
+    open func nachricht(_ name: String, _ werte: [String: String]) -> [String: String]? { nil }
     /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
     open var freigaben: Set<String> { [] }
 

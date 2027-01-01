@@ -22,7 +22,7 @@ final class SynologyErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_SynologyPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 5 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_SynologyPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

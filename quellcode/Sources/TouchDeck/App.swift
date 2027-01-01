@@ -790,6 +790,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        for p in Plugins.geladen.values { p.appEnde() }
         touch.beenden()
     }
 

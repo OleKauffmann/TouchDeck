@@ -125,7 +125,7 @@ struct HAKachelWahl: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_HomeAssistantPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 5 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_HomeAssistantPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

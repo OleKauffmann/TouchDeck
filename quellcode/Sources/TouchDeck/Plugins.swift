@@ -198,6 +198,16 @@ enum Plugins {
             layout.kacheln.compactMap(\.taste).forEach(sammeln)
             return (layout.kacheln.map(\.daten), tasten)
         }
+        Wirt.frage = { name, werte in
+            switch name {
+            case "version": return ["version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""]
+            case "oeffnen":
+                guard let ziel = werte["ziel"] else { return nil }
+                Oeffnen.ausfuehren(ziel)
+                return [:]
+            default: return nil
+            }
+        }
         Wirt.werte = { store.config.pluginWerte[$0] ?? [:] }
         Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
     }
@@ -266,7 +276,7 @@ enum Plugins {
         }
         // Erst die Fassung prüfen: Ein unpassendes Plugin darf gar nicht erst etwas bauen.
         let fassung = unsafeBitCast(stand, to: Stand.self)()
-        guard fassung == TouchDeckPlugin.schnittstelle else {
+        guard (TouchDeckPlugin.mindestens...TouchDeckPlugin.schnittstelle).contains(fassung) else {
             throw Fehler(errorDescription: "passt nicht zu dieser Version (Schnittstelle \(fassung))")
         }
         let objekt = Unmanaged<AnyObject>.fromOpaque(unsafeBitCast(erzeugen, to: Erzeugen.self)()).takeRetainedValue()
