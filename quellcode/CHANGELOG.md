@@ -1,5 +1,10 @@
 # Release Log
 
+## 3.80 – 01.01.2027
+### Besser
+- Alle Plugins stehen auf einer Seite: Einstellungen → Plugins, mit Schalter, Einrichtung und eigenen Plugins
+- Einheitliche Namen: Funktionspakete heißen überall „Plugin“, die Felder auf den Seiten „Kachel“
+
 ## 3.70 – 01.01.2027
 ### Neu
 - Einstellungen → Plugins: zeigt die mitgelieferten Plugins; eigene lassen sich hinzufügen, erlauben und entfernen

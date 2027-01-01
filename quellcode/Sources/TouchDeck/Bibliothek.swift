@@ -58,12 +58,12 @@ extension Config {
         var alle: [Fundstelle] = []
         for l in layouts {
             for b in l.gemeinsam ?? [] where b.kachel.vorlage == vorlage {
-                alle.append(Fundstelle(layout: l.id, baustein: b.id, name: "\(l.name), alle Seiten: Modul \(b.kachel.titel ?? b.kachel.typ.rawValue)"))
+                alle.append(Fundstelle(layout: l.id, baustein: b.id, name: "\(l.name), alle Seiten: Kachel \(b.kachel.titel ?? b.kachel.typ.rawValue)"))
             }
             for (seite, s) in l.alleSeiten.enumerated() {
                 let ort = l.seitenzahl > 1 ? "\(l.name), Seite \(seite + 1)" : l.name
                 for b in s.bausteine where b.kachel.vorlage == vorlage {
-                    alle.append(Fundstelle(layout: l.id, baustein: b.id, name: "\(ort): Modul \(b.kachel.titel ?? b.kachel.typ.rawValue)"))
+                    alle.append(Fundstelle(layout: l.id, baustein: b.id, name: "\(ort): Kachel \(b.kachel.titel ?? b.kachel.typ.rawValue)"))
                 }
                 func suchen(_ feld: Tastenfeld, _ weg: [Int]) {
                     for (schluessel, t) in feld.sorted(by: { (Int($0.key) ?? 0) < (Int($1.key) ?? 0) }) {

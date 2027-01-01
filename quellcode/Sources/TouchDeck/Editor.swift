@@ -706,13 +706,15 @@ struct EditorLeiste: View {
                 Menu("+ Neu") {
                     ForEach(Kachelgruppe.allgemein, id: \.self, content: gruppenmenue)
                     Divider()
-                    ForEach(Modul.allCases.map(Kachelgruppe.modul), id: \.self, content: gruppenmenue)
+                    Section("Plugins") {
+                        ForEach(Modul.allCases.map(Kachelgruppe.modul), id: \.self, content: gruppenmenue)
+                    }
                     Divider()
                     SeiteAnlegen(editor: editor)
                     SeiteImportieren(editor: editor)
                     Divider()
                     Button("Aus Bibliothek …") { editor.bibliothekZeigen(platz: editor.platz) }
-                    if let a = editor.ablage, a.kachel != nil { Button("Kopiertes Modul einfügen") { editor.einfuegen(a) } }
+                    if let a = editor.ablage, a.kachel != nil { Button("Kopierte Kachel einfügen") { editor.einfuegen(a) } }
                     if editor.store.config.aktiv(.sq) {
                         Button("Meterbridge und Kanalzüge …") { editor.kanalzuege() }
                     }

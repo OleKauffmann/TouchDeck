@@ -1,19 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Unterseite „Plugins“ in den Einstellungen.
+/// Unterer Teil der Seite „Plugins“: eigene hinzufügen und entfernen, Ladefehler zeigen.
 struct PluginVerwaltung: View {
     /// `Plugins` ist nicht beobachtbar; nach jeder Änderung neu lesen.
     @State private var eintraege = Plugins.eintraege
 
     var body: some View {
-        Section("Mitgeliefert") {
-            ForEach(eintraege.filter(\.mitgeliefert)) { e in
-                LabeledContent(e.name) { Text(e.hinweis).foregroundStyle(.secondary) }
+        let defekt = eintraege.filter { $0.mitgeliefert && $0.hinweis != "geladen" }
+        if !defekt.isEmpty {
+            Section("Nicht geladen") {
+                ForEach(defekt) { e in LabeledContent(e.name) { Text(e.hinweis).foregroundStyle(Theme.orange) } }
             }
-            Text("Ein- und ausschalten unter „Module“.").font(.caption).foregroundStyle(.secondary)
         }
-        Section("Eigene") {
+        Section("Eigene Plugins") {
             ForEach(eintraege.filter { !$0.mitgeliefert }) { e in
                 VStack(alignment: .leading, spacing: 4) {
                     LabeledContent(e.name) { Text(e.hinweis).foregroundStyle(.secondary) }

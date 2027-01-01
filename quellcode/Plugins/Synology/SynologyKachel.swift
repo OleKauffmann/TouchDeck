@@ -27,7 +27,7 @@ struct SynologyKachel: View {
                         // Die Volumes stehen fest unten, damit der Füllstand ohne Schieben zu sehen ist.
                         ForEach(stand.volumes, id: \.name) { v in volume(v).frame(height: 3.6 * u).padding(.trailing, u) }
                     } else {
-                        Text(nas.eingerichtet ? nas.meldung : "Verbinden unter „App → Module → Synology“")
+                        Text(nas.eingerichtet ? nas.meldung : "Verbinden unter „App → Plugins → Synology“")
                             .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

@@ -13,7 +13,7 @@ struct AppPanel: View {
     @State var seite = Seite.uebersicht
 
     enum Seite: Hashable {
-        case uebersicht, bildschirm, allgemein, wetter, module, homeAssistant, sq, spotify, bibliothek, sicherung, plugins
+        case uebersicht, bildschirm, allgemein, wetter, homeAssistant, sq, spotify, bibliothek, sicherung, plugins
         case plugin(String)
 
         var titel: String {
@@ -22,7 +22,6 @@ struct AppPanel: View {
             case .bildschirm: "Bildschirm"
             case .allgemein: "Allgemein"
             case .wetter: "Wetter"
-            case .module: "Module"
             case .homeAssistant: "Home Assistant"
             case .sq: "SQ-Mischpult"
             case .spotify: "Spotify"
@@ -35,7 +34,7 @@ struct AppPanel: View {
 
         var zurueck: Seite {
             switch self {
-            case .homeAssistant, .sq, .spotify, .plugin: .module
+            case .homeAssistant, .sq, .spotify, .plugin: .plugins
             default: .uebersicht
             }
         }
@@ -71,21 +70,22 @@ struct AppPanel: View {
         case .bildschirm: BildschirmWahl(store: store, touch: TouchEingabe.aktuell)
         case .allgemein: allgemein
         case .wetter: wetter
-        case .module: module
         case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
         case .sq: SQVerbindung(store: store, sq: messwerte.sq)
         case .spotify: SpotifyVerbindung(store: store)
         case let .plugin(kennung): Plugins[kennung]?.einstellungen()
         case .bibliothek: bibliothek
         case .sicherung: sicherung
-        case .plugins: PluginVerwaltung()
+        case .plugins:
+            pluginSchalter
+            PluginVerwaltung()
         }
     }
 
     @ViewBuilder private var uebersicht: some View {
         if editor.einrichtung {
             Section("Willkommen") {
-                Text("Wähle den Bildschirm und den Ort. Alles Weitere ist freiwillig und lässt sich unter „Module“ einschalten.")
+                Text("Wähle den Bildschirm und den Ort. Alles Weitere ist freiwillig und lässt sich unter „Plugins“ einschalten.")
                 Button("Einrichtung abschließen") { editor.fertig() }
             }
             BildschirmWahl(store: store, touch: TouchEingabe.aktuell)
@@ -98,8 +98,7 @@ struct AppPanel: View {
                 zeile(.allgemein, "gearshape", "")
                 zeile(.wetter, "cloud.sun", store.config.wetterOrt)
             }
-            zeile(.module, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
-            if !editor.einrichtung { zeile(.plugins, "shippingbox", "\(Plugins.geladen.count) geladen") }
+            zeile(.plugins, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
         }
         Section {
             zeile(.bibliothek, "books.vertical", "")
@@ -148,8 +147,8 @@ struct AppPanel: View {
         }
     }
 
-    /// Je Modul ein Schalter; was einzurichten ist, steht direkt darunter.
-    private var module: some View {
+    /// Je Plugin ein Schalter; was einzurichten ist, steht direkt darunter.
+    private var pluginSchalter: some View {
         ForEach(Modul.allCases) { modul in
             Section {
                 Toggle(modul.name, isOn: Binding { store.config.aktiv(modul) } set: { an in

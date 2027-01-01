@@ -57,7 +57,7 @@ struct ModulFelder: View {
         case .wetter:
             Section("Inhalt") {
                 Toggle("Allgemeines Wetter", isOn: Binding { kachel.darstellung == "allgemein" } set: { kachel.darstellung = $0 ? "allgemein" : nil })
-                Text("Zeigt nie Flugampel, Kp-Wert und goldene Stunde. Ort und Vorhersagetage gelten für alle Wetter-Module.")
+                Text("Zeigt nie Flugampel, Kp-Wert und goldene Stunde. Ort und Vorhersagetage gelten für alle Wetterkacheln.")
                     .foregroundStyle(.secondary)
             }
         case .haWert:
@@ -212,7 +212,7 @@ struct ModulFelder: View {
                     + [SQAnsichtTaste(art: .softkey, nummer: 0)]
             }
         case .sqFX, .sqPlayer, .sqMehrspur, .sqSzenen:
-            Text("Dieses Modul folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
+            Text("Diese Kachel folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
         case .tasten:
             tastenfeld
         case .einzeltaste:

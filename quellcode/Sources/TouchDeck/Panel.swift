@@ -80,7 +80,7 @@ private struct LayoutPanel: View {
             SeitenAbschnitt()
             Section("Bibliothek") {
                 Button("Bibliothek öffnen …") { editor.bibliothekZeigen() }
-                if let a = editor.ablage, a.kachel != nil { Button("Kopiertes Modul einfügen") { editor.einfuegen(a) } }
+                if let a = editor.ablage, a.kachel != nil { Button("Kopierte Kachel einfügen") { editor.einfuegen(a) } }
             }
             Section("Verwalten") {
                 Menu("Neues Layout") {

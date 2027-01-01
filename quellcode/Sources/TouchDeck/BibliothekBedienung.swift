@@ -140,7 +140,7 @@ extension LayoutEditor {
 }
 
 struct BibliothekAnsicht: View {
-    enum Reiter: String, CaseIterable { case tasten = "Tasten", module = "Module", layouts = "Layouts" }
+    enum Reiter: String, CaseIterable { case tasten = "Tasten", module = "Kacheln", layouts = "Layouts" }
 
     var store: ConfigStore
     var editor: LayoutEditor
@@ -155,7 +155,7 @@ struct BibliothekAnsicht: View {
             e.taste.map { (e.id, e.name, Tastenart($0.art)?.name ?? "", Tastenart($0.art)?.symbol ?? "square") } }
         case .module: store.config.bibliothek.compactMap { e in
             e.kachel.map { (e.id, e.name, LayoutEditor.name($0), "square.grid.2x2") } }
-        case .layouts: store.config.vorlagen.map { ($0.id, $0.name, "\($0.kacheln.count) Module", "rectangle.3.group") }
+        case .layouts: store.config.vorlagen.map { ($0.id, $0.name, "\($0.kacheln.count) Kacheln", "rectangle.3.group") }
         }
         let treffer = namen.filter { suche.isEmpty || "\($0.name) \($0.art)".localizedCaseInsensitiveContains(suche) }
         let eintrag = namen.first { $0.id == gewaehlt }
@@ -247,7 +247,7 @@ struct BibliothekAnsicht: View {
     private func loeschen() {
         if let v = vorlage { return editor.vorlageEntfernen(v) }
         guard let e = store.config.bibliothek.first(where: { $0.id == gewaehlt }),
-              Dialog.bestaetigen("„\(e.name)“ aus der Bibliothek löschen? Eingefügte Tasten und Module bleiben.") else { return }
+              Dialog.bestaetigen("„\(e.name)“ aus der Bibliothek löschen? Eingefügte Tasten und Kacheln bleiben.") else { return }
         store.aendern { $0.bibliothek.removeAll { $0.id == e.id } }
         gewaehlt = nil
     }

@@ -15,7 +15,7 @@ struct Seite: Codable, Equatable {
     }
 
     var beschreibung: String {
-        "\(bausteine.count) Module, \(tasten.values.filter { $0.art != .zurueck }.count) Tasten"
+        "\(bausteine.count) Kacheln, \(tasten.values.filter { $0.art != .zurueck }.count) Tasten"
     }
 }
 

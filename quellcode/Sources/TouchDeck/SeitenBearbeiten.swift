@@ -70,7 +70,7 @@ extension LayoutEditor {
             verdeckt += vorher - s.bausteine.count
             return s
         }
-        if verdeckt > 0 { Dialog.melden("\(verdeckt) Module fehlen auf den neuen Seiten: Dort steht schon, was für alle Seiten gilt.") }
+        if verdeckt > 0 { Dialog.melden("\(verdeckt) Kacheln fehlen auf den neuen Seiten: Dort steht schon, was für alle Seiten gilt.") }
         store.aendern { c in
             c.grundAendern { $0.seitenSetzen($0.alleSeiten + neu) }
             c.aktiveSeite = erste
@@ -79,7 +79,7 @@ extension LayoutEditor {
 
     func seiteLoeschen() {
         let i = seite
-        guard seitenzahl > 1, Dialog.bestaetigen("Seite \(i + 1) mit allen Modulen und Tasten darauf löschen?") else { return }
+        guard seitenzahl > 1, Dialog.bestaetigen("Seite \(i + 1) mit allen Kacheln und Tasten darauf löschen?") else { return }
         auswaehlen(nil)
         store.aendern { c in
             c.aktiveSeite = max(i - 1, 0)

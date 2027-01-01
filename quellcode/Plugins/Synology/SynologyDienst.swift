@@ -60,7 +60,7 @@ final class Synology: Dienst {
         case 400: "Name oder Passwort falsch"
         case 401: "Konto ist gesperrt oder abgeschaltet"
         case 402, 105: "Dem Konto fehlt das Recht (Administrator nötig)"
-        case 403: "Bestätigungscode nötig: unter „App → Module → Synology“ mit Passwort und Code verbinden"
+        case 403: "Bestätigungscode nötig: unter „App → Plugins → Synology“ mit Passwort und Code verbinden"
         case 404: "Bestätigungscode falsch"
         case 407: "Die NAS hat diesen Mac gesperrt (zu viele Fehlversuche)"
         case 102, 103, 104: "Diese Funktion gibt es auf der NAS nicht"

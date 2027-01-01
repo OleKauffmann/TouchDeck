@@ -11,7 +11,7 @@ Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über *
 - **Bildschirm:** TouchDeck öffnet auf dem gewählten Bildschirm, auch wenn er erst nach dem Start bereit ist. Im Format „hochkant“ füllt das Fenster ihn aus.
 - **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
 - **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
-- **Plugins:** Unter **Einstellungen → Plugins** stehen die mitgelieferten Plugins; eigene lassen sich dort hinzufügen und entfernen (wirkt nach einem Neustart). Ein Plugin läuft mit allen Rechten von TouchDeck, deshalb nur Vertrautes laden. Vorlage für eigene: Ordner `Beispiele/Hallo` im Quellcode.
+- **Plugins:** Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus und richtest es ein; eigene lassen sich dort hinzufügen und entfernen (wirkt nach einem Neustart). Ein Plugin läuft mit allen Rechten von TouchDeck, deshalb nur Vertrautes laden. Vorlage für eigene: Ordner `Beispiele/Hallo` im Quellcode.
 - **An den Bildschirmrand heften** (Menü oder Einstellungen → Allgemein): Das Deck verschwindet am linken, rechten, oberen oder unteren Rand, nur eine kleine Lasche bleibt. Mit der Maus darauf (oder per Tipp) fährt es herein und verschwindet wieder, sobald die Maus es verlässt. Beim Bearbeiten bleibt es offen. Im Vollbild und bei verdeckter Menüleiste ruht die Funktion.
 - **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer.
 - **Vollbild:** Der Knopf „Vollbild“ in der Titelleiste (oder im Menü) füllt den ganzen Bildschirm, ohne Titel- und Menüleiste. Mit **Im Vollbild starten** bleibt das so. Im Vollbild stehen oben rechts im Deck drei kleine Zeichen: **Bearbeiten** (Stift), **Vollbild beenden** (Pfeile, nur jetzt oder dauerhaft) und **Menü** (Zahnrad).
@@ -26,14 +26,14 @@ Dafür braucht TouchDeck zwei Freigaben von macOS: **Eingabeüberwachung** und *
 Erprobt ist die Touch-Bedienung mit einem 10″-Display mit WingCool-Touch („T16PB“), dort auch mit mehreren Fingern. Andere USB-Touchscreens werden erkannt, sind aber noch nicht an echten Geräten geprüft.
 
 ## Bearbeiten {#bearbeiten}
-Die Einstellungen der App (oben links „App“) sind in Seiten gegliedert: Bildschirm, Allgemein, Wetter, Module, Bibliothek und Layouts, Sicherung. **+ Neu** zeigt zuerst Tasten, Alltag, Mac sowie Wetter und draußen, darunter die Kacheln je eingeschaltetem Modul.
+Die Einstellungen der App (oben links „App“) sind in Seiten gegliedert: Bildschirm, Allgemein, Wetter, Plugins, Bibliothek und Layouts, Sicherung. **+ Neu** zeigt zuerst Tasten, Alltag, Mac sowie Wetter und draußen, darunter unter „Plugins“ die Kacheln je eingeschaltetem Plugin.
 
 Im Bearbeiten-Modus sind alle Geräte gesperrt, es wird nichts geschaltet.
 
 - **Antippen** wählt einen Baustein oder eine Taste; rechts (hochkant: links) erscheinen die Einstellungen.
 - **Ziehen** verschiebt, der Griff unten rechts ändert die Größe.
 - **+ Neu** fügt eine Kachel hinzu. Die Pfeile nehmen Schritte zurück.
-- Die Taste **Entfernen** (oder Rücktaste) löscht das gewählte Modul, bei gewählter Taste deren Belegung. Rückgängig holt es zurück.
+- Die Taste **Entfernen** (oder Rücktaste) löscht die gewählte Kachel, bei gewählter Taste deren Belegung. Rückgängig holt es zurück.
 - **Fertig** übernimmt, **Verwerfen** stellt den Stand vor dem Bearbeiten wieder her.
 
 ## Tasten {#tasten}
@@ -46,14 +46,14 @@ Im Bearbeiten-Modus eine Taste antippen und eine Art wählen: Programm, Datei od
 **Symbole:** Unter „Aussehen → Symbol wählen“ stehen über 15.000 Zeichen bereit: SF Symbols, Material Design Icons und Markenlogos. Sie sind gegliedert (Smart Home, Medien, Technik, Büro …), die Suche versteht deutsche und englische Wörter, und die Farbe wählst Du je Taste. Bei Home-Assistant-Tasten lässt sich das dort vergebene Symbol übernehmen. „Eigenes Bild wählen“ nimmt weiterhin eine Bilddatei.
 
 ## Seiten {#seiten}
-Ein Layout kann mehrere Seiten haben. Jede Seite ist die ganze Fläche mit eigenen Modulen und eigenen Tasten, etwa vorn das Dashboard und dahinter das Mischpult.
+Ein Layout kann mehrere Seiten haben. Jede Seite ist die ganze Fläche mit eigenen Kacheln und eigenen Tasten, etwa vorn das Dashboard und dahinter das Mischpult.
 
 - **Wechseln:** waagrecht wischen (Finger oder Maus), die Punktleiste unten antippen oder eine Taste „Seite vor“ bzw. „Seite zurück“ belegen. Auf Fadern, Reglern und Schaltern wechselt Wischen die Seite nicht; dort nimmst Du die Leiste.
 - **Neue Seite** (beim Bearbeiten unter „+ Neu“ oder ohne Auswahl unter „Seiten“): leer, Kopie dieser Seite oder SQ Mischen.
 - **Seite importieren** (an denselben Stellen): aus einem anderen Layout, einer Vorlage oder einer Sicherungsdatei. Hat die Quelle mehrere Seiten, wählst Du aus, welche.
 - Dort lassen sich Seiten auch umsortieren und löschen.
-- **Für alle Seiten:** beim Bearbeiten ein Modul wählen und „Auf allen Seiten zeigen“ einschalten. Es steht dann überall an derselben Stelle; ein solches Tastenfeld hat auch überall dieselben Tasten.
-- Frühere Tastenseiten sind jetzt ganze Seiten mit denselben Modulen. Die alte Einrichtung bleibt als `config-v3.json` neben der neuen liegen.
+- **Für alle Seiten:** beim Bearbeiten eine Kachel wählen und „Auf allen Seiten zeigen“ einschalten. Sie steht dann überall an derselben Stelle; ein solches Tastenfeld hat auch überall dieselben Tasten.
+- Frühere Tastenseiten sind jetzt ganze Seiten mit denselben Kacheln. Die alte Einrichtung bleibt als `config-v3.json` neben der neuen liegen.
 
 ## Layouts und Sicherung {#layouts}
 Mehrere Anordnungen nebeneinander, jede mit eigenen Tasten. Wechseln über das Menü oder eine Taste.
@@ -91,9 +91,9 @@ Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetM
 ## Spotify-Kachel {#spotify}
 Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Auf dem Player **halten und ziehen** regelt die Lautstärke. Der Player braucht nur die Spotify-App auf dem Mac.
 
-**Bibliothek** (Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
+**Bibliothek** (Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Plugins → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
 
-Unter **App → Module → Spotify** lässt sich einstellen, dass Spotify beim Anmelden und beim Start von TouchDeck ausgeblendet wird; die Musik läuft weiter.
+Unter **App → Plugins → Spotify** lässt sich einstellen, dass Spotify beim Anmelden und beim Start von TouchDeck ausgeblendet wird; die Musik läuft weiter.
 
 Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**. Spielt Spotify auf einem anderen Gerät (Alexa, Lautsprecher, Handy), stehen dort Gerät, Titel, Album, Fortschritt und die nächsten Titel; die Balken sind dann nur **nachempfunden**: Sie bewegen sich mit Wiedergabe und Pause, aber nicht zum Klang, weil der nicht über den Mac läuft. Steht das Gerät im selben Raum, schaltet **Mithören** echte Pegel aus dem Mikrofon ein; ein Tipp auf den Mikrofonnamen wechselt das Mikrofon. Es läuft nur, solange die Anzeige zu sehen ist, gespeichert wird nichts. Dabei schlagen auch Gespräche aus, und macOS zeigt seinen Mikrofon-Punkt in der Menüleiste. Eine Liste erscheint nach Antippen eines Bereichs; das Wellen-Zeichen, ein zweites Antippen oder zwei Minuten Ruhe führen zurück. Beim ersten Mal fragt macOS nach dem Zugriff auf Systemaudio: TouchDeck liest nur den Ton von Spotify und speichert nichts.
 
@@ -129,10 +129,10 @@ Kacheln ohne eigene Tasten öffnen beim Antippen, was zu ihnen gehört: Messwert
 
 ## Synology NAS
 
-Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Module → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.
+Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Plugins → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.
 
 ## DEVONthink-Backup {#backup}
-Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu“ als „DEVONthink-Backup“.
+Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Plugin „DEVONthink“ und steht unter „+ Neu“ als „DEVONthink-Backup“.
 
 Liegt die letzte erfolgreiche Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot**. Die Zahl der Tage stellst Du beim Bearbeiten unter „Warnung“ ein, 0 schaltet das Blinken ab.
 
@@ -142,15 +142,15 @@ Beide gelten für den Wetterort. Auch das **Wetter** zeigt das Radar, aber nur w
 ## Wetter und Drohnenwetter {#wetter}
 Ort und Vorhersagetage gelten für alle Wetterkacheln.
 
-**Tagesverlauf:** Unter den Tagen steht Stunde für Stunde, wie das Wetter wird: Lage, Temperatur, Sonnenschein (gelber Balken, ab einer Viertelstunde auch eine Sonne im Symbol), Regenrisiko und -menge, Wind und Böen in km/h. Ohne Auswahl ist es der heutige Tag; tippe auf einen anderen Tag, um dessen Verlauf zu sehen. Nach zwei Minuten zeigt die Kachel wieder heute. Vergangene Stunden sind abgeblendet, die laufende ist hervorgehoben. Mit dem Modul Drohnenwetter zeigt ein Strich unter jeder Stunde die Flugampel. In schmalen Kacheln fasst eine Spalte zwei oder drei Stunden zusammen; in sehr kleinen entfällt der Verlauf. Jede Wetterkachel lässt sich beim Bearbeiten auf **Allgemeines Wetter** stellen.
+**Tagesverlauf:** Unter den Tagen steht Stunde für Stunde, wie das Wetter wird: Lage, Temperatur, Sonnenschein (gelber Balken, ab einer Viertelstunde auch eine Sonne im Symbol), Regenrisiko und -menge, Wind und Böen in km/h. Ohne Auswahl ist es der heutige Tag; tippe auf einen anderen Tag, um dessen Verlauf zu sehen. Nach zwei Minuten zeigt die Kachel wieder heute. Vergangene Stunden sind abgeblendet, die laufende ist hervorgehoben. Mit dem Plugin Drohnenwetter zeigt ein Strich unter jeder Stunde die Flugampel. In schmalen Kacheln fasst eine Spalte zwei oder drei Stunden zusammen; in sehr kleinen entfällt der Verlauf. Jede Wetterkachel lässt sich beim Bearbeiten auf **Allgemeines Wetter** stellen.
 
-Mit dem Modul **Drohnenwetter** zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Grenzwerte stehen unter „Wetter → Flugampel“. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
+Mit dem Plugin **Drohnenwetter** zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Grenzwerte stehen unter „Wetter → Flugampel“. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
 
-## Module {#module}
-Unter **Einstellungen → Module** schaltest Du Home Assistant, Mischpult, Claude, Spotify, Teams und Drohnenwetter ein oder aus. Ein ausgeschaltetes Modul erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
+## Plugins {#plugins}
+Unter **Einstellungen → Plugins** schaltest Du Home Assistant, Mischpult, Claude, Spotify, Teams und Drohnenwetter ein oder aus. Ein ausgeschaltetes Plugin erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
 
 ## Home Assistant {#homeassistant}
-Modul einschalten, Adresse eintragen und mit Benutzername und Passwort anmelden, bei Bedarf mit Zwei-Faktor-Code. Das Passwort wird nicht gespeichert, nur das Anmelde-Token. Alternativ geht ein langlebiges Zugriffstoken.
+Plugin einschalten, Adresse eintragen und mit Benutzername und Passwort anmelden, bei Bedarf mit Zwei-Faktor-Code. Das Passwort wird nicht gespeichert, nur das Anmelde-Token. Alternativ geht ein langlebiges Zugriffstoken.
 
 Das Token liegt in einer eigenen Datei der App, die nur Dein Benutzerkonto lesen darf. Bei einer Adresse mit http:// gehen die Anmeldedaten unverschlüsselt durchs Netzwerk.
 
@@ -160,7 +160,7 @@ Licht, Steckdosen, Schalter, Ventilatoren, Szenen, Skripte und Knöpfe lassen si
 - **keine Verbindung:** Adresse und Netzwerk prüfen.
 
 ## Mischpult Allen & Heath SQ {#sq}
-Modul einschalten und die IP-Adresse des Pults eintragen oder **Im Netz suchen**. Eine Anmeldung ist nicht nötig.
+Plugin einschalten und die IP-Adresse des Pults eintragen oder **Im Netz suchen**. Eine Anmeldung ist nicht nötig.
 
 Fader mit Pegelanzeige, Mutes, Szenen, SoftKeys, EQ und Player. Befehle werden nur an Pulte mit Firmware 1.6.3 bis 1.6.5 gesendet (Player-Befehle nicht an 1.6.5).
 

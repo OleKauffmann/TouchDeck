@@ -184,14 +184,14 @@ struct SpotifyKachel: View {
                 kopf
                 SpotifyAnzeige()
             } else if !web.angemeldet {
-                Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Module → Spotify“" : web.meldung)
+                Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Plugins → Spotify“" : web.meldung)
                     .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 kopf
                 if jetzt == .suche && weg.isEmpty { suchfeld }
                 if web.verlaufGesperrt && weg.isEmpty && jetzt != .suche && jetzt != .schlange {
-                    Text("Für „zuletzt gehört zuerst“ einmal neu anmelden: App → Module → Spotify")
+                    Text("Für „zuletzt gehört zuerst“ einmal neu anmelden: App → Plugins → Spotify")
                         .schrift(u, 1.3).foregroundStyle(Theme.orange).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
