@@ -86,6 +86,12 @@ struct ModulFelder: View {
         case .timemachine:
             warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
             Section("Aussehen") { titel }
+        case .nachrichten:
+            Section("Inhalt") {
+                Toggle("Text immer zeigen", isOn: Binding { kachel.darstellung == "text" } set: { kachel.darstellung = $0 ? "text" : nil })
+                Text("Sonst zeigt erst ein Antippen den Text, ein zweites öffnet den Chat.").foregroundStyle(.secondary)
+            }
+            Section("Aussehen") { titel }
         case .synology:
             warnung("Gilt für jede Backup-Aufgabe einzeln.")
             Section("Aussehen") { titel }

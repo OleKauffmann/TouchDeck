@@ -136,7 +136,7 @@ extension Kachel.Typ {
         switch self {
         case .sensor, .laufwerke, .wetter, .uhr, .kalender, .termin, .akku, .claude, .timer, .countdown, .zwischenablage,
              .programme, .timemachine, .downloads, .regenradar, .luft,
-             .sicherungsstatus, .abfahrten, .synology: true
+             .sicherungsstatus, .abfahrten, .synology, .nachrichten: true
         default: false
         }
     }

@@ -37,6 +37,7 @@ struct KachelView: View {
         case .luft: LuftKachel(kachel: kachel)
         case .sicherungsstatus: SicherungsstatusKachel(kachel: kachel)
         case .synology: SynologyKachel(kachel: kachel)
+        case .nachrichten: NachrichtenKachel(kachel: kachel)
         case .abfahrten: AbfahrtenKachel(kachel: kachel)
         case .spotify: SpotifyKachel(kachel: kachel)
         case .haWert: HAKachel(kachel: kachel)

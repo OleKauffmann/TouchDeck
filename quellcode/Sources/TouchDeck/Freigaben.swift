@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import Contacts
 import EventKit
 import IOKit.hid
 import SwiftUI
@@ -30,7 +31,7 @@ final class Freigaben {
     }
 
     enum Art: String, CaseIterable {
-        case eingabe, bedienung, spotify, ton, mikrofon, kalender, downloads, netz
+        case eingabe, bedienung, spotify, ton, mikrofon, vollzugriff, kontakte, kalender, downloads, netz
 
         var name: String {
             switch self {
@@ -39,6 +40,8 @@ final class Freigaben {
             case .spotify: "Spotify steuern (Automation)"
             case .ton: "Systemaudio"
             case .mikrofon: "Mikrofon"
+            case .vollzugriff: "Festplattenvollzugriff"
+            case .kontakte: "Kontakte"
             case .kalender: "Kalender"
             case .downloads: "Ordner „Downloads“"
             case .netz: "Lokales Netzwerk"
@@ -50,6 +53,8 @@ final class Freigaben {
             case .eingabe: "Berührungen des Touchscreens lesen"
             case .bedienung: "Touch als Klick weitergeben, Tastenkürzel und Medientasten senden"
             case .spotify: "Play, Pause, Lautstärke und laufender Titel"
+            case .vollzugriff: "Chats von Nachrichten und WhatsApp lesen. Achtung: Damit darf TouchDeck alle Dateien lesen."
+            case .kontakte: "Namen statt Telefonnummern zeigen (freiwillig)"
             case .mikrofon: "Pegel für Musik aus anderen Geräten im Raum; nichts wird gespeichert"
             case .ton: "Spektrum der Musik; nur der Ton von Spotify wird gelesen, nichts gespeichert"
             case .kalender: "Termine und Monatsblatt anzeigen"
@@ -66,6 +71,8 @@ final class Freigaben {
             case .spotify: "Privacy_Automation"
             case .ton: "Privacy_ScreenCapture"
             case .mikrofon: "Privacy_Microphone"
+            case .vollzugriff: "Privacy_AllFiles"
+            case .kontakte: "Privacy_Contacts"
             case .kalender: "Privacy_Calendars"
             case .downloads: "Privacy_FilesAndFolders"
             case .netz: "Privacy_LocalNetwork"
@@ -113,6 +120,13 @@ final class Freigaben {
             case .mikrofon:
                 let s = AVCaptureDevice.authorizationStatus(for: .audio)
                 return Eintrag(id: art, stand: s == .authorized ? .erteilt : s == .notDetermined ? .offen : .fehlt)
+            case .vollzugriff:
+                let da = Chatquellen.vollzugriff
+                return Eintrag(id: art, stand: da ? .erteilt : .fehlt,
+                               hinweis: da ? "" : "In der Liste TouchDeck einschalten (ggf. mit „+“ hinzufügen), dann neu starten.")
+            case .kontakte:
+                let s = CNContactStore.authorizationStatus(for: .contacts)
+                return Eintrag(id: art, stand: s == .authorized ? .erteilt : s == .notDetermined ? .offen : .fehlt)
             case .kalender:
                 let s = EKEventStore.authorizationStatus(for: .event)
                 return Eintrag(id: art, stand: s == .fullAccess ? .erteilt : s == .notDetermined ? .offen : .fehlt)
@@ -154,6 +168,12 @@ final class Freigaben {
         case .mikrofon:
             if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
                 _ = await AVCaptureDevice.requestAccess(for: .audio)
+            } else { oeffnen(art) }
+        case .vollzugriff:
+            oeffnen(art)
+        case .kontakte:
+            if CNContactStore.authorizationStatus(for: .contacts) == .notDetermined {
+                _ = try? await CNContactStore().requestAccess(for: .contacts)
             } else { oeffnen(art) }
         case .kalender:
             if EKEventStore.authorizationStatus(for: .event) == .notDetermined {

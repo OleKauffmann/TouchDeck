@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.90 – 01.01.2027
+### Neu
+- Kachel „Nachrichten und WhatsApp“: gemeinsame Chatliste mit Ungelesenen; Text erst beim Antippen
+
 ## 2.81 – 01.01.2027
 ### Besser
 - Spotify: Alben und Künstler zeigen das zuletzt Gehörte zuerst, auch nicht Gespeichertes; der Reiter „Zuletzt“ entfällt

@@ -97,6 +97,10 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**. Spiel
 
 **Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, Alben und Künstler auch dann, wenn sie nicht gespeichert sind. Die Liste schiebst Du mit dem Finger. **▶** rechts spielt das ganze Album, den Künstler oder die Playlist, Antippen daneben öffnet. Bei einem Titel spielt Antippen, gedrückt halten reiht ihn ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
+## Nachrichten und WhatsApp
+
+Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Zeit sortiert, mit Zahl der ungelesenen. Antippen zeigt den Text für 15 Sekunden, ein zweites Antippen öffnet den Chat. Nötig ist der **Festplattenvollzugriff** (Menü → Freigaben); TouchDeck darf damit alle Dateien lesen, liest für diese Kachel aber nur die beiden Chat-Datenbanken, speichert und verschickt nichts. Mit der Erlaubnis für **Kontakte** stehen Namen statt Nummern. WhatsApp hat dafür keine offizielle Schnittstelle; nach einem Update kann die Anzeige dort ausfallen.
+
 ## Synology NAS
 
 Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Module → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.

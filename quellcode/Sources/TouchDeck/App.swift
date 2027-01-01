@@ -265,6 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let typen = Set(store.config.moeglicheKacheln.map(\.typ))
             if !typen.isDisjoint(with: [.kalender, .termin]) { art.insert(.kalender) }
             if typen.contains(.downloads) { art.insert(.downloads) }
+            if typen.contains(.nachrichten) && store.config.aktiv(.nachrichten) { art.formUnion([.vollzugriff, .kontakte]) }
             if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) || typen.contains(.synology) { art.insert(.netz) }
             return art
         }
