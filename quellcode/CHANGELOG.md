@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.10 – 01.01.2027
+### Behoben
+- Tasten ab der sechsten Spalte eines Tastenfelds lassen sich wieder verschieben, bearbeiten und entfernen; Ordner dort öffnen wieder
+
 ## 4.09 – 01.01.2027
 ### Besser
 - Der Vollbildmodus entfällt; „Mac-Menüleiste verdecken“ bleibt. Wer im Vollbild gestartet hat, startet jetzt mit verdeckter Menüleiste

@@ -54,7 +54,8 @@ final class Tastatur {
     }
 
     /// Plätze ab hier gehören Einzeltasten: ihre Taste steht im Baustein, nicht im Tastenfeld.
-    static let einzeln = 1000
+    /// Weit über den Nummern des Feldes: Spalten ab der sechsten beginnen schon bei 1000 (`Tastenplan.platz`).
+    static let einzeln = 1_000_000
 
     func einzelPlatz(_ baustein: String) -> Int? {
         store.gezeigt.bausteine.firstIndex { $0.id == baustein && $0.kachel.typ == .einzeltaste }.map { Self.einzeln + $0 }
