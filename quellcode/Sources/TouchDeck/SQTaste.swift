@@ -4,7 +4,7 @@ import SwiftUI
 /// Was eine SQ-Taste tut.
 struct SQTaste: Codable, Equatable {
     enum Funktion: String, Codable, CaseIterable {
-        case mute, lauter, leiser, pegelSetzen, pegel, szene, softKey, tempo, usb, fx, waehlen
+        case mute, lauter, leiser, pegelSetzen, pegel, szene, softKey, tempo, usb, fx, waehlen, sends
 
         var name: String {
             switch self {
@@ -18,7 +18,8 @@ struct SQTaste: Codable, Equatable {
             case .tempo: "Tap Tempo"
             case .usb: "USB-Player"
             case .fx: "FX-Gerät öffnen"
-            case .waehlen: "Kanal wählen"
+            case .waehlen: "Sel (Kanal wählen)"
+            case .sends: "Mix (Sends on Fader)"
             }
         }
 
@@ -63,6 +64,7 @@ struct SQTaste: Codable, Equatable {
         if let z = t.zweiter, !t.funktion.hatKanal || t.art == .lr || z == t.nummer || z > t.art.anzahl { t.zweiter = nil }
         if t.funktion == .fx { t.nr = min(max(t.nr, 1), SQFX.plaetze) }
         if t.funktion == .softKey { t.nr = min(max(t.nr, 1), 16) }
+        if t.funktion == .sends { t.nr = min(max(t.nr, 0), 16) }
         if t.funktion == .szene { t.nr = min(max(t.nr, 1), 300) }
         if !t.funktion.hatKanal { (t.tippen, t.doppelt, t.halten) = (nil, nil, nil) }
         return t
@@ -74,6 +76,7 @@ struct SQTaste: Codable, Equatable {
         return switch funktion {
         case .szene: "Szene \(nr) laden"
         case .softKey: "SoftKey \(nr)"
+        case .sends: "Mix " + SQAnsichtTaste(art: .mix, nummer: nr).bezeichnung
         case .tempo: "Tap Tempo"
         case .fx: "FX \(nr) öffnen"
         case .usb: "USB \(Self.usbBefehle.indices.contains(befehl) ? Self.usbBefehle[befehl] : "?")"

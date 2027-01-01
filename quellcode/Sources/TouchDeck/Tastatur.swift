@@ -312,6 +312,7 @@ final class Tastatur {
             case .pegelSetzen: return t.kanaele.map { sq.pegelSetzen($0, SQPegel.wert(t.db)) }.allSatisfy { $0 }
             case .pegel: return true
             case .waehlen: sq.waehlen(t, titel: taste.titel)
+            case .sends: sq.ansicht.umschalten(t.nr)
             case .szene: return sq.szeneLaden(t.nr)
             case .softKey: return sq.softKey(t.nr)
             case .tempo: return sq.tap()

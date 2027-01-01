@@ -467,8 +467,14 @@ struct TasteView: View {
                 wert(t.titel ?? code.map(SQFX.typName) ?? "FX-Gerät", "FX \(s.nr)", Theme.violett, an)
             case .waehlen:
                 let ist = sq.istGewaehlt(s)
-                wert(titel, ist ? "★ gewählt" : "wählen", ist ? Theme.cyan : Theme.gedimmt, an, klein: true)
+                wert(titel, ist ? "★ SEL" : "SEL", ist ? Theme.cyan : Theme.gedimmt, an, klein: true)
                     .overlay(RoundedRectangle(cornerRadius: 2.6 * u).strokeBorder(ist ? Theme.cyan : .clear, lineWidth: 3))
+            case .sends:
+                let ist = sq.ansicht.ziel == s.nr
+                let mix = SQAnsichtTaste(art: .mix, nummer: s.nr).bezeichnung
+                let name = s.nr > 0 && an ? sq.zielName(s.nr) : ""
+                wert(t.titel ?? (name.isEmpty ? mix : name), ist ? "★ " + mix : mix, ist ? SQAnsicht.farbe(s.nr) : Theme.gedimmt, an, klein: true)
+                    .overlay(RoundedRectangle(cornerRadius: 2.6 * u).strokeBorder(ist ? SQAnsicht.farbe(s.nr) : .clear, lineWidth: 3))
             case .mute:
                 wert(titel, "MUTE", an ? Theme.text.opacity(0.75) : Theme.gedimmt.opacity(0.5), an, klein: true)
             case .lauter, .leiser, .pegelSetzen, .pegel:

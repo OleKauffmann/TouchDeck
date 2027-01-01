@@ -59,6 +59,13 @@ struct FaderKachel: View {
                 } else {
                     Spacer(minLength: 0)
                 }
+                if regler.selTaste == true {
+                    let ich = SQTaste(funktion: .waehlen, art: k.art, nummer: k.nummer, zweiter: partner?.nummer)
+                    kleineTaste("SEL", sq.istGewaehlt(ich), Theme.cyan, schmal: schmal) { sq.waehlen(ich) }
+                }
+                if regler.sendsTaste == true, let mix = SQAnsicht.mix(k) {
+                    kleineTaste(schmal ? "SOF" : "SENDS", ansicht.ziel == mix && mix > 0, SQAnsicht.farbe(mix), schmal: schmal) { ansicht.umschalten(mix) }
+                }
                 if regler.mute {
                     Button { sq.muteUmschalten(beide) } label: {
                         Text(k.art == .lr || schmal ? "MUTE" : "\(k.nummer)\(partner.map { "/\($0.nummer)" } ?? "")  MUTE").schrift(u, winzig ? 1.3 : 2, .bold).lineLimit(1).minimumScaleFactor(0.5)
@@ -74,6 +81,17 @@ struct FaderKachel: View {
             .padding((winzig ? 0.25 : schmal ? 0.5 : 0.9) * u)
         }
         .background(Erhaben(radius: 1.4))
+    }
+
+    private func kleineTaste(_ titel: String, _ an: Bool, _ farbe: Color, schmal: Bool, _ tun: @escaping () -> Void) -> some View {
+        Button { if !Sperre.aktiv { tun() } } label: {
+            Text(titel).schrift(u, schmal ? 1.3 : 1.6, .bold).lineLimit(1).minimumScaleFactor(0.5)
+                .foregroundStyle(an ? .black : Theme.gedimmt)
+                .frame(maxWidth: .infinity, minHeight: (schmal ? 3.6 : 4.4) * u)
+                .background(Erhaben(radius: 0.8, farbe: an ? farbe : Color(hex: 0x2C303D), hoehe: 0.3))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Gate und Kompressor: leuchtet, wenn eingeschaltet; Antippen öffnet die Regler.
@@ -285,6 +303,19 @@ final class SQAnsicht {
     }
 
     static func farbe(_ aux: Int) -> Color { aux > 12 ? Theme.violett : Theme.orange }
+
+    /// Mix-Nummer eines Master-Kanals (0 = LR, 1…12 Aux, 13…16 FX-Send); andere Kanäle sind kein Mix.
+    static func mix(_ k: SQKanal) -> Int? {
+        switch k.art {
+        case .lr: 0
+        case .aux: k.nummer
+        case .fxsend: k.nummer <= 4 ? 12 + k.nummer : nil
+        default: nil
+        }
+    }
+
+    /// Wie die Mix-Taste am Pult: ein zweiter Druck führt zurück zu LR.
+    func umschalten(_ mix: Int) { ziel = ziel == mix ? 0 : mix }
 }
 
 /// Tasten zum Umschalten (Monitorwege, FX-Wege) und zum direkten Öffnen der Effektgeräte.
@@ -348,6 +379,11 @@ struct AnsichtKachel: View {
             return Knopf(id: id, titel: t.titel ?? (code == 0 ? "FX \(slot + 1)" : SQFX.kurz(code)), unten: regler.namen ? "FX \(slot + 1)" : nil,
                          farbe: .white, an: fenster.fx == slot, grund: SQFX.farbe(SQFX.art(code))) {
                 if fenster.fx == slot { fenster.schliessen() } else { fenster.fxOeffnen(slot) }
+            }
+        case .softkey:
+            let n = t.nummer
+            return Knopf(id: id, titel: t.titel ?? t.bezeichnung, farbe: Theme.orange, an: false) {
+                if n == 0 { _ = sq.tap() } else { _ = sq.softKey(n) }
             }
         case .layer:
             let n = t.nummer

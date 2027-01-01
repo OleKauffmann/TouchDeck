@@ -116,15 +116,19 @@ struct FXWahlReihe: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
     @Environment(SQFenster.self) private var fenster
+    /// Eigene Belegung; ohne sie alle Plätze des Racks.
+    var tasten: [SQAnsichtTaste]?
 
     var body: some View {
+        let liste = tasten?.filter { $0.art == .geraet } ?? (0..<SQFX.plaetze).map { SQAnsichtTaste(art: .geraet, nummer: $0) }
         HStack(spacing: 0.6 * u) {
-            ForEach(0..<SQFX.plaetze, id: \.self) { slot in
+            ForEach(liste, id: \.self) { t in
+                let slot = t.nummer
                 let code = sq.fxTyp(slot)
                 let an = fenster.fx == slot
                 Button { fenster.fxOeffnen(slot) } label: {
                     VStack(spacing: 0) {
-                        Text("FX \(slot + 1)").schrift(u, 2, .heavy)
+                        Text(t.titel ?? "FX \(slot + 1)").schrift(u, 2, .heavy)
                         Text(code.map(SQFX.typName) ?? "–").schrift(u, 1.2).opacity(0.85)
                     }
                     .lineLimit(1).minimumScaleFactor(0.5)
@@ -143,9 +147,10 @@ struct FXWahlReihe: View {
 /// Baustein nur mit den Wähltasten.
 struct FXWahlKachel: View {
     @Environment(\.u) private var u
+    var kachel: Kachel
 
     var body: some View {
-        FXWahlReihe()
+        FXWahlReihe(tasten: kachel.sq?.ansichten)
             .padding(0.8 * u)
             .background(Erhaben(radius: 1.4))
     }

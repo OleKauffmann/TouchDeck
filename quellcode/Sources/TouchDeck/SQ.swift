@@ -17,6 +17,8 @@ final class SQ {
     nonisolated static let port: NWEndpoint.Port = 51326
 
     private(set) var verbunden = false
+    /// Gewählter Mix und Layer der Oberfläche.
+    let ansicht = SQAnsicht()
     private(set) var meldung = "nicht eingerichtet"
     /// Wird mit jedem Zustandsblock und jeder Änderung weitergezählt, die eine Anzeige betrifft.
     private(set) var stand = 0

@@ -198,7 +198,7 @@ struct ModulFelder: View {
             Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
         case .sqFader:
             Section("Inhalt") { kanal(hauptweg: "folgt der Ansicht") }
-            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt) }
+            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt); zugTasten }
             Section("Aussehen") { titel; anzeigen; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
         case .sqBank:
             Section("Inhalt") {
@@ -207,6 +207,7 @@ struct ModulFelder: View {
             }
             Section("Verhalten") {
                 Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt)
+                zugTasten
                 Toggle("Folgt den Layer-Tasten", isOn: Binding { kachel.sq?.folgtLayer != false } set: { regler.wrappedValue.folgtLayer = $0 ? nil : false })
             }
             Section("Aussehen") { anzeigen; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
@@ -218,7 +219,16 @@ struct ModulFelder: View {
             Section("Aussehen") { Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
         case .sqAnsicht:
             ansichten
-        case .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen:
+        case .sqFXWahl:
+            freieTasten(alle: (0..<SQFX.plaetze).map { SQAnsichtTaste(art: .geraet, nummer: $0) }) {
+                (0..<SQFX.plaetze).map { SQAnsichtTaste(art: .geraet, nummer: $0) }
+            }
+        case .sqSoftKeys:
+            freieTasten(alle: (0...16).map { SQAnsichtTaste(art: .softkey, nummer: $0) }) {
+                (1...16).filter { (sq.softKeyBelegung($0)?.typ ?? 0) != 0 }.map { SQAnsichtTaste(art: .softkey, nummer: $0) }
+                    + [SQAnsichtTaste(art: .softkey, nummer: 0)]
+            }
+        case .sqFX, .sqPlayer, .sqMehrspur, .sqSzenen:
             Text("Dieses Modul folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
         case .tasten:
             tastenfeld
@@ -390,39 +400,61 @@ struct ModulFelder: View {
 
     private var belegteGeraete: [Int] { (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 } }
 
+    /// Reihenfolge, Auswahl und Beschriftung jeder einzelnen Taste.
+    private func tastenListe(_ liste: [SQAnsichtTaste], alle: [SQAnsichtTaste], zurueck: String) -> some View {
+        let r = regler
+        return Section("Tasten") {
+            ForEach(liste.indices, id: \.self) { i in
+                HStack(spacing: 6) {
+                    Text(liste[i].bezeichnung).frame(width: 90, alignment: .leading)
+                    Uebernahmefeld(titel: "", hinweis: "Beschriftung vom Pult", wert: liste[i].titel ?? "") { text in
+                        var neu = liste
+                        neu[i].titel = text.isEmpty ? nil : text
+                        r.wrappedValue.ansichten = neu
+                    }
+                    Button("Nach vorn", systemImage: "arrow.up") {
+                        var neu = liste
+                        neu.swapAt(i, i - 1)
+                        r.wrappedValue.ansichten = neu
+                    }
+                    .disabled(i == 0)
+                    Button("Entfernen", systemImage: "trash", role: .destructive) {
+                        var neu = liste
+                        neu.remove(at: i)
+                        r.wrappedValue.ansichten = neu
+                    }
+                }
+                .labelStyle(.iconOnly)
+            }
+            Menu("Taste hinzufügen") {
+                ForEach(alle.filter { t in !liste.contains { $0.art == t.art && $0.nummer == t.nummer } }, id: \.self) { t in
+                    Button(t.bezeichnung) { r.wrappedValue.ansichten = liste + [t] }
+                }
+            }
+            Button(zurueck) { r.wrappedValue.ansichten = nil }
+        }
+    }
+
+    @ViewBuilder private func freieTasten(alle: [SQAnsichtTaste], vorgabe: @escaping () -> [SQAnsichtTaste]) -> some View {
+        if let liste = kachel.sq?.ansichten {
+            tastenListe(liste, alle: alle, zurueck: "Wieder wie am Pult")
+        } else {
+            Section("Tasten") {
+                Text("Zeigt, was am Pult belegt ist.").foregroundStyle(.secondary)
+                Button("Jede Taste einzeln belegen …") { regler.wrappedValue.ansichten = vorgabe() }
+            }
+        }
+    }
+
+    @ViewBuilder private var zugTasten: some View {
+        Toggle("Taste „Sel“", isOn: Binding { kachel.sq?.selTaste == true } set: { regler.wrappedValue.selTaste = $0 ? true : nil })
+        Toggle("Taste „Sends on Fader“ (bei LR, Aux und FX-Send)", isOn: Binding { kachel.sq?.sendsTaste == true } set: { regler.wrappedValue.sendsTaste = $0 ? true : nil })
+    }
+
     @ViewBuilder private var ansichten: some View {
         let r = regler
         if let liste = r.wrappedValue.ansichten {
-            Section("Tasten") {
-                ForEach(liste.indices, id: \.self) { i in
-                    HStack(spacing: 6) {
-                        Text(liste[i].bezeichnung).frame(width: 90, alignment: .leading)
-                        Uebernahmefeld(titel: "", hinweis: "Beschriftung vom Pult", wert: liste[i].titel ?? "") { text in
-                            var neu = liste
-                            neu[i].titel = text.isEmpty ? nil : text
-                            r.wrappedValue.ansichten = neu
-                        }
-                        Button("Nach vorn", systemImage: "arrow.up") {
-                            var neu = liste
-                            neu.swapAt(i, i - 1)
-                            r.wrappedValue.ansichten = neu
-                        }
-                        .disabled(i == 0)
-                        Button("Entfernen", systemImage: "trash", role: .destructive) {
-                            var neu = liste
-                            neu.remove(at: i)
-                            r.wrappedValue.ansichten = neu
-                        }
-                    }
-                    .labelStyle(.iconOnly)
-                }
-                Menu("Taste hinzufügen") {
-                    ForEach(SQAnsichtTaste.alle.filter { t in !liste.contains { $0.art == t.art && $0.nummer == t.nummer } }, id: \.self) { t in
-                        Button(t.bezeichnung) { r.wrappedValue.ansichten = liste + [t] }
-                    }
-                }
-                Button("Wieder nach Anzahl belegen") { r.wrappedValue.ansichten = nil }
-            }
+            tastenListe(liste, alle: SQAnsichtTaste.alle, zurueck: "Wieder nach Anzahl belegen")
         } else {
             Section("Tasten") {
                 Toggle("LR", isOn: r.lr)

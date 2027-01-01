@@ -65,7 +65,7 @@ struct KanalFelder: View {
     var gewaehlt: Binding<Bool>?
 
     var body: some View {
-        if let gewaehlt { Toggle("Gewählter Kanal (Taste „Kanal wählen“)", isOn: gewaehlt) }
+        if let gewaehlt { Toggle("Gewählter Kanal (Sel)", isOn: gewaehlt) }
         let fest = gewaehlt?.wrappedValue != true
         if fest { ZielZeile(titel: "Kanal", wert: sq.name(art, nummer)) {
             guard let id = ZielWahl.waehlen(store, vorher: [Zielquellen.kanalID(art, nummer)], {

@@ -28,19 +28,25 @@ private func bpm(_ ms: Int?) -> String { ms.map { "\(Int((60000 / Double($0)).ro
 struct SoftKeyKachel: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
+    var kachel: Kachel
 
     var body: some View {
-        let belegt = (1...16).compactMap { sq.softKeyBelegung($0) }.filter { $0.typ != 0 }
-        let anzahl = belegt.count + 1
+        // Eigene Belegung, sonst die am Pult belegten SoftKeys und Tap Tempo.
+        let eigene = kachel.sq?.ansichten?.filter { $0.art == .softkey }
+        let liste = eigene ?? (1...16).filter { (sq.softKeyBelegung($0)?.typ ?? 0) != 0 }.map { SQAnsichtTaste(art: .softkey, nummer: $0) }
+            + [SQAnsichtTaste(art: .softkey, nummer: 0)]
+        let anzahl = liste.count
         GeometryReader { g in
             // So viele Spalten, dass die Tasten möglichst breit und nicht zu flach sind.
-            let spalten = max(1, min(anzahl, Int((g.size.width / max(g.size.height, 1)).squareRoot() * Double(anzahl).squareRoot() / 1.2 + 0.5)))
-            let reihen = stride(from: 0, to: anzahl, by: spalten).map { Array($0..<min($0 + spalten, anzahl)) }
+            let spalten = max(1, min(max(anzahl, 1), Int((g.size.width / max(g.size.height, 1)).squareRoot() * Double(anzahl).squareRoot() / 1.2 + 0.5)))
+            let reihen = stride(from: 0, to: anzahl, by: spalten).map { Array(liste[$0..<min($0 + spalten, anzahl)]) }
             VStack(spacing: 0.5 * u) {
                 ForEach(reihen.indices, id: \.self) { r in
                     HStack(spacing: 0.5 * u) {
-                        ForEach(reihen[r], id: \.self) { i in
-                            if i < belegt.count { taste(belegt[i]) } else { tap }
+                        ForEach(reihen[r], id: \.self) { t in
+                            if t.nummer == 0 { tap(t.titel) }
+                            else if let k = sq.softKeyBelegung(t.nummer) { taste(k, t.titel) }
+                            else { ModulTaste(tun: {}) { Text(t.titel ?? t.bezeichnung).schrift(u, 1.6).foregroundStyle(Theme.gedimmt) } }
                         }
                     }
                 }
@@ -50,22 +56,22 @@ struct SoftKeyKachel: View {
         .background(Erhaben(radius: 1.4))
     }
 
-    private func taste(_ k: SQ.SoftKey) -> some View {
+    private func taste(_ k: SQ.SoftKey, _ titel: String?) -> some View {
         let stumm = k.mute.flatMap { sq.mute($0) } == true
         let laeuft = (k.typ == 13 && sq.usbLaeuft) || (k.typ == 14 && sq.usbAufnahme)
         return ModulTaste(farbe: stumm || (k.typ == 14 && laeuft) ? Theme.rot : laeuft ? Theme.gruen : Color(hex: 0x3A3F4E),
                           tun: { _ = sq.softKey(k.nummer) }) {
             VStack(spacing: 0) {
-                Text(k.mute.map { sq.name($0.art, $0.nummer) } ?? k.titel).schrift(u, 1.7, .bold)
+                Text(titel ?? k.mute.map { sq.name($0.art, $0.nummer) } ?? k.titel).schrift(u, 1.7, .bold)
                 Text(k.tempo ? bpm(sq.tempo) : "SK \(k.nummer)").schrift(u, 1.1).opacity(0.7)
             }
         }
     }
 
-    private var tap: some View {
+    private func tap(_ titel: String?) -> some View {
         ModulTaste(farbe: Color(hex: 0x5A2E4A), tun: { _ = sq.tap() }) {
             VStack(spacing: 0) {
-                Text("TAP").schrift(u, 1.9, .heavy)
+                Text(titel ?? "TAP").schrift(u, 1.9, .heavy)
                 Text(sq.verbunden ? sq.tempo.map { "\($0) ms · " + bpm($0) } ?? "–" : "nicht verbunden").schrift(u, 1.1).opacity(0.8)
             }
         }

@@ -109,6 +109,10 @@ Listen in den Kacheln lassen sich mit dem Rad (oder Wischen nach oben und unten)
 
 Unter **+ Neu** gibt es die **Einzeltaste**: eine Taste als eigener Baustein, frei platzierbar und in jeder Größe. Beim Bearbeiten antippen und wie eine Taste im Feld belegen (außer Ordner). Über **Kopieren** und **Einfügen** wandert eine vorhandene Taste aus dem Feld auf eine Einzeltaste.
 
+## SQ-Tasten frei belegen
+
+Eine SQ-Taste kann **Sel** (wählt den Kanal, dem Kanalzug und SQ-Kachel folgen) oder **Mix (Sends on Fader)** sein; beides lässt sich bei SQ-Tasten und SQ-Kacheln auch auf Antippen, Doppeltipp oder Halten legen. Kanalzüge und Faderbank bekommen auf Wunsch eigene Tasten **Sel** und **Sends on Fader**. Bei **SoftKeys** und **FX-Wähltasten** lässt sich jede Taste einzeln auswählen, ordnen und beschriften.
+
 ## SQ-Mix & Layer
 
 Die Tasten **LR, Aux und FX** arbeiten wie die Mix-Tasten am Pult (Sends on Fader): Die Fader in TouchDeck zeigen dann die Sends auf diesen Mix; ein zweiter Tipp führt zurück zu LR. Am Pult selbst wird dabei nichts umgeschaltet.

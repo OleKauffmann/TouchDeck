@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Was Antippen, Doppeltipp und Halten bei einer SQ-Taste oder SQ-Kachel tun.
 enum SQGeste: String, Codable, CaseIterable, Sendable {
-    case funktion, mute, nullDB, regler, nichts
+    case funktion, mute, nullDB, regler, nichts, sel, sends
 
     var name: String {
         switch self {
@@ -12,6 +12,8 @@ enum SQGeste: String, Codable, CaseIterable, Sendable {
         case .nullDB: "Auf 0 dB"
         case .regler: "Regler öffnen"
         case .nichts: "Nichts"
+        case .sel: "Sel (Kanal wählen)"
+        case .sends: "Sends on Fader"
         }
     }
 }
@@ -159,6 +161,8 @@ final class SQBedienung {
         case .funktion: z.funktion()
         case .mute: z.sq.muteUmschalten(z.taste.kanaele)
         case .nullDB: for k in z.taste.kanaele { _ = z.sq.pegelSetzen(k, SQPegel.wert(0)) }
+        case .sel: z.sq.waehlen(z.taste)
+        case .sends: if let mix = SQAnsicht.mix(z.taste.kanal) { z.sq.ansicht.umschalten(mix) }
         case .regler, .nichts: break
         }
     }

@@ -1,5 +1,11 @@
 # Release Log
 
+## 3.40 – 01.01.2027
+### Neu
+- SQ-Tasten: „Sel“ (bisher „Kanal wählen“) und neu „Mix (Sends on Fader)“; beides auch als Geste
+- Kanalzug und Faderbank: auf Wunsch Tasten für Sel und Sends on Fader
+- SoftKeys und FX-Wähltasten: Auswahl, Reihenfolge und Beschriftung je Taste
+
 ## 3.30 – 01.01.2027
 ### Neu
 - Einzeltaste: eine Taste als eigener Baustein, ohne Tastenfeld

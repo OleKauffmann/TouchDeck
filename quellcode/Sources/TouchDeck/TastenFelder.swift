@@ -214,6 +214,12 @@ struct TasteFelder: View {
             Picker("Szene", selection: sqFeld(\.nr)) {
                 ForEach(1...300, id: \.self) { n in Text(sq.szenen[n].map { "\(n)  \($0)" } ?? "\(n)").tag(n) }
             }
+        case .sends:
+            Picker("Mix", selection: sqFeld(\.nr)) {
+                ForEach(0...16, id: \.self) { n in
+                    Text(SQAnsichtTaste(art: .mix, nummer: n).bezeichnung + (n > 0 && sq.verbunden ? "  " + sq.zielName(n) : "")).tag(n)
+                }
+            }
         case .softKey:
             Picker("SoftKey", selection: sqFeld(\.nr)) {
                 ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }

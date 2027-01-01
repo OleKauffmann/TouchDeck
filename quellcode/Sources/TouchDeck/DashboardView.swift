@@ -7,7 +7,6 @@ struct DashboardView: View {
     var claude: ClaudeVerbrauch
     var tastatur: Tastatur
     var editor: LayoutEditor
-    @State private var ansicht = SQAnsicht()
     var zuweisung = SQZuweisung()
     var vollbild = Vollbild()
     @State private var regler = SQReglerFenster()
@@ -59,7 +58,7 @@ struct DashboardView: View {
             .environment(tastatur)
             .environment(editor)
             .environment(tastatur.fenster)
-            .environment(ansicht)
+            .environment(messwerte.sq.ansicht)
             .environment(zuweisung)
             .environment(regler)
             .environment(messwerte.kalender)

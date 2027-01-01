@@ -299,3 +299,14 @@ import Testing
     let gelesen = try JSONDecoder().decode(SQRegler.self, from: JSONEncoder().encode(r))
     #expect(gelesen.ansichtTasten(belegt: [0]) == r.ansichten)
 }
+
+@MainActor @Test func sendsOnFader() {
+    #expect(SQAnsicht.mix(SQKanal(art: .aux, nummer: 3)) == 3 && SQAnsicht.mix(SQKanal(art: .fxsend, nummer: 2)) == 14)
+    #expect(SQAnsicht.mix(SQKanal(art: .lr, nummer: 1)) == 0 && SQAnsicht.mix(SQKanal(art: .input, nummer: 1)) == nil)
+    let a = SQAnsicht()
+    a.umschalten(3)
+    #expect(a.ziel == 3)
+    a.umschalten(3)
+    #expect(a.ziel == 0)
+    #expect(SQTaste(funktion: .sends, nr: 99).passend.nr == 16 && SQTaste(funktion: .sends, nr: 3).kurz == "Mix Aux 3")
+}

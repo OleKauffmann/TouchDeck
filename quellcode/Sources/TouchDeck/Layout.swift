@@ -242,8 +242,9 @@ enum Raster {
 
 /// Eine Taste des Bausteins „SQ-Mix & Layer“.
 struct SQAnsichtTaste: Codable, Equatable, Hashable, Sendable {
-    enum Art: String, Codable, Sendable { case mix, geraet, layer }
+    enum Art: String, Codable, Sendable { case mix, geraet, layer, softkey }
     var art: Art
+    /// SoftKey: 0 = Tap Tempo, 1…16.
     /// Mix: 0 = LR, 1…12 Aux, 13…16 FX-Send. Gerät: Platz im FX-Rack 0…7. Layer: 0 = A … 5 = F.
     var nummer: Int
     var titel: String?
@@ -253,11 +254,12 @@ struct SQAnsichtTaste: Codable, Equatable, Hashable, Sendable {
         case .mix: nummer == 0 ? "LR" : nummer > 12 ? "FX \(nummer - 12)" : "Aux \(nummer)"
         case .geraet: "FX-Gerät \(nummer + 1)"
         case .layer: "Layer " + SQLayer.namen[min(max(nummer, 0), 5)]
+        case .softkey: nummer == 0 ? "Tap Tempo" : "SoftKey \(nummer)"
         }
     }
 
     /// Tasten derselben Gruppe stehen zusammen in einer Reihe.
-    var gruppe: Int { art == .mix ? (nummer > 12 ? 1 : 0) : art == .layer ? 2 : 3 }
+    var gruppe: Int { art == .mix ? (nummer > 12 ? 1 : 0) : art == .layer ? 2 : art == .geraet ? 3 : 4 }
 
     /// Alle, die es gibt, in der Reihenfolge am Pult.
     static var alle: [SQAnsichtTaste] {
@@ -307,6 +309,9 @@ struct SQRegler: Codable, Equatable {
     var pultFolgen: Bool?
     /// Faderbank und Meterbridge zeigen den gewählten Layer.
     var folgtLayer: Bool?
+    /// Kanalzug, Bank: zusätzliche Tasten Sel und (bei Mix-Mastern) Sends on Fader.
+    var selTaste: Bool?
+    var sendsTaste: Bool?
     /// Kanalzug und SQ-Kachel: folgt der Taste „Kanal wählen“.
     var gewaehlt: Bool?
 
@@ -370,6 +375,8 @@ extension SQRegler {
         pultSchalten = try c.decodeIfPresent(Bool.self, forKey: .pultSchalten)
         pultFolgen = try c.decodeIfPresent(Bool.self, forKey: .pultFolgen)
         folgtLayer = try c.decodeIfPresent(Bool.self, forKey: .folgtLayer)
+        selTaste = try c.decodeIfPresent(Bool.self, forKey: .selTaste)
+        sendsTaste = try c.decodeIfPresent(Bool.self, forKey: .sendsTaste)
         gewaehlt = try c.decodeIfPresent(Bool.self, forKey: .gewaehlt)
     }
 }
