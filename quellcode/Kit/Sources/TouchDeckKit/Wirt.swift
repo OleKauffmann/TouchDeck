@@ -21,6 +21,8 @@ public enum Wirt {
     public static var zuletztMerken: (_ verweise: [Zielverweis]) -> Void = { _ in }
     /// Alle Kacheln aller Layouts mit ihren Einstellungen; so weiß ein Plugin, was es sammeln muss.
     public static var kacheln: () -> [(typ: String, daten: KachelDaten)] = { [] }
+    /// Was das gezeigte Layout enthält, für „Im Layout“ in der Auswahl.
+    public static var imLayout: () -> (kacheln: [KachelDaten], tasten: [TasteDaten]) = { ([], []) }
     /// Tastenkürzel an das vordere Programm; `false`, wenn die Freigabe fehlt oder gesperrt ist.
     public static var kuerzelSenden: (_ code: UInt16, _ flags: UInt) -> Bool = { _, _ in false }
     public static var melden: (_ text: String) -> Void = { _ in }

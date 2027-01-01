@@ -9,6 +9,8 @@ public enum KachelGruppe: String, Sendable {
 extension EnvironmentValues {
     /// Kennung des Bausteins, in dem eine Kachel steckt; bleibt über Seitenwechsel gleich.
     @Entry public var bausteinID = ""
+    /// Die Tasteneinstellungen gehören zu einem Schritt einer Sequenz.
+    @Entry public var istSchritt = false
 }
 
 /// Eine Kachelart, die ein Plugin anbietet.
@@ -30,9 +32,13 @@ public struct KachelArt: Sendable {
     public var farbe: String?
     /// Eigene Einstellungen einer frisch eingefügten Kachel.
     public var werte: [String: String]
+    /// Steht im leeren Feld „Titel“; ohne Angabe „ohne“.
+    public var titelHinweis: String?
 
     public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1,
-                gruppe: KachelGruppe? = nil, farbe: String? = nil, werte: [String: String] = [:]) {
+                gruppe: KachelGruppe? = nil, farbe: String? = nil, werte: [String: String] = [:],
+                titelHinweis: String? = nil) {
+        self.titelHinweis = titelHinweis
         (self.typ, self.name, self.breite, self.hoehe) = (typ, name, breite, hoehe)
         (self.titel, self.wischbar, self.gewicht) = (titel, wischbar, gewicht)
         (self.gruppe, self.farbe, self.werte) = (gruppe, farbe, werte)
@@ -46,21 +52,25 @@ public struct TastenArt: Sendable {
     /// Name im Menü der Tastenarten.
     public var name: String
     public var symbol: String
+    /// Unter diesem Menüpunkt; ohne Angabe ein eigener. So teilen sich mehrere Arten eine Auswahl.
+    public var familie: String?
 
-    public init(typ: String, name: String, symbol: String) {
-        (self.typ, self.name, self.symbol) = (typ, name, symbol)
+    public init(typ: String, name: String, symbol: String, familie: String? = nil) {
+        (self.typ, self.name, self.symbol, self.familie) = (typ, name, symbol, familie)
     }
 }
 
 /// Die Belegung einer Taste, soweit ein Plugin sie lesen und ändern darf.
 public struct TasteDaten: Sendable, Equatable {
+    /// Art der Taste; ein Plugin darf sie auf eine andere seiner Arten ändern.
+    public var typ: String?
     public var titel: String?
     /// Wofür die Taste steht: eine Aktion, ein Gerät, eine Adresse.
     public var ziel: String?
     public var werte: [String: String]
 
-    public init(titel: String? = nil, ziel: String? = nil, werte: [String: String] = [:]) {
-        (self.titel, self.ziel, self.werte) = (titel, ziel, werte)
+    public init(typ: String? = nil, titel: String? = nil, ziel: String? = nil, werte: [String: String] = [:]) {
+        (self.typ, self.titel, self.ziel, self.werte) = (typ, titel, ziel, werte)
     }
 }
 
@@ -74,8 +84,14 @@ public struct TasteBild {
     /// Füllt die ganze Taste, mit zwei Zeilen darunter (Cover mit Titel und Interpret).
     public var bild: NSImage?
     public var zeilen: [String]
+    /// Kleine Zeile unter dem Wert.
+    public var unterzeile: String?
+    /// Die Taste leuchtet in der Farbe, etwa weil das Licht an ist.
+    public var hervorgehoben: Bool
 
-    public init(symbol: String, farbe: Color, titel: String? = nil, wert: String? = nil, bild: NSImage? = nil, zeilen: [String] = []) {
+    public init(symbol: String, farbe: Color, titel: String? = nil, wert: String? = nil, bild: NSImage? = nil, zeilen: [String] = [],
+                unterzeile: String? = nil, hervorgehoben: Bool = false) {
+        (self.unterzeile, self.hervorgehoben) = (unterzeile, hervorgehoben)
         (self.symbol, self.farbe, self.titel) = (symbol, farbe, titel)
         (self.wert, self.bild, self.zeilen) = (wert, bild, zeilen)
     }
@@ -143,11 +159,22 @@ public struct KachelDaten: Sendable, Equatable {
     }
 }
 
+/// Banner „nicht verbunden“ am oberen Rand.
+public struct VerbindungsHinweis {
+    public var titel: String
+    public var grund: String
+    public var neu: @MainActor () -> Void
+
+    public init(titel: String, grund: String, neu: @escaping @MainActor () -> Void) {
+        (self.titel, self.grund, self.neu) = (titel, grund, neu)
+    }
+}
+
 /// Ein Modul als Plugin. Die Bibliothek `libXyPlugin.dylib` exportiert dazu `touchDeckSchnittstelle_XyPlugin`
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Erhöhen, sobald sich etwas Öffentliches in TouchDeckKit unverträglich ändert.
-    public static let schnittstelle: Int32 = 4
+    public static let schnittstelle: Int32 = 5
 
     public override init() { super.init() }
 
@@ -177,6 +204,33 @@ public struct KachelDaten: Sendable, Equatable {
     open func tasteEinstellungen(_ typ: String, _ daten: Binding<TasteDaten>) -> AnyView { AnyView(EmptyView()) }
     /// Beschreibung in der Liste einer Sequenz.
     open func tasteKurz(_ typ: String, _ daten: TasteDaten) -> String { tasteBild(typ, daten).titel ?? name }
+    /// Neue Belegung, auch mit Auswahlfenster; `nil`: abgebrochen. `alt`: was bisher auf der Taste lag.
+    open func tasteFragen(_ typ: String, alt: TasteDaten?, schritt: Bool) -> TasteDaten? {
+        var daten = tasteNeu(typ)
+        daten.typ = typ
+        return daten
+    }
+    /// Abschnitt „Verhalten“ in den Tasteneinstellungen; `nil`: keiner.
+    open func tasteVerhalten(_ typ: String, _ daten: Binding<TasteDaten>) -> AnyView? { nil }
+    /// Vorschlag für die Symbolwahl („mdi:…“).
+    open func tasteZeichen(_ typ: String, _ daten: TasteDaten) -> String? { nil }
+    /// Eigenes Antippen, etwa mit Doppeltipp; `false`: die App führt die Taste aus.
+    open func tasteDruecken(_ typ: String, _ daten: TasteDaten) -> Bool { false }
+    /// Was beim Halten geschieht; `nil`: nichts.
+    open func tasteHalten(_ typ: String, _ daten: TasteDaten) -> (@MainActor () -> Void)? { nil }
+    /// Der Schritt beim Rückwärtslaufen einer Sequenz; `nil`: entfällt.
+    open func tasteRueckwaerts(_ typ: String, _ daten: TasteDaten) -> TasteDaten? { nil }
+    /// Pause zwischen zwei Schritten dieses Plugins, in Sekunden.
+    open var tasteAbstand: Double { 0 }
+    /// Nach einer Sequenz nachsehen, ob alles geschaltet hat; `nil`: nichts zu prüfen.
+    open func sequenzPruefung(_ schritte: [(typ: String, daten: TasteDaten)]) -> (@MainActor () async -> Bool)? { nil }
+    /// Nach Ruhezustand oder Netzwechsel.
+    open func neuVerbinden() {}
+    /// Banner, solange etwas Eingerichtetes nicht verbunden ist.
+    open var hinweis: VerbindungsHinweis? { nil }
+    /// Freigaben, die schon das eingeschaltete Plugin braucht, auch ohne Kachel.
+    open var dauerFreigaben: Set<String> { [] }
+    open var netzVerbunden: Bool { false }
     /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
     open var freigaben: Set<String> { [] }
 

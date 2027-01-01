@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.02 – 01.01.2027
+### Besser
+- Home Assistant ist jetzt ein eigenes Plugin mit Kachel, Tasten, Thermostat und Anmeldung
+
 ## 4.01 – 01.01.2027
 ### Besser
 - Uhr, Mac-Messwerte und Speicher sind jetzt eigene Plugins und lassen sich einzeln abschalten

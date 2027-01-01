@@ -243,7 +243,6 @@ final class LayoutEditor {
         ("SQ-Szenen", 12, 6, Kachel(typ: .sqSzenen)),
         ("SQ-Player", 8, 5, Kachel(typ: .sqPlayer)),
         ("SQ-Multitrack", 8, 5, Kachel(typ: .sqMehrspur)),
-        ("Home Assistant", 4, 5, Kachel(typ: .haWert)),
     ]
 
     /// Die eingebauten Arten und die der Plugins.
