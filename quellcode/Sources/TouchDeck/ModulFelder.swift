@@ -82,11 +82,6 @@ struct ModulFelder: View {
             }
         case .uhr:
             Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
-        case .kalender:
-            Section("Inhalt") { kalender }
-        case .termin:
-            Section("Inhalt") { kalender }
-            Section("Aussehen") { titel }
         case .zwischenablage:
             Section("Inhalt") {
                 Text("Antippen kopiert einen Eintrag erneut. Die Liste steht nur im Arbeitsspeicher; Einträge aus Passwortprogrammen, die als vertraulich markiert sind, fehlen.")
@@ -238,31 +233,6 @@ struct ModulFelder: View {
             })
             .disabled(gewaehlt.count >= 2 && !gewaehlt.contains(pfad))
         }
-    }
-
-    @ViewBuilder private var kalender: some View {
-        let quelle = messwerte.kalender
-        if quelle.zugriff != .erlaubt {
-            Text("TouchDeck braucht die Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender.")
-        }
-        ForEach(quelle.kalender) { k in
-            Toggle(isOn: Binding {
-                kachel.kalender?.contains(k.id) ?? true
-            } set: { an in
-                var ids = kachel.kalender ?? quelle.kalender.map(\.id)
-                if an { ids.append(k.id) } else { ids.removeAll { $0 == k.id } }
-                kachel.kalender = ids
-            }) {
-                HStack {
-                    Circle().fill(k.farbe).frame(width: 10, height: 10)
-                    VStack(alignment: .leading) {
-                        Text(k.name)
-                        Text(k.konto).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .onAppear { quelle.starten() }
     }
 
     @ViewBuilder private func kanal(hauptweg: String) -> some View {

@@ -21,8 +21,6 @@ struct KachelView: View {
         case .sensor: SensorKachel(kachel: kachel)
         case .laufwerke: LaufwerkeKachel(kachel: kachel)
         case .wetter: WetterKachel(allgemein: kachel.darstellung == "allgemein")
-        case .termin: TerminKachel(kachel: kachel)
-        case .kalender: KalenderKachel(kachel: kachel)
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
         case .akku: AkkuKachel(kachel: kachel)

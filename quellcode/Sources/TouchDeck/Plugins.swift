@@ -241,6 +241,7 @@ extension Kachel {
             var w = werte ?? [:]
             for f in Self.alteFelder { w[f.name] = self[keyPath: f.pfad] }
             w["uhrzeit"] = uhrzeit == true ? "1" : nil
+            w["kalender"] = kalender?.joined(separator: "\n")
             return KachelDaten(titel: titel, warnTage: warnTage, datei: datei, darstellung: darstellung, farbe: farbe, werte: w)
         }
         set {
@@ -248,6 +249,7 @@ extension Kachel {
             var w = newValue.werte
             for f in Self.alteFelder { self[keyPath: f.pfad] = w.removeValue(forKey: f.name) }
             uhrzeit = w.removeValue(forKey: "uhrzeit") == nil ? nil : true
+            kalender = w.removeValue(forKey: "kalender").map { $0.split(separator: "\n").map(String.init) }
             werte = w.isEmpty ? nil : w
         }
     }

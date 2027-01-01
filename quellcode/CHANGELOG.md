@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.95 – 01.01.2027
+### Neu
+- „Kalender und Termine“ ist ein eigenes Plugin, mit Schalter und Version
+
 ## 3.94 – 01.01.2027
 ### Neu
 - „Abfahrten (Bus und Bahn)“ und „Timer und Countdown“ sind eigene Plugins, mit Schalter und Version

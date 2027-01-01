@@ -248,8 +248,6 @@ final class LayoutEditor {
         ("Wetter", 24, 10, Kachel(typ: .wetter)),
         ("Home Assistant", 4, 5, Kachel(typ: .haWert)),
         ("Uhr", 4, 5, Kachel(typ: .uhr, titel: "Uhr")),
-        ("Kalender mit Wochen", 7, 9, Kachel(typ: .kalender)),
-        ("Termine", 8, 9, Kachel(typ: .termin)),
         ("Akkustände", 8, 6, Kachel(typ: .akku)),
         ("Lautstärke", 12, 10, Kachel(typ: .ton)),
         ("Zwischenablage", 8, 9, Kachel(typ: .zwischenablage)),
@@ -455,7 +453,7 @@ extension Kachel.Typ {
         if let modul = Modul(self) { return .modul(modul) }
         return switch self {
         case .tasten, .einzeltaste: .tasten
-        case .uhr, .kalender, .termin, .timer, .countdown: .alltag
+        case .uhr, .timer, .countdown: .alltag
         case .wetter, .regenradar, .luft, .abfahrten: .draussen
         default: .mac
         }

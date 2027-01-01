@@ -9,7 +9,6 @@ enum Oeffnen {
         case .sensor, .programme: "app:com.apple.ActivityMonitor"
         case .laufwerke: "app:com.apple.DiskUtility"
         case .uhr: "app:com.apple.clock"
-        case .kalender, .termin: "app:com.apple.iCal"
         case .akku: "x-apple.systempreferences:com.apple.BluetoothSettings"
         case .ton: "x-apple.systempreferences:com.apple.Sound-Settings.extension"
         case .timemachine: "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension"

@@ -100,6 +100,7 @@ import TouchDeckKit
     var k = Kachel(typ: "abfahrten", titel: "Los", farbe: "pink")
     (k.haltestelle, k.ziel, k.zielName, k.datum, k.uhrzeit) = ("h1", "z1", "Ziel", "2027-01-01", true)
     k.werte = ["eigen": "1"]
+    k.kalender = ["a", "b"]
     var zurueck = k
     zurueck.daten = k.daten
     #expect(zurueck == k)
