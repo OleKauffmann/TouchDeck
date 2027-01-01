@@ -201,3 +201,13 @@ import Testing
     #expect(!Spotify.ausblenden(warVorn: false, warSichtbar: true, istVorn: false, istSichtbar: true))
     #expect(!Spotify.ausblenden(warVorn: true, warSichtbar: true, istVorn: true, istSichtbar: true))
 }
+
+@Test func spektrumGleichtHoehenAus() {
+    // Gleich laute Töne: oben darf nicht niedriger stehen als unten.
+    func hoechster(_ f: Double) -> Float {
+        let proben = (0..<2048).map { Float(sin(2 * .pi * f * Double($0) / 48_000)) * 0.05 }
+        return Tonspektrum.auswerten(proben, rate: 48_000).max() ?? 0
+    }
+    #expect(hoechster(8000) > hoechster(100) + 0.2)
+    #expect(Tonspektrum.ausgleich(800) == 0 && Tonspektrum.ausgleich(16_000) > 17)
+}

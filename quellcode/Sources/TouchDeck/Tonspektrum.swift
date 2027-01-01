@@ -56,7 +56,12 @@ final class Tonspektrum {
 
     // MARK: Auswertung
 
-    /// Bänder gleichen Tonabstands von 40 Hz bis 16 kHz, 0…1 zwischen −60 und 0 dB.
+    /// Musik wird zu den Höhen hin leiser; ohne Ausgleich sieht jedes Stück basslastig aus.
+    nonisolated static func ausgleich(_ frequenz: Double) -> Float {
+        Float(min(max(4 * log2(frequenz / 800), -12), 18))
+    }
+
+    /// Bänder gleichen Tonabstands von 40 Hz bis 16 kHz, 0…1 zwischen −60 und 0 dB, Höhen angehoben.
     nonisolated static func auswerten(_ proben: [Float], rate: Double) -> [Float] {
         let n = proben.count
         guard n >= 256, n & (n - 1) == 0, rate > 0,
@@ -83,7 +88,8 @@ final class Tonspektrum {
             let bis = min(max(Int(frequenz(b + 1) / breite), von + 1), n / 2)
             // Ein voller Sinus ergibt mit diesem Fenster n/2.
             let pegel = (betrag[von..<bis].max() ?? 0) / Float(n / 2)
-            return min(max((20 * log10(max(pegel, 1e-6)) + 60) / 60, 0), 1)
+            let db = 20 * log10(max(pegel, 1e-6)) + ausgleich((frequenz(b) * frequenz(b + 1)).squareRoot())
+            return min(max((db + 60) / 60, 0), 1)
         }
     }
 }

@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.61 – 01.01.2027
+### Behoben
+- Pegel wirkten basslastig: Höhen werden jetzt ausgeglichen dargestellt
+
 ## 2.60 – 01.01.2027
 ### Neu
 - Schalter unter „App → Module → Spotify“: Spotify beim Anmelden und beim Start von TouchDeck ausblenden
