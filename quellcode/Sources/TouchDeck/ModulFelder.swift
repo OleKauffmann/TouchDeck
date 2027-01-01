@@ -131,7 +131,7 @@ struct ModulFelder: View {
                         SpotifyKachel.Reiter.gezeigt(kachel.reiter).contains(r)
                     } set: { an in
                         let jetzt = SpotifyKachel.Reiter.gezeigt(kachel.reiter)
-                        kachel.reiter = SpotifyKachel.Reiter.allCases.filter { $0 == r ? an : jetzt.contains($0) }.map(\.rawValue)
+                        kachel.reiter = SpotifyKachel.Reiter.wahl(SpotifyKachel.Reiter.allCases.filter { $0 == r ? an : jetzt.contains($0) })
                     })
                 }
                 Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)

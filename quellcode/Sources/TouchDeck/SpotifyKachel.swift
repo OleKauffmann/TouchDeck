@@ -30,10 +30,11 @@ struct SpotifyKachel: View {
     var kachel: Kachel
 
     enum Reiter: String, CaseIterable {
-        case playlists, alben, kuenstler, schlange, suche
+        case zuletzt, playlists, alben, kuenstler, schlange, suche
 
         var name: String {
             switch self {
+            case .zuletzt: "Zuletzt"
             case .playlists: "Playlists"
             case .alben: "Alben"
             case .kuenstler: "Künstler"
@@ -43,13 +44,30 @@ struct SpotifyKachel: View {
         }
 
         /// Gewählte Reiter in fester Reihenfolge; ohne Angabe alle.
-        static func gezeigt(_ wahl: [String]?) -> [Reiter] { allCases.filter { wahl?.contains($0.rawValue) ?? true } }
+        /// „Zuletzt“ kam später dazu: Es erscheint auch bei einer früher getroffenen Auswahl, bis man es abwählt.
+        static func gezeigt(_ wahl: [String]?) -> [Reiter] {
+            allCases.filter { r in
+                guard let wahl else { return true }
+                return wahl.contains(r.rawValue) || (r == .zuletzt && !wahl.isEmpty && !wahl.contains("-zuletzt"))
+            }
+        }
+
+        /// Gegenstück zu `gezeigt` für die Einstellungen.
+        static func wahl(_ an: [Reiter]) -> [String] {
+            an.map(\.rawValue) + (an.contains(.zuletzt) || an.isEmpty ? [] : ["-zuletzt"])
+        }
     }
 
     @State private var gewaehlt: Reiter?
     /// Geöffnete Listen, die letzte wird gezeigt.
     @State private var weg: [SpotifyWeb.Eintrag] = []
-    @State private var liste: [SpotifyWeb.Eintrag] = []
+    @State private var liste: [Posten] = []
+
+    /// Zeile der Bibliothek: eine Zwischenüberschrift oder ein Eintrag.
+    private enum Posten {
+        case kopf(String)
+        case eintrag(SpotifyWeb.Eintrag)
+    }
     @State private var suchwort = ""
     @State private var tasten = false
     @State private var laedt = false
@@ -166,26 +184,40 @@ struct SpotifyKachel: View {
                 if jetzt == .suche && weg.isEmpty { suchfeld }
                 if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
                 GeometryReader { g in
-                    // Kurze Listen füllen die Höhe mit höheren Zeilen, die sich auch besser treffen.
                     // Unter fünf Einträgen bleibt darunter Platz, sonst würden die Zeilen riesig.
                     let anzahl = CGFloat(max(liste.count, 5))
-                    let hoehe = max(4.2 * u, (g.size.height - 0.4 * u * (anzahl - 1)) / anzahl)
-                    ScrollView {
-                        LazyVStack(spacing: 0.4 * u) {
-                            ForEach(Array(liste.enumerated()), id: \.offset) { _, e in zeile(e, hoehe) }
-                            if liste.isEmpty {
-                                Text(laedt ? "lädt …" : jetzt == .suche && suchwort.isEmpty ? "Suchwort eingeben" : "nichts gefunden")
-                                    .schrift(u, 1.6).foregroundStyle(Theme.gedimmt)
+                    let ueberschriften = CGFloat(liste.count { if case .kopf = $0 { true } else { false } })
+                    let frei = g.size.height - 0.4 * u * (anzahl - 1) - ueberschriften * 2.8 * u
+                    let hoehe = max(5 * u, min(frei / max(anzahl - ueberschriften, 1), g.size.height / 5))
+                    if liste.isEmpty {
+                        Text(leer).schrift(u, 1.6).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Schiebeliste(elemente: liste, abstand: 0.4 * u) { p in
+                            if case .kopf = p { 2.8 * u } else { hoehe }
+                        } zeile: { p in
+                            switch p {
+                            case let .kopf(text):
+                                Text(text.uppercased()).schrift(u, 1.3, .bold).foregroundStyle(Theme.gedimmt)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                            case let .eintrag(e): zeile(e, hoehe)
                             }
                         }
-                        .frame(maxWidth: .infinity)
+                        // Eine neue Liste beginnt wieder oben.
+                        .id([jetzt?.rawValue ?? "", weg.last?.uri ?? "", suchwort])
                     }
-                    .scrollIndicators(.never)
                 }
                 if tasten && jetzt == .suche && weg.isEmpty { bildschirmtastatur }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var leer: String {
+        if laedt { return "lädt …" }
+        if jetzt == .suche && weg.isEmpty && suchwort.isEmpty { return "Suchwort eingeben" }
+        if jetzt == .zuletzt && web.verlaufGesperrt { return "Für „Zuletzt“ einmal neu anmelden:\nApp → Module → Spotify" }
+        return "nichts gefunden"
     }
 
     private var kopf: some View {
@@ -194,7 +226,12 @@ struct SpotifyKachel: View {
                 knopf("chevron.left") { weg.removeLast() }
                 Text(offen.name).schrift(u, 1.8, .bold).lineLimit(1)
                 Spacer(minLength: 0)
-                if offen.art != "artist" { knopf("play.fill") { spielen(offen) } }
+                let was = offen.art == "artist" ? "Künstler" : offen.art == "playlist" ? "Playlist" : "Album"
+                Label(was, systemImage: "play.fill").schrift(u, 1.7, .bold).lineLimit(1).fixedSize()
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 1.4 * u).frame(height: 3.4 * u)
+                    .background(Capsule().fill(Color(hex: 0x1ED760))).contentShape(Capsule())
+                    .onTapGesture { spielen(offen) }
             } else {
                 ForEach(reiter, id: \.self) { r in
                     Text(r.name).schrift(u, 1.5, .bold).lineLimit(1).minimumScaleFactor(0.5)
@@ -284,32 +321,60 @@ struct SpotifyKachel: View {
     // MARK: Liste
 
     private func zeile(_ e: SpotifyWeb.Eintrag, _ hoehe: CGFloat) -> some View {
-        HStack(spacing: u) {
-            Image(systemName: e.art == "artist" ? "person.fill" : e.art == "album" ? "square.stack" : e.art == "playlist" ? "music.note.list" : "music.note")
-                .schrift(u, 1.6).foregroundStyle(Theme.gedimmt).frame(width: 2.4 * u)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(e.name).schrift(u, 1.6, .bold)
-                if !e.unter.isEmpty { Text(e.unter).schrift(u, 1.3).foregroundStyle(Theme.gedimmt) }
+        let einzeln = e.art == "track" || e.art == "episode"
+        let kante = hoehe - 0.8 * u
+        return HStack(spacing: u) {
+            HStack(spacing: u) {
+                titelbild(e, kante)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(e.name).schrift(u, 1.7, .bold)
+                    if !e.unter.isEmpty { Text(e.unter).schrift(u, 1.4).foregroundStyle(Theme.gedimmt) }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .lineLimit(1)
-            Spacer(minLength: 0)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                tastaturZeigen(false)
+                if einzeln { spielen(e) } else { weg.append(e) }
+            }
+            .onLongPressGesture {
+                if einzeln { Task { await web.einreihen(e, id) } } else { spielen(e) }
+            }
+            // Das ganze Album, den Künstler oder die Playlist abspielen, ohne erst zu öffnen.
+            if !einzeln {
+                Image(systemName: "play.fill").schrift(u, 2, .bold).foregroundStyle(Color(hex: 0x1ED760))
+                    .frame(width: 5.4 * u, height: min(kante, 5 * u))
+                    .background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
+                    .onTapGesture { spielen(e) }
+                    .accessibilityLabel("\(e.name) abspielen")
+            }
         }
-        .padding(.horizontal, 0.8 * u).frame(height: hoehe)
+        .padding(.horizontal, 0.6 * u).frame(maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(0.06)))
-        .contentShape(Rectangle())
-        .onTapGesture {
-            tastaturZeigen(false)
-            if e.art == "track" || e.art == "episode" { spielen(e) } else { weg.append(e) }
+    }
+
+    /// Titelbild, bei Künstlern rund; ohne Bild ein Zeichen für die Art.
+    private func titelbild(_ e: SpotifyWeb.Eintrag, _ kante: CGFloat) -> some View {
+        AsyncImage(url: e.bild.flatMap(URL.init)) { $0.resizable().scaledToFill() } placeholder: {
+            Image(systemName: e.art == "artist" ? "person.fill" : e.art == "album" ? "square.stack" : e.art == "playlist" ? "music.note.list" : "music.note")
+                .schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.06))
         }
-        .onLongPressGesture {
-            if e.art == "track" || e.art == "episode" { Task { await web.einreihen(e, id) } } else { spielen(e) }
-        }
+        .frame(width: kante, height: kante)
+        .clipShape(RoundedRectangle(cornerRadius: e.art == "artist" ? kante / 2 : 0.6 * u))
     }
 
     /// Titel aus einer geöffneten Playlist oder einem Album laufen dort weiter.
     private func spielen(_ e: SpotifyWeb.Eintrag) {
         let kontext = weg.last.flatMap { $0.art != "artist" && e.art == "track" ? $0.uri : nil }
         tastatur.spotify.abspielen(e.uri, in: kontext)
+        switch e.art {
+        case "album": web.merken(.init(alben: [e]))
+        case "artist": web.merken(.init(kuenstler: [e.uri]))
+        case "playlist": web.merken(.init(playlists: [e.uri]))
+        default: break
+        }
     }
 
     private func laden() async {
@@ -322,18 +387,39 @@ struct SpotifyKachel: View {
         laedt = true
         defer { laedt = false }
         liste = []
-        let neu: [SpotifyWeb.Eintrag]? = if let offen = weg.last {
-            await web.inhalt(offen, id)
+        // Zuerst der Verlauf: Nach ihm werden Alben, Künstler und Playlists geordnet.
+        if weg.isEmpty && jetzt != .suche && jetzt != .schlange { await web.verlaufLesen(id) }
+        func posten(_ e: [SpotifyWeb.Eintrag], _ kopf: String? = nil) -> [Posten] {
+            e.isEmpty ? [] : (kopf.map { [.kopf($0)] } ?? []) + e.map(Posten.eintrag)
+        }
+        let neu: [Posten]
+        if let offen = weg.last {
+            let inhalt = await web.inhalt(offen, id) ?? []
+            if offen.art == "artist" {
+                neu = posten(inhalt, "Alben") + posten(await web.singles(offen, id) ?? [], "Singles und EPs")
+            } else {
+                // Titel eines Albums tragen kein eigenes Bild.
+                neu = posten(inhalt.map { e in
+                    var e = e
+                    e.bild = e.bild ?? offen.bild
+                    return e
+                }, "Titel")
+            }
         } else {
+            let verlauf = web.verlauf
             switch jetzt {
-            case .playlists: await web.playlists(id)
-            case .alben: await web.alben(id)
-            case .kuenstler: await web.kuenstler(id)
-            case .schlange: await web.warteschlange(id)
-            case .suche: suchwort.trimmingCharacters(in: .whitespaces).isEmpty ? [] : await web.suchen(suchwort, id)
+            case .zuletzt: neu = posten(web.verlauf.alben)
+            case .playlists: neu = posten(SpotifyWeb.sortiert(await web.playlists(id) ?? [], nach: verlauf.playlists))
+            case .alben: neu = posten(SpotifyWeb.sortiert(await web.alben(id) ?? [], nach: verlauf.alben.map(\.uri)))
+            case .kuenstler: neu = posten(SpotifyWeb.sortiert(await web.kuenstler(id) ?? [], nach: verlauf.kuenstler))
+            case .schlange: neu = posten(await web.warteschlange(id) ?? [], "Titel")
+            case .suche:
+                let treffer = suchwort.trimmingCharacters(in: .whitespaces).isEmpty ? [] : await web.suchen(suchwort, id) ?? []
+                neu = [("album", "Alben"), ("artist", "Künstler"), ("playlist", "Playlists"), ("track", "Titel")]
+                    .flatMap { art, name in posten(treffer.filter { $0.art == art }, name) }
             }
         }
-        if !Task.isCancelled { liste = neu ?? [] }
+        if !Task.isCancelled { liste = neu }
     }
 }
 

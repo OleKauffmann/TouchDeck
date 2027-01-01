@@ -9,10 +9,12 @@ import Observation
 final class SpotifyWeb {
     static let aktuell = SpotifyWeb()
 
-    struct Eintrag: Identifiable, Equatable, Sendable {
+    struct Eintrag: Identifiable, Equatable, Sendable, Codable {
         var uri: String
         var name: String
         var unter = ""
+        /// Adresse eines kleinen Titelbilds.
+        var bild: String?
         var id: String { uri }
         var art: String { uri.split(separator: ":").dropFirst().first.map(String.init) ?? "" }
         var kennung: String { uri.split(separator: ":").last.map(String.init) ?? "" }
@@ -21,7 +23,7 @@ final class SpotifyWeb {
     static let port: UInt16 = 43821
     static let rueckweg = "http://127.0.0.1:43821/callback"
     static let rechte = "playlist-read-private playlist-read-collaborative user-library-read user-follow-read "
-        + "user-read-playback-state user-read-currently-playing user-modify-playback-state"
+        + "user-read-playback-state user-read-currently-playing user-modify-playback-state user-read-recently-played"
     static let datei = URL.applicationSupportDirectory.appending(path: "TouchDeck/spotify-token")
 
     private(set) var angemeldet = Zugang.lesen(SpotifyWeb.datei) != nil
@@ -161,7 +163,11 @@ final class SpotifyWeb {
         if w["uri"] == nil, let innen = (w["item"] ?? w["track"] ?? w["album"]) as? [String: Any] { w = innen }
         guard let uri = w["uri"] as? String, let name = w["name"] as? String else { return nil }
         let namen = (w["artists"] as? [[String: Any]])?.compactMap { $0["name"] as? String }.joined(separator: ", ")
-        return Eintrag(uri: uri, name: name, unter: namen ?? (w["owner"] as? [String: Any])?["display_name"] as? String ?? "")
+        // Die Bilder kommen vom größten zum kleinsten; das kleinste ab 100 Punkten reicht.
+        let bilder = (w["images"] ?? (w["album"] as? [String: Any])?["images"]) as? [[String: Any]] ?? []
+        let bild = bilder.last { (($0["width"] as? NSNumber)?.intValue ?? 0) >= 100 } ?? bilder.first
+        return Eintrag(uri: uri, name: name, unter: namen ?? (w["owner"] as? [String: Any])?["display_name"] as? String ?? "",
+                       bild: bild?["url"] as? String)
     }
 
     nonisolated static func eintraege(_ liste: Any?) -> [Eintrag] {
@@ -194,15 +200,78 @@ final class SpotifyWeb {
     func inhalt(_ e: Eintrag, _ id: String) async -> [Eintrag]? {
         switch e.art {
         case "album": await seite("albums/\(e.kennung)/tracks", ["limit": "50"], id)
-        case "artist": await seite("artists/\(e.kennung)/albums", ["include_groups": "album,single", "limit": "10"], id)
+        case "artist": await seite("artists/\(e.kennung)/albums", ["include_groups": "album", "limit": "10"], id)
         default: await seite("playlists/\(e.kennung)/items", ["limit": "50"], id)
         }
+    }
+
+    func singles(_ e: Eintrag, _ id: String) async -> [Eintrag]? {
+        await seite("artists/\(e.kennung)/albums", ["include_groups": "single", "limit": "10"], id)
+    }
+
+    // MARK: Zuletzt gehört
+
+    /// Spotify nennt nur die letzten 50 Titel; was einmal dabei war, merkt sich TouchDeck.
+    struct Verlauf: Equatable, Codable {
+        var alben: [Eintrag] = []
+        var kuenstler: [String] = []
+        var playlists: [String] = []
+
+        /// Antwort von `me/player/recently-played`, das Neueste zuerst.
+        static func lesen(_ antwort: Any?) -> Verlauf {
+            var v = Verlauf()
+            for e in (antwort as? [String: Any])?["items"] as? [[String: Any]] ?? [] {
+                let titel = e["track"] as? [String: Any]
+                if let album = titel?["album"].flatMap(SpotifyWeb.eintrag) { v.alben.append(album) }
+                v.kuenstler += (titel?["artists"] as? [[String: Any]] ?? []).compactMap { $0["uri"] as? String }
+                if let c = e["context"] as? [String: Any], c["type"] as? String == "playlist", let uri = c["uri"] as? String {
+                    v.playlists.append(uri)
+                }
+            }
+            return Verlauf().dazu(v)
+        }
+
+        /// `neu` kommt nach vorn, ohne Doppelte, höchstens 40 je Liste.
+        func dazu(_ neu: Verlauf) -> Verlauf {
+            func einmal<T>(_ liste: [T], _ schluessel: (T) -> String) -> [T] {
+                var gesehen = Set<String>()
+                return Array(liste.filter { gesehen.insert(schluessel($0)).inserted }.prefix(40))
+            }
+            return Verlauf(alben: einmal(neu.alben + alben) { $0.uri }, kuenstler: einmal(neu.kuenstler + kuenstler) { $0 },
+                           playlists: einmal(neu.playlists + playlists) { $0 })
+        }
+    }
+
+    private static let verlaufSchluessel = "spotifyVerlauf"
+
+    private(set) var verlauf = UserDefaults.standard.data(forKey: SpotifyWeb.verlaufSchluessel)
+        .flatMap { try? JSONDecoder().decode(Verlauf.self, from: $0) } ?? Verlauf()
+    /// Ohne das Recht dafür bleibt die Anmeldung gültig, nur „Zuletzt“ fehlt.
+    private(set) var verlaufGesperrt = false
+
+    func merken(_ neu: Verlauf) {
+        verlauf = verlauf.dazu(neu)
+        UserDefaults.standard.set(try? JSONEncoder().encode(verlauf), forKey: Self.verlaufSchluessel)
+    }
+
+    func verlaufLesen(_ id: String) async {
+        let antwort = await anfragen("GET", "me/player/recently-played", ["limit": "50"], clientID: id)
+        verlaufGesperrt = antwort == nil && meldung.hasPrefix("Spotify erlaubt das nicht")
+        if verlaufGesperrt { meldung = "" }
+        if let antwort { merken(Verlauf.lesen(antwort)) }
+    }
+
+    /// Zuletzt Gehörtes zuerst, der Rest in der Reihenfolge von Spotify.
+    nonisolated static func sortiert(_ liste: [Eintrag], nach uris: [String]) -> [Eintrag] {
+        let platz = Dictionary(uris.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        return liste.enumerated().sorted { (platz[$0.element.uri] ?? .max, $0.offset) < (platz[$1.element.uri] ?? .max, $1.offset) }
+            .map(\.element)
     }
 
     func suchen(_ text: String, _ id: String) async -> [Eintrag]? {
         guard let w = await anfragen("GET", "search", ["q": text, "type": "track,album,artist,playlist", "limit": "10"],
                                      clientID: id) as? [String: Any] else { return nil }
-        return ["tracks", "artists", "albums", "playlists"].flatMap { Self.eintraege((w[$0] as? [String: Any])?["items"]) }
+        return ["albums", "artists", "playlists", "tracks"].flatMap { Self.eintraege((w[$0] as? [String: Any])?["items"]) }
     }
 
     func einreihen(_ e: Eintrag, _ id: String) async {

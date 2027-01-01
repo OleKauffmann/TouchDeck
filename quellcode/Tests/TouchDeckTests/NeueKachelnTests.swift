@@ -143,3 +143,17 @@ import Testing
     #expect(s?.fortschritt == 0.42)
     #expect(Sicherungsstatus.lesen(Data(#"{"zustand":"ok"}"#.utf8))?.fortschritt == nil)
 }
+
+@Test func spotifyZuletztGehoert() {
+    let album = { (n: String) -> [String: Any] in ["uri": "spotify:album:\(n)", "name": n] }
+    let antwort: [String: Any] = ["items": ["b", "a", "b"].map { n -> [String: Any] in
+        ["track": ["album": album(n), "artists": [["uri": "spotify:artist:\(n)"]]]]
+    }]
+    let v = SpotifyWeb.Verlauf.lesen(antwort)
+    #expect(v.alben.map(\.name) == ["b", "a"] && v.kuenstler == ["spotify:artist:b", "spotify:artist:a"])
+    let liste = ["x", "a", "b"].map { SpotifyWeb.Eintrag(uri: "spotify:album:\($0)", name: $0) }
+    #expect(SpotifyWeb.sortiert(liste, nach: v.alben.map(\.uri)).map(\.name) == ["b", "a", "x"])
+    #expect(SpotifyKachel.Reiter.gezeigt(["alben"]) == [.zuletzt, .alben])
+    #expect(SpotifyKachel.Reiter.gezeigt(SpotifyKachel.Reiter.wahl([.alben])) == [.alben])
+    #expect(SpotifyKachel.Reiter.gezeigt([]).isEmpty)
+}

@@ -1,5 +1,14 @@
 # Release Log
 
+## 2.10 – 01.01.2027
+### Neu
+- Spotify: „Zuletzt“ mit den zuletzt gehörten Alben; Listen nach dem letzten Hören geordnet
+- ▶ an jedem Album, Künstler und jeder Playlist
+### Besser
+- Titelbilder und Zwischenüberschriften: Alben und Titel sind klar getrennt
+### Behoben
+- Die Liste lässt sich mit dem Finger schieben
+
 ## 2.03 – 01.01.2027
 ### Besser
 - Programme: Werkzeuge nennen die App, die sie gestartet hat

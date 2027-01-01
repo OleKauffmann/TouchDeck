@@ -72,7 +72,7 @@ Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwer
 ## Mac-Kacheln {#mac}
 - **Lautstärke:** Antippen eines Namens wählt das Gerät. Beim Bearbeiten lässt sich „Nur regelbare Geräte zeigen“ einschalten.
 - **Zwischenablage:** die letzten 20 kopierten Texte; Antippen kopiert erneut, dann wie gewohnt einfügen. Nichts wird gespeichert, als vertraulich markierte Passwörter fehlen. Fragt macOS nach dem Zugriff auf die Zwischenablage, erlaube ihn.
-- **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage.
+- **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage. Werkzeuge, die eine App gestartet hat, nennen sie in Klammern, etwa „ditto (DTBackupManager)“.
 - **Time Machine:** alle Ziele mit letzter Sicherung (ab drei Tagen rot), ▶ sichert auf dieses Ziel, ■ bricht nach Rückfrage ab. Dazu „Durchsuchen“ und „Einstellungen“. Liegt bei einem Ziel die letzte Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot** (Tage beim Bearbeiten unter „Warnung“, 0 = nie).
 - **Downloads:** die neuesten Dateien; Antippen öffnet, gedrückt halten zeigt sie im Finder.
 
@@ -89,9 +89,9 @@ Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetM
 ## Spotify-Kachel {#spotify}
 Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Auf dem Player **halten und ziehen** regelt die Lautstärke. Der Player braucht nur die Spotify-App auf dem Mac.
 
-**Bibliothek** (Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
+**Bibliothek** (Zuletzt, Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
 
-Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
+**Zuletzt** zeigt die zuletzt gehörten Alben; auch Alben, Künstler und Playlists stehen nach dem letzten Hören geordnet. Die Liste schiebst Du mit dem Finger. **▶** rechts spielt das ganze Album, den Künstler oder die Playlist, Antippen daneben öffnet. Bei einem Titel spielt Antippen, gedrückt halten reiht ihn ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
 ## DEVONthink-Backup {#backup}
 Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu → Smart Home und Dienste“.
