@@ -147,14 +147,17 @@ import Testing
 @Test func spotifyZuletztGehoert() {
     let album = { (n: String) -> [String: Any] in ["uri": "spotify:album:\(n)", "name": n] }
     let antwort: [String: Any] = ["items": ["b", "a", "b"].map { n -> [String: Any] in
-        ["track": ["album": album(n), "artists": [["uri": "spotify:artist:\(n)"]]]]
+        ["track": ["album": album(n), "artists": [["uri": "spotify:artist:\(n)", "name": n]]]]
     }]
     let v = SpotifyWeb.Verlauf.lesen(antwort)
-    #expect(v.alben.map(\.name) == ["b", "a"] && v.kuenstler == ["spotify:artist:b", "spotify:artist:a"])
+    #expect(v.alben.map(\.name) == ["b", "a"] && v.kuenstler.map(\.uri) == ["spotify:artist:b", "spotify:artist:a"])
     let liste = ["x", "a", "b"].map { SpotifyWeb.Eintrag(uri: "spotify:album:\($0)", name: $0) }
     #expect(SpotifyWeb.sortiert(liste, nach: v.alben.map(\.uri)).map(\.name) == ["b", "a", "x"])
-    #expect(SpotifyKachel.Reiter.gezeigt(["alben"]) == [.zuletzt, .alben])
-    #expect(SpotifyKachel.Reiter.gezeigt(SpotifyKachel.Reiter.wahl([.alben])) == [.alben])
+    // Frühere Einträge für „Zuletzt“ werden übergangen.
+    #expect(SpotifyKachel.Reiter.gezeigt(["zuletzt", "alben", "-zuletzt"]) == [.alben])
+    func e(_ n: String, _ bild: String? = nil) -> SpotifyWeb.Eintrag { .init(uri: "spotify:album:\(n)", name: n, unter: "", bild: bild) }
+    let sortiert = SpotifyWeb.zuerst([e("neu"), e("b")], [e("a"), e("b", "bild")])
+    #expect(sortiert.map(\.name) == ["neu", "b", "a"] && sortiert[1].bild == "bild")
     #expect(SpotifyKachel.Reiter.gezeigt([]).isEmpty)
 }
 

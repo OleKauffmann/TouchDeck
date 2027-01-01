@@ -214,7 +214,7 @@ final class SpotifyWeb {
     /// Spotify nennt nur die letzten 50 Titel; was einmal dabei war, merkt sich TouchDeck.
     struct Verlauf: Equatable, Codable {
         var alben: [Eintrag] = []
-        var kuenstler: [String] = []
+        var kuenstler: [Eintrag] = []
         var playlists: [String] = []
 
         /// Antwort von `me/player/recently-played`, das Neueste zuerst.
@@ -223,7 +223,7 @@ final class SpotifyWeb {
             for e in (antwort as? [String: Any])?["items"] as? [[String: Any]] ?? [] {
                 let titel = e["track"] as? [String: Any]
                 if let album = titel?["album"].flatMap(SpotifyWeb.eintrag) { v.alben.append(album) }
-                v.kuenstler += (titel?["artists"] as? [[String: Any]] ?? []).compactMap { $0["uri"] as? String }
+                v.kuenstler += SpotifyWeb.eintraege(titel?["artists"])
                 if let c = e["context"] as? [String: Any], c["type"] as? String == "playlist", let uri = c["uri"] as? String {
                     v.playlists.append(uri)
                 }
@@ -237,7 +237,7 @@ final class SpotifyWeb {
                 var gesehen = Set<String>()
                 return Array(liste.filter { gesehen.insert(schluessel($0)).inserted }.prefix(40))
             }
-            return Verlauf(alben: einmal(neu.alben + alben) { $0.uri }, kuenstler: einmal(neu.kuenstler + kuenstler) { $0 },
+            return Verlauf(alben: einmal(neu.alben + alben) { $0.uri }, kuenstler: einmal(neu.kuenstler + kuenstler) { $0.uri },
                            playlists: einmal(neu.playlists + playlists) { $0 })
         }
     }
@@ -259,6 +259,14 @@ final class SpotifyWeb {
         verlaufGesperrt = antwort == nil && meldung.hasPrefix("Spotify erlaubt das nicht")
         if verlaufGesperrt { meldung = "" }
         if let antwort { merken(Verlauf.lesen(antwort)) }
+    }
+
+    /// Zuletzt Gehörtes zuerst, auch nicht Gespeichertes; danach alles Übrige aus der Bibliothek.
+    nonisolated static func zuerst(_ gehoert: [Eintrag], _ bibliothek: [Eintrag]) -> [Eintrag] {
+        // Der Verlauf kennt Künstler ohne Bild; die Bibliothek hat eines.
+        let bekannt = Dictionary(bibliothek.map { ($0.uri, $0) }, uniquingKeysWith: { a, _ in a })
+        let vorn = Set(gehoert.map(\.uri))
+        return gehoert.map { bekannt[$0.uri] ?? $0 } + bibliothek.filter { !vorn.contains($0.uri) }
     }
 
     /// Zuletzt Gehörtes zuerst, der Rest in der Reihenfolge von Spotify.

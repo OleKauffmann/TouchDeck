@@ -30,11 +30,10 @@ struct SpotifyKachel: View {
     var kachel: Kachel
 
     enum Reiter: String, CaseIterable {
-        case zuletzt, playlists, alben, kuenstler, schlange, suche
+        case playlists, alben, kuenstler, schlange, suche
 
         var name: String {
             switch self {
-            case .zuletzt: "Zuletzt"
             case .playlists: "Playlists"
             case .alben: "Alben"
             case .kuenstler: "Künstler"
@@ -44,18 +43,12 @@ struct SpotifyKachel: View {
         }
 
         /// Gewählte Reiter in fester Reihenfolge; ohne Angabe alle.
-        /// „Zuletzt“ kam später dazu: Es erscheint auch bei einer früher getroffenen Auswahl, bis man es abwählt.
         static func gezeigt(_ wahl: [String]?) -> [Reiter] {
-            allCases.filter { r in
-                guard let wahl else { return true }
-                return wahl.contains(r.rawValue) || (r == .zuletzt && !wahl.isEmpty && !wahl.contains("-zuletzt"))
-            }
+            allCases.filter { wahl?.contains($0.rawValue) ?? true }
         }
 
         /// Gegenstück zu `gezeigt` für die Einstellungen.
-        static func wahl(_ an: [Reiter]) -> [String] {
-            an.map(\.rawValue) + (an.contains(.zuletzt) || an.isEmpty ? [] : ["-zuletzt"])
-        }
+        static func wahl(_ an: [Reiter]) -> [String] { an.map(\.rawValue) }
     }
 
     @State private var gewaehlt: Reiter?
@@ -197,6 +190,10 @@ struct SpotifyKachel: View {
             } else {
                 kopf
                 if jetzt == .suche && weg.isEmpty { suchfeld }
+                if web.verlaufGesperrt && weg.isEmpty && jetzt != .suche && jetzt != .schlange {
+                    Text("Für „zuletzt gehört zuerst“ einmal neu anmelden: App → Module → Spotify")
+                        .schrift(u, 1.3).foregroundStyle(Theme.orange).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
                 GeometryReader { g in
                     // Unter fünf Einträgen bleibt darunter Platz, sonst würden die Zeilen riesig.
@@ -231,7 +228,6 @@ struct SpotifyKachel: View {
     private var leer: String {
         if laedt { return "lädt …" }
         if jetzt == .suche && weg.isEmpty && suchwort.isEmpty { return "Suchwort eingeben" }
-        if jetzt == .zuletzt && web.verlaufGesperrt { return "Für „Zuletzt“ einmal neu anmelden:\nApp → Module → Spotify" }
         return "nichts gefunden"
     }
 
@@ -399,7 +395,7 @@ struct SpotifyKachel: View {
         if !Sperre.aktiv { zurueck() }
         switch e.art {
         case "album": web.merken(.init(alben: [e]))
-        case "artist": web.merken(.init(kuenstler: [e.uri]))
+        case "artist": web.merken(.init(kuenstler: [e]))
         case "playlist": web.merken(.init(playlists: [e.uri]))
         default: break
         }
@@ -436,10 +432,9 @@ struct SpotifyKachel: View {
         } else {
             let verlauf = web.verlauf
             switch jetzt {
-            case .zuletzt: neu = posten(web.verlauf.alben)
             case .playlists: neu = posten(SpotifyWeb.sortiert(await web.playlists(id) ?? [], nach: verlauf.playlists))
-            case .alben: neu = posten(SpotifyWeb.sortiert(await web.alben(id) ?? [], nach: verlauf.alben.map(\.uri)))
-            case .kuenstler: neu = posten(SpotifyWeb.sortiert(await web.kuenstler(id) ?? [], nach: verlauf.kuenstler))
+            case .alben: neu = posten(SpotifyWeb.zuerst(verlauf.alben, await web.alben(id) ?? []))
+            case .kuenstler: neu = posten(SpotifyWeb.zuerst(verlauf.kuenstler, await web.kuenstler(id) ?? []))
             case .schlange: neu = posten(await web.warteschlange(id) ?? [], "Titel")
             case .suche:
                 let treffer = suchwort.trimmingCharacters(in: .whitespaces).isEmpty ? [] : await web.suchen(suchwort, id) ?? []

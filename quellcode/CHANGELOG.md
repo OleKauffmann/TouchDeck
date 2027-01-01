@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.81 – 01.01.2027
+### Besser
+- Spotify: Alben und Künstler zeigen das zuletzt Gehörte zuerst, auch nicht Gespeichertes; der Reiter „Zuletzt“ entfällt
+
 ## 2.80 – 01.01.2027
 ### Neu
 - Kachel „Synology NAS“: Hyper-Backup-Aufgaben mit Stand und Fortschritt, Speicherplatz und Plattenzustand
