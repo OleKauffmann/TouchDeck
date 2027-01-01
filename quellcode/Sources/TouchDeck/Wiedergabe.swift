@@ -109,7 +109,7 @@ private struct LaeuftAnsicht: View {
             // Die Balken liegen hinter der Schrift und nutzen die ganze Höhe.
             .shadow(color: .black.opacity(0.7), radius: 0.4 * u)
             .background(alignment: .bottom) {
-                if let lauf { balken(lauf).opacity(0.3).allowsHitTesting(false) }
+                if let lauf { balken(lauf).opacity(0.5).allowsHitTesting(false) }
             }
         }
         .padding(.horizontal, u)
