@@ -1,0 +1,226 @@
+import SwiftUI
+import TouchDeckKit
+
+/// Einstellungen einer Kachel des Mischpults; Titel und Farbe ergänzt die App.
+struct SQKachelWahl: View {
+    var typ: String
+    @Binding var daten: KachelDaten
+    @Environment(SQ.self) private var sq
+
+    private var kachel: PultKachel {
+        get { PultKachel(typ, daten) }
+        nonmutating set { daten = newValue.daten }
+    }
+
+    var body: some View {
+        switch kachel.typ {
+        case .sqKachel:
+            Section("Inhalt") { kanal(hauptweg: "Hauptfader") }
+            Section("Verhalten") {
+                SQGestenWahl(tippen: regler.tippen, doppelt: regler.doppelt, halten: regler.halten,
+                             vorgabe: SQTaste(funktion: .pegel, art: regler.wrappedValue.art))
+            }
+        case .sqFader:
+            Section("Inhalt") { kanal(hauptweg: "folgt der Ansicht") }
+            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt); zugTasten }
+            Section("Anzeigen") { anzeigen }
+        case .sqBank:
+            Section("Inhalt") {
+                Text("Einzelne Kanäle: in der Bank auf den Namen eines Zuges tippen.").font(.callout).foregroundStyle(.secondary)
+                bereiche
+            }
+            Section("Verhalten") {
+                Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt)
+                zugTasten
+                Toggle("Folgt den Layer-Tasten", isOn: Binding { kachel.sq?.folgtLayer != false } set: { regler.wrappedValue.folgtLayer = $0 ? nil : false })
+            }
+            Section("Anzeigen") { anzeigen }
+        case .sqBridge:
+            Section("Inhalt") { bereiche }
+            Section("Verhalten") {
+                Toggle("Folgt den Layer-Tasten", isOn: Binding { kachel.sq?.folgtLayer == true } set: { regler.wrappedValue.folgtLayer = $0 ? true : nil })
+            }
+        case .sqAnsicht:
+            ansichten
+        case .sqFXWahl:
+            freieTasten(alle: (0..<SQFX.plaetze).map { SQAnsichtTaste(art: .geraet, nummer: $0) }) {
+                (0..<SQFX.plaetze).map { SQAnsichtTaste(art: .geraet, nummer: $0) }
+            }
+        case .sqSoftKeys:
+            freieTasten(alle: (0...16).map { SQAnsichtTaste(art: .softkey, nummer: $0) }) {
+                (1...16).filter { (sq.softKeyBelegung($0)?.typ ?? 0) != 0 }.map { SQAnsichtTaste(art: .softkey, nummer: $0) }
+                    + [SQAnsichtTaste(art: .softkey, nummer: 0)]
+            }
+        case .sqFX, .sqPlayer, .sqMehrspur, .sqSzenen:
+            Text("Diese Kachel folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var regler: Binding<SQRegler> {
+        Binding { kachel.sq ?? SQRegler() } set: { kachel.sq = $0 }
+    }
+
+    @ViewBuilder private func kanal(hauptweg: String) -> some View {
+        KanalFelder(art: regler.art, nummer: regler.nummer, zweiter: regler.zweiter, aux: regler.aux, hauptweg: hauptweg,
+                    gewaehlt: Binding { regler.wrappedValue.gewaehlt == true } set: { regler.wrappedValue.gewaehlt = $0 ? true : nil })
+    }
+
+    @ViewBuilder private var anzeigen: some View {
+        if kachel.typ == .sqFader { Toggle("EQ-Bild, Gate und Comp", isOn: regler.eq) } else { Toggle("EQ", isOn: regler.eq) }
+        Toggle("Gain-Regler", isOn: regler.gain)
+        Toggle("Pan-Regler", isOn: regler.pan)
+        Toggle("Pegelanzeige", isOn: regler.meter)
+        Toggle("Mute-Taste", isOn: regler.mute)
+    }
+
+    @ViewBuilder private var bereiche: some View {
+        // Wer hier Bereiche wählt, ersetzt die einzeln zugewiesenen Plätze.
+        let r = Binding { kachel.sq ?? SQRegler() } set: {
+            var neu = $0
+            if neu.bereiche != (kachel.sq ?? SQRegler()).bereiche { neu.plaetze = nil }
+            kachel.sq = neu
+        }
+        ForEach(r.wrappedValue.bereiche.indices, id: \.self) { i in
+            VStack(alignment: .leading) { bereich(r, i) }
+        }
+        Button("Bereich hinzufügen") { r.wrappedValue.bereiche.append(SQBereich()) }
+    }
+
+    @ViewBuilder private func bereich(_ regler: Binding<SQRegler>, _ i: Int) -> some View {
+        let b = Binding { i < regler.wrappedValue.bereiche.count ? regler.wrappedValue.bereiche[i] : SQBereich() }
+            set: { if i < regler.wrappedValue.bereiche.count { regler.wrappedValue.bereiche[i] = $0 } }
+        HStack {
+            Text("Abschnitt \(i + 1)").font(.headline)
+            Spacer()
+            Button("Entfernen", systemImage: "trash") { regler.wrappedValue.bereiche.remove(at: i) }.labelStyle(.iconOnly)
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), alignment: .leading)], alignment: .leading) {
+            ForEach(0..<SQLayer.namen.count, id: \.self) { n in
+                knopf("Layer " + SQLayer.namen[n], an: b.wrappedValue.ebene == n) { b.wrappedValue = SQBereich(ebene: n) }
+            }
+            knopf("Einzeln", an: b.wrappedValue.ebene == nil && b.wrappedValue.wahl != nil) {
+                if b.wrappedValue.wahl == nil {
+                    b.wrappedValue.wahl = b.wrappedValue.kanaele(sq).filter(\.hatSignal).map { SQPlatz($0) }
+                }
+                b.wrappedValue.ebene = nil
+            }
+            ForEach([(SQArt.input, "Eingänge"), (.fxreturn, "FX"), (.group, "Gruppen"), (.aux, "Aux"), (.lr, "LR"), (.matrix, "Matrix")], id: \.0) { art, name in
+                knopf(name, an: b.wrappedValue.ebene == nil && b.wrappedValue.wahl == nil && b.wrappedValue.art == art) {
+                    b.wrappedValue = SQBereich(art: art, von: 1, bis: min(art.anzahl, 12))
+                }
+            }
+        }
+        if b.wrappedValue.ebene == nil && b.wrappedValue.wahl != nil {
+            Text("\(b.wrappedValue.wahl?.count ?? 0) Kanäle – an der Meterbridge auf den Kopf des Abschnitts tippen, dann „Einzeln“.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        if b.wrappedValue.ebene == nil && b.wrappedValue.wahl == nil && b.wrappedValue.art != .lr {
+            Stepper("von \(b.wrappedValue.von)", value: b.von, in: 1...b.wrappedValue.art.anzahl)
+            Stepper("bis \(b.wrappedValue.bis)", value: b.bis, in: 1...b.wrappedValue.art.anzahl)
+        }
+    }
+
+    private func knopf(_ titel: String, an: Bool, _ aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            Text(titel).lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 30)
+                .background(RoundedRectangle(cornerRadius: 6).fill(an ? Color.accentColor : .gray.opacity(0.25)))
+                .foregroundStyle(an ? .white : .primary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var belegteGeraete: [Int] { (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 } }
+
+    /// Reihenfolge, Auswahl und Beschriftung jeder einzelnen Taste.
+    private func tastenListe(_ liste: [SQAnsichtTaste], alle: [SQAnsichtTaste], zurueck: String) -> some View {
+        let r = regler
+        return Section("Tasten") {
+            ForEach(liste.indices, id: \.self) { i in
+                HStack(spacing: 6) {
+                    Text(liste[i].bezeichnung).frame(width: 90, alignment: .leading)
+                    Uebernahmefeld(titel: "", hinweis: "Beschriftung vom Pult", wert: liste[i].titel ?? "") { text in
+                        var neu = liste
+                        neu[i].titel = text.isEmpty ? nil : text
+                        r.wrappedValue.ansichten = neu
+                    }
+                    Button("Nach vorn", systemImage: "arrow.up") {
+                        var neu = liste
+                        neu.swapAt(i, i - 1)
+                        r.wrappedValue.ansichten = neu
+                    }
+                    .disabled(i == 0)
+                    Button("Entfernen", systemImage: "trash", role: .destructive) {
+                        var neu = liste
+                        neu.remove(at: i)
+                        r.wrappedValue.ansichten = neu
+                    }
+                }
+                .labelStyle(.iconOnly)
+            }
+            Menu("Taste hinzufügen") {
+                ForEach(alle.filter { t in !liste.contains { $0.art == t.art && $0.nummer == t.nummer } }, id: \.self) { t in
+                    Button(t.bezeichnung) { r.wrappedValue.ansichten = liste + [t] }
+                }
+            }
+            Button(zurueck) { r.wrappedValue.ansichten = nil }
+        }
+    }
+
+    @ViewBuilder private func freieTasten(alle: [SQAnsichtTaste], vorgabe: @escaping () -> [SQAnsichtTaste]) -> some View {
+        if let liste = kachel.sq?.ansichten {
+            tastenListe(liste, alle: alle, zurueck: "Wieder wie am Pult")
+        } else {
+            Section("Tasten") {
+                Text("Zeigt, was am Pult belegt ist.").foregroundStyle(.secondary)
+                Button("Jede Taste einzeln belegen …") { regler.wrappedValue.ansichten = vorgabe() }
+            }
+        }
+    }
+
+    @ViewBuilder private var zugTasten: some View {
+        Toggle("Taste „Sel“", isOn: Binding { kachel.sq?.selTaste == true } set: { regler.wrappedValue.selTaste = $0 ? true : nil })
+        Toggle("Taste „Sends on Fader“ (bei LR, Aux und FX-Send)", isOn: Binding { kachel.sq?.sendsTaste == true } set: { regler.wrappedValue.sendsTaste = $0 ? true : nil })
+    }
+
+    @ViewBuilder private var ansichten: some View {
+        let r = regler
+        if let liste = r.wrappedValue.ansichten {
+            tastenListe(liste, alle: SQAnsichtTaste.alle, zurueck: "Wieder nach Anzahl belegen")
+        } else {
+            Section("Tasten") {
+                Toggle("LR", isOn: r.lr)
+                Stepper("Aux-Mixe: \(r.wrappedValue.mon)", value: r.mon, in: 0...12)
+                Stepper("FX-Sends: \(r.wrappedValue.fx)", value: r.fx, in: 0...4)
+                Stepper("Layer-Tasten: \(r.wrappedValue.ebenen)", value: r.ebenen, in: 0...6)
+                Toggle("FX-Geräte: alle belegten", isOn: Binding {
+                    r.wrappedValue.geraete == nil
+                } set: { alle in
+                    r.wrappedValue.geraete = alle ? nil : belegteGeraete
+                })
+                if r.wrappedValue.geraete != nil {
+                    ForEach(0..<SQFX.plaetze, id: \.self) { slot in
+                        Toggle("FX \(slot + 1)" + (sq.fxTyp(slot).map { "  " + SQFX.typName($0) } ?? ""), isOn: Binding {
+                            r.wrappedValue.geraete?.contains(slot) == true
+                        } set: { an in
+                            var liste = (r.wrappedValue.geraete ?? []).filter { $0 != slot }
+                            if an { liste.append(slot) }
+                            r.wrappedValue.geraete = liste.sorted()
+                        })
+                    }
+                }
+                Button("Jede Taste einzeln belegen …") { r.wrappedValue.ansichten = r.wrappedValue.ansichtTasten(belegt: belegteGeraete) }
+            }
+        }
+        Section("Layer am Pult") {
+            Toggle("Layer-Tasten schalten auch das Pult um", isOn: Binding { r.wrappedValue.pultSchalten == true } set: { r.wrappedValue.pultSchalten = $0 ? true : nil })
+            Toggle("Ebenenwahl am Pult übernehmen", isOn: Binding { r.wrappedValue.pultFolgen != false } set: { r.wrappedValue.pultFolgen = $0 ? nil : false })
+        }
+        Section("Aussehen") {
+            Stepper("Tasten je Reihe: höchstens \(r.wrappedValue.proZeile)", value: r.proZeile, in: 3...12)
+            Toggle("Zweite Zeile mit Namen", isOn: r.namen)
+        }
+    }
+}

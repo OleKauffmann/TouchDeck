@@ -12,7 +12,7 @@ struct Taste: Codable, Equatable {
         static let seiteVor = Art(rawValue: "seiteVor"), seiteZurueck = Art(rawValue: "seiteZurueck")
         static let spotify = Art(rawValue: "spotify"), medien = Art(rawValue: "medien"), kuerzel = Art(rawValue: "kuerzel")
         static let text = Art(rawValue: "text"), mehrfach = Art(rawValue: "mehrfach"), pause = Art(rawValue: "pause")
-        static let ha = Art(rawValue: "ha"), sq = Art(rawValue: "sq"), layout = Art(rawValue: "layout")
+        static let ha = Art(rawValue: "ha"), layout = Art(rawValue: "layout")
         static let haGruppe = Art(rawValue: "haGruppe"), thermostat = Art(rawValue: "thermostat")
     }
 
@@ -25,7 +25,8 @@ struct Taste: Codable, Equatable {
     /// Inhalt eines Ordners, Schlüssel wie bei den Seiten.
     var tasten: Tastenfeld?
     var kuerzel: Kuerzel?
-    var sq: SQTaste?
+    /// Funktion und Kanal am Mischpult, aus der Zeit vor den Plugins an dieser Stelle.
+    var sq: JSONWert?
     /// Home Assistant: „on“, „off“ oder „toggle“; ohne Angabe Umschalten bzw. Auslösen.
     var befehl: String?
     /// Solltemperatur: in einem Sequenzschritt, beim Thermostat die feste Temperatur beim Halten.
@@ -59,7 +60,6 @@ struct Taste: Codable, Equatable {
         case .kuerzel: "Tastenkürzel: \(kuerzel?.name ?? "?")"
         case .text: "Text: \((ziel ?? "").replacingOccurrences(of: "\n", with: " ↩ "))"
         case .pause: "Pause: \(ziel ?? "1") s"
-        case .sq: "SQ: \(sq?.kurz ?? "?")"
         case .layout: "Layout: \(titel ?? "?")"
         default:
             if let p = Verzeichnis.taste(art.rawValue) { p.art.name + ": " + (titel ?? ziel ?? "?") } else { art.rawValue }

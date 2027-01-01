@@ -6,9 +6,7 @@ struct DashboardView: View {
     var verbindungen: Verbindungen
     var tastatur: Tastatur
     var editor: LayoutEditor
-    var zuweisung = SQZuweisung()
     var vollbild = Vollbild()
-    @State private var regler = SQReglerFenster()
     /// Für Standbilder ohne Animation.
     var standbild = false
     /// Meldet das Format des gezeigten Layouts, damit das Fenster passt.
@@ -55,20 +53,15 @@ struct DashboardView: View {
             .environment(verbindungen)
                 .environment(tastatur)
             .environment(editor)
-            .environment(tastatur.fenster)
-            .environment(verbindungen.sq.ansicht)
-            .environment(zuweisung)
-            .environment(regler)
-            .environment(verbindungen.sq)
             .environment(\.moduleAus, store.config.moduleAus)
             .foregroundStyle(Theme.text)
         }
         .ignoresSafeArea()
         .onChange(of: store.gezeigt.format ?? "8:3", initial: true) { _, f in format(f) }
         // Erst nach einer Weile umbauen, damit bei kurzen Aussetzern nichts springt; zurück geht es sofort.
-        .task(id: verbindungen.sq.verbunden) {
+        .task(id: Plugins.geraetFehlt) {
             store.pultFehlt = false
-            guard !verbindungen.sq.verbunden, !standbild else { return }
+            guard Plugins.geraetFehlt, !standbild else { return }
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { store.pultFehlt = true }
         }
@@ -83,7 +76,7 @@ struct DashboardView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     if vollbild.aktiv && !editor.aktiv { VollbildLeiste(vollbild: vollbild) }
-                    Verbindungshinweis(config: store.config, sq: verbindungen.sq)
+                    Verbindungshinweis(config: store.config)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -93,7 +86,6 @@ struct DashboardView: View {
                 let tasten = store.gezeigt.bausteine.first { $0.kachel.typ == .tasten }
                 let neben = tasten.map { $0.x >= 8 ? CGFloat(store.gezeigt.spalten - $0.x) / CGFloat(store.gezeigt.spalten) : 0 } ?? 0
                 Group {
-                    if let kanal = regler.kanal { SQReglerAnzeige(kanal: kanal, partner: regler.partner, weg: regler.weg) }
                     if let r = tastatur.lautregler { LautstaerkeAnzeige(farbe: r.regler.farbe, name: r.regler.name, wert: r.wert) }
                 }
                 .padding(.trailing, neben * breite)
@@ -115,23 +107,17 @@ struct DashboardView: View {
 struct Verbindungshinweis: View {
     @Environment(\.u) private var u
     var config: Config
-    var sq: SQ
     /// Kurze Unterbrechungen und der Start sollen nichts aufblitzen lassen.
-    @State private var sqFehlt = false
     @State private var fehlen: [String: Bool] = [:]
 
     var body: some View {
         HStack(spacing: 2 * u) {
-            if sqFehlt && !sq.verbunden {
-                hinweis("Mischpult nicht verbunden", sq.meldung, weg: { sqFehlt = false }) { sq.neuVerbinden() }
-            }
             ForEach(offen, id: \.kennung) { p in
                 if fehlen[p.kennung] == true, let h = p.hinweis {
                     hinweis(h.titel, h.grund, weg: { fehlen[p.kennung] = false }) { h.neu() }
                 }
             }
         }
-        .task(id: sq.verbunden) { await warten($sqFehlt, !sq.verbunden && !config.sqAdresse.isEmpty) }
         .task(id: offen.map(\.kennung)) {
             let fehlt = offen.map(\.kennung)
             var neu = Dictionary(uniqueKeysWithValues: fehlt.map { ($0, false) })
@@ -151,15 +137,6 @@ struct Verbindungshinweis: View {
         Plugins.geladen.values.filter { config.aktiv(Modul(rawValue: $0.kennung)) && $0.hinweis != nil }.sorted { $0.kennung < $1.kennung }
     }
 
-    private func warten(_ fehlt: Binding<Bool>, _ ohne: Bool) async {
-        fehlt.wrappedValue = false
-        guard ohne else { return }
-        try? await Task.sleep(for: .seconds(4))
-        guard !Task.isCancelled else { return }
-        fehlt.wrappedValue = true
-        try? await Task.sleep(for: .seconds(12))
-        if !Task.isCancelled { fehlt.wrappedValue = false }
-    }
 
     private func hinweis(_ titel: String, _ grund: String, weg: @escaping () -> Void, _ neu: @escaping () -> Void) -> some View {
         HStack(spacing: 1.4 * u) {

@@ -76,7 +76,7 @@ final class LayoutEditor {
             tastatur.ablaufAbbrechen()
         }
         tastatur?.reglerSchliessen()
-        tastatur?.fenster.schliessen()
+        Plugins.nachricht("bearbeitenBeginnt")
         ausgang = store.config
         try? store.sichern(nach: store.datei.deletingLastPathComponent().appending(path: "config-vor-bearbeiten.json"))
         schritte = []
@@ -196,13 +196,10 @@ final class LayoutEditor {
         anwenden(neu)
     }
 
-    /// Kopie auf den nächsten freien Platz; bei SQ-Bausteinen mit dem nächsten Kanal.
+    /// Kopie auf den nächsten freien Platz; das Plugin darf dabei weiterzählen.
     func verdoppeln(_ b: Baustein) {
         var kachel = b.kachel
-        if let s = kachel.sq {
-            if kachel.typ == .sqFader { kachel.sq?.nummer = min(s.nummer + 1, s.art.anzahl) }
-            kachel.titel = nil
-        }
+        if let p = Plugins.fuer(kachel.typ) { kachel.daten = p.kachelKopie(kachel.typ.rawValue, kachel.daten) }
         let rechts = Baustein(x: b.x + b.w, y: b.y, w: b.w, h: b.h, kachel: kachel)
         guard let neu = layout.frei(rechts) ? rechts : layout.platz(fuer: kachel, w: b.w, h: b.h) else {
             return Dialog.melden("Kein freier Platz. Erst einen Baustein kleiner machen oder entfernen.")
@@ -211,16 +208,13 @@ final class LayoutEditor {
         auswaehlen(neu.id)
     }
 
-    /// Ersetzt das Layout durch Meterbridge, Ansichtstasten und Kanalzüge.
-    func kanalzuege() {
-        guard let text = Dialog.text("Meterbridge und Kanalzüge", "Eingänge von–bis, z. B. 1-16. Ersetzt die Bausteine dieses Layouts.", "1-16") else { return }
-        let zahlen = text.split { !$0.isNumber }.compactMap { Int($0) }
-        guard let erste = zahlen.first, (1...48).contains(erste) else { return Dialog.melden("Bitte so eingeben: 1-16") }
-        let letzte = min(max(zahlen.count > 1 ? zahlen[1] : erste, erste), 48)
-        let zuege = Raster.kanalzuege(erste, letzte - erste + 1)
+    /// Ersetzt die Bausteine des Layouts durch die eines Plugins; was auf allen Seiten steht, bleibt.
+    func aufbauen(_ befehl: PluginBefehl) {
+        guard let vorlage = befehl.bausteine() else { return }
+        let neue = Baustein.aus(vorlage)
         aendern { c in
             c.layoutAendern { l in
-                let quer = Layout(name: l.name, bausteine: zuege)
+                let quer = Layout(name: l.name, bausteine: neue)
                 let fest = l.bausteine.filter { $0.alle == true }
                 l.bausteine = fest + (l.istHochkant ? quer.mitFormat(Layout.hochkant) : quer).bausteine
                     .filter { neu in !fest.contains { $0.ueberlappt(neu) } }
@@ -232,17 +226,6 @@ final class LayoutEditor {
         ("Tastenfeld", 14, 20, Kachel(typ: .tasten)),
         ("Tastenreihe", 14, 4, Kachel(typ: .tasten, tastenZeilen: 1, tastenAb: 5)),
         ("Einzeltaste", 3, 4, Kachel(typ: .einzeltaste)),
-        ("SQ-Faderbank (16 Kanäle)", 24, 13, Kachel(typ: .sqBank, sq: SQRegler(bereiche: [SQBereich(von: 1, bis: 16)]))),
-        ("SQ-Kachel", 4, 5, Kachel(typ: .sqKachel, sq: SQRegler())),
-        ("SQ-Kanalzug", 2, 13, Kachel(typ: .sqFader, sq: SQRegler())),
-        ("SQ-Meterbridge", 18, 7, Kachel(typ: .sqBridge, sq: SQRegler())),
-        ("SQ-Mix & Layer", 8, 9, Kachel(typ: .sqAnsicht, sq: SQRegler())),
-        ("SQ-FX-Wähltasten", 12, 5, Kachel(typ: .sqFXWahl)),
-        ("SQ-FX-Gerät", 18, 9, Kachel(typ: .sqFX)),
-        ("SQ-SoftKeys", 12, 6, Kachel(typ: .sqSoftKeys)),
-        ("SQ-Szenen", 12, 6, Kachel(typ: .sqSzenen)),
-        ("SQ-Player", 8, 5, Kachel(typ: .sqPlayer)),
-        ("SQ-Multitrack", 8, 5, Kachel(typ: .sqMehrspur)),
     ]
 
     /// Die eingebauten Arten und die der Plugins.
@@ -276,41 +259,15 @@ final class LayoutEditor {
     func hinzufuegen(_ art: Int) {
         let a = Self.arten[art]
         var kachel = a.kachel
-        // Der nächste noch nicht belegte Eingang.
-        if kachel.typ == .sqFader {
-            let belegt = Set(layout.bausteine.compactMap { $0.kachel.sq }.filter { $0.art == .input }.map(\.nummer))
-            kachel.sq?.nummer = (1...48).first { !belegt.contains($0) } ?? 1
+        if let p = Plugins.fuer(kachel.typ) {
+            let vorhandene = layout.bausteine.map { (typ: $0.kachel.typ.rawValue, daten: $0.kachel.daten) }
+            kachel.daten = p.kachelNeu(kachel.typ.rawValue, kachel.daten, vorhandene: vorhandene)
         }
         neuerBaustein(kachel, w: a.w, h: a.h)
     }
 
     func entfernen(_ b: Baustein) {
         aendern { c in c.layoutAendern { $0.bausteine.removeAll { $0.id == b.id } } }
-    }
-
-    /// Layer-Wechsel direkt in der Meterbridge.
-    func layerSetzen(_ id: String, abschnitt: Int, ebene: Int) {
-        guard var b = layout.bausteine.first(where: { $0.id == id }),
-              var regler = Optional(b.kachel.sq ?? SQRegler()), regler.bereiche.indices.contains(abschnitt) else { return }
-        regler.bereiche[abschnitt].ebene = ebene
-        b.kachel.sq = regler
-        setzen(b)
-    }
-
-    /// Alle Abschnitte einer Meterbridge ändern.
-    func bruecke(_ id: String, _ block: (inout [SQBereich]) -> Void) {
-        bankAendern(id) { block(&$0.bereiche) }
-    }
-
-    /// Stellt einen Abschnitt auf eigene Auswahl um; ohne frühere Wahl mit dem, was er gerade zeigt.
-    func einzeln(_ id: String, abschnitt: Int, sq: SQ) {
-        bruecke(id) { bereiche in
-            guard bereiche.indices.contains(abschnitt) else { return }
-            if bereiche[abschnitt].wahl == nil {
-                bereiche[abschnitt].wahl = bereiche[abschnitt].kanaele(sq).filter(\.hatSignal).map { SQPlatz($0) }
-            }
-            bereiche[abschnitt].ebene = nil
-        }
     }
 
     // MARK: Vorlagen
@@ -425,7 +382,6 @@ enum Kachelgruppe: Hashable {
         case .alltag: "Alltag"
         case .mac: "Mac"
         case .draussen: "Wetter und draußen"
-        case .modul(.sq): "Mischpult"
         case let .modul(m): m.name
         }
     }
@@ -455,25 +411,7 @@ extension Kachel.Typ {
 struct RasterView: View {
     @Environment(\.u) private var u
     @Environment(LayoutEditor.self) private var editor
-    @Environment(SQZuweisung.self) private var zuweisung
-
-    @Environment(SQFenster.self) private var fenster
     @Environment(ConfigStore.self) private var store
-
-    /// Fenster für EQ, Gate, Comp und FX: über alles, oder oben an der Stelle der Meterbridge. Passt immer auf den Schirm.
-    private func popup(_ groesse: CGSize, _ zelle: CGSize, _ rand: CGFloat) -> some View {
-        let bausteine = store.gezeigt.bausteine
-        // Oben bleibt ein Tastenfeld rechts bedienbar.
-        let tasten = bausteine.first { $0.kachel.typ == .tasten && $0.x >= 8 }
-        let breite = fenster.oben ? tasten.map { CGFloat($0.x) * zelle.width } ?? groesse.width - 2 * rand : groesse.width - 2 * rand
-        let bruecke = bausteine.first { $0.kachel.typ == .sqBridge }.map { CGFloat($0.y + $0.h) * zelle.height } ?? 0
-        let hoehe = fenster.oben ? min(max(bruecke, 52 * u), groesse.height - 2 * rand) : groesse.height - 2 * rand
-        return SQPopup()
-            // Hochkant nicht über die ganze Höhe ziehen.
-            .frame(width: breite, height: store.gezeigt.istHochkant ? min(hoehe, 100 * u) : hoehe)
-            .offset(x: rand, y: rand)
-            .zIndex(3)
-    }
 
     var body: some View {
         GeometryReader { g in
@@ -509,38 +447,24 @@ struct RasterView: View {
                     BausteinView(baustein: b, zelle: zelle)
                         .offset(x: rand + CGFloat(b.x) * zelle.width, y: rand + CGFloat(b.y) * zelle.height)
                 }
-                if !editor.aktiv && fenster.offen {
-                    popup(g.size, zelle, rand)
-                }
-                if editor.aktiv, let b = layout.bausteine.first(where: { $0.id == zuweisung.bruecke }) {
-                    // Auf der anderen Seite der Meterbridge, damit man das Ergebnis sieht.
-                    let oben = CGFloat(b.y) * zelle.height, unten = CGFloat(b.y + b.h) * zelle.height
-                    let ganz = g.size.height - 2 * rand
-                    let darunter = ganz - unten >= oben
-                    let hoehe = min(max(darunter ? ganz - unten : oben, 56 * u), ganz)
-                    BrueckenFeld(baustein: b)
-                        .frame(width: g.size.width - 2 * rand, height: hoehe)
-                        .offset(x: rand, y: darunter ? rand + ganz - hoehe : rand)
-                        .zIndex(2)
-                }
-                if editor.aktiv, let bank = layout.bausteine.first(where: { $0.id == zuweisung.bank }) {
-                    ZuweisFeld(bank: bank)
-                        .frame(width: g.size.width - 2 * rand,
-                               height: max(CGFloat(bank.y) * zelle.height - 0.8 * u, 34 * u))
-                        .offset(x: rand, y: rand)
-                        .zIndex(2)
+                let lage = lage(layout, g.size, zelle, rand)
+                ForEach(Plugins.geladen.keys.sorted(), id: \.self) { kennung in
+                    if let darueber = Plugins.geladen[kennung]?.deckUeberlagerung(lage) { darueber.zIndex(2) }
                 }
             }
             // Auf einer anderen Seite gibt es die Auswahl nicht mehr.
             .onChange(of: store.config.aktiveSeite) { if editor.aktiv { editor.auswaehlen(nil) } }
-            .onChange(of: editor.gewaehlt) { zuweisungBeenden() }
-            .onChange(of: editor.aktiv) { zuweisungBeenden() }
+            .onChange(of: editor.gewaehlt) { Plugins.nachricht("auswahl") }
+            .onChange(of: editor.aktiv) { Plugins.nachricht("auswahl") }
         }
     }
 
-    private func zuweisungBeenden() {
-        zuweisung.bank = nil
-        zuweisung.bruecke = nil
+    /// Was auf dem Deck liegt, für alles, was Plugins darüber zeichnen.
+    private func lage(_ layout: Layout, _ groesse: CGSize, _ zelle: CGSize, _ rand: CGFloat) -> DeckLage {
+        DeckLage(groesse: groesse, zelle: zelle, rand: rand, hochkant: layout.istHochkant, spalten: layout.spalten,
+                 bearbeiten: editor.aktiv, bausteine: layout.bausteine.map {
+                     DeckBaustein(id: $0.id, typ: $0.kachel.typ.rawValue, x: $0.x, y: $0.y, w: $0.w, h: $0.h, daten: $0.kachel.daten)
+                 })
     }
 }
 
@@ -577,8 +501,7 @@ private struct BausteinView: View {
     private var innen: Bool {
         switch baustein.kachel.typ {
         case .tasten, .einzeltaste: true
-        case .sqBank, .sqBridge: ausgewaehlt
-        default: false
+        default: ausgewaehlt && Verzeichnis.kachel(baustein.kachel.typ)?.bedienbarBeimBearbeiten == true
         }
     }
 
@@ -708,8 +631,8 @@ struct EditorLeiste: View {
                     Divider()
                     Button("Aus Bibliothek …") { editor.bibliothekZeigen(platz: editor.platz) }
                     if let a = editor.ablage, a.kachel != nil { Button("Kopierte Kachel einfügen") { editor.einfuegen(a) } }
-                    if editor.store.config.aktiv(.sq) {
-                        Button("Meterbridge und Kanalzüge …") { editor.kanalzuege() }
+                    ForEach(Plugins.befehle(editor.store.config), id: \.name) { befehl in
+                        Button(befehl.name) { editor.aufbauen(befehl) }
                     }
                 }
                 .fixedSize()

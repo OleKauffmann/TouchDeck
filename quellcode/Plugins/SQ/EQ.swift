@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Der gerechnete Frequenzgang aus PEQ und Hochpass; `gewaehlt` hebt ein Band hervor (4 = Hochpass).
 struct EQKurve: View {

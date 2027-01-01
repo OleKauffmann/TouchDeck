@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 @testable import HomeAssistantPlugin
 @testable import MesswertePlugin
@@ -149,9 +150,9 @@ private func testblock() -> [UInt8] {
     #expect(SQKlang.gang(.init(gain: 0, hz: 200, q: 0.7, form: 11), bei: 20) < -30)
 }
 
-@Test func bausteineTauschen() throws {
-    let zug = { (x: Int) in Baustein(x: x, y: 7, w: 5, h: 13, kachel: Kachel(typ: .sqFader, sq: SQRegler())) }
-    var layout = Layout(name: "T", bausteine: [Baustein(x: 0, y: 0, w: 14, h: 7, kachel: Kachel(typ: .sqBridge)), zug(0), zug(5)])
+@MainActor @Test func bausteineTauschen() throws {
+    let zug = { (x: Int) in Baustein(x: x, y: 7, w: 5, h: 13, kachel: pultKachel(.sqFader, SQRegler())) }
+    var layout = Layout(name: "T", bausteine: [Baustein(x: 0, y: 0, w: 14, h: 7, kachel: pultKachel(.sqBridge)), zug(0), zug(5)])
     var zweiter = layout.bausteine[2]
     zweiter.x = 0
     layout = try #require(layout.mit(zweiter))
@@ -159,8 +160,8 @@ private func testblock() -> [UInt8] {
     zweiter.y = 0 // passt nicht in die Meterbridge
     #expect(layout.mit(zweiter) == nil)
 
-    let mischen = Raster.mischen()
-    #expect(mischen.bausteine.last?.kachel.typ == .tasten && mischen.bausteine.dropLast().last?.kachel.sq?.bereiche == [SQBereich(von: 1, bis: 16)])
+    let mischen = mischLayout()
+    #expect(mischen.bausteine.last?.kachel.typ == .tasten && mischen.bausteine.dropLast().last?.kachel.regler?.bereiche == [SQBereich(von: 1, bis: 16)])
     for b in mischen.bausteine { #expect(mischen.frei(b)) }
 }
 
@@ -176,18 +177,27 @@ private func testblock() -> [UInt8] {
 }
 
 @MainActor @Test func sqPlaetzeZuweisen() throws {
+    pultAnmelden()
     let store = ConfigStore(datei: URL(fileURLWithPath: NSTemporaryDirectory() + "td-\(UUID())/config.json"))
-    store.aendern { $0 = .standard }
+    store.aendern { c in
+        c = .standard
+        var l = mischLayout()
+        l.id = "layout-2"
+        l.tasten = c.layouts[0].tasten
+        c.layouts = [c.layouts[0], l]
+    }
     let editor = LayoutEditor(store: store)
+    Plugins.editorVerbinden(editor)
     editor.waehlen("layout-2")
     let bank = try #require(editor.layout.bausteine.last { $0.kachel.typ == .sqBank })
     let sq = SQ()
-    func plaetze() -> [SQKanal?] { editor.inhalt(editor.layout.bausteine.first { $0.id == bank.id }!.kachel.sq!, sq) }
-    #expect(editor.ablegen("kanal:aux:3", auf: 0, bank: bank.id, sq: sq))
+    let pult = PultEditor()
+    func plaetze() -> [SQKanal?] { pult.inhalt(editor.layout.bausteine.first { $0.id == bank.id }!.kachel.regler!, sq) }
+    #expect(pult.ablegen("kanal:aux:3", auf: 0, bank: bank.id, sq: sq))
     #expect(plaetze().count == 16 && plaetze()[0] == SQKanal(art: .aux, nummer: 3) && plaetze()[1] == SQKanal(art: .input, nummer: 2))
-    #expect(editor.ablegen("platz:0", auf: 2, bank: bank.id, sq: sq))
+    #expect(pult.ablegen("platz:0", auf: 2, bank: bank.id, sq: sq))
     #expect(plaetze()[2] == SQKanal(art: .aux, nummer: 3) && plaetze()[0] == SQKanal(art: .input, nummer: 2))
-    #expect(!editor.ablegen("Unsinn", auf: 0, bank: bank.id, sq: sq))
+    #expect(!pult.ablegen("Unsinn", auf: 0, bank: bank.id, sq: sq))
     // Sichern und wieder laden behält die Plätze.
     let geladen = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(store.config))
     #expect(geladen == store.config)
@@ -206,12 +216,13 @@ private func testblock() -> [UInt8] {
     #expect(try JSONDecoder().decode(SQTaste.self, from: JSONSerialization.data(withJSONObject: alt)) == mute)
 }
 
-@Test func vorlagenUndPlatz() throws {
+@MainActor @Test func vorlagenUndPlatz() throws {
+    pultAnmelden()
     var layout = Config.standard.layouts[0]
-    let voll = try #require(layout.mitPlatz(fuer: Kachel(typ: .sqKachel), w: 4, h: 5))
+    let voll = try #require(layout.mitPlatz(fuer: pultKachel(.sqKachel), w: 4, h: 5))
     for b in voll.layout.bausteine { #expect(voll.layout.frei(b)) }
     #expect(voll.layout.bausteine.count == layout.bausteine.count + 1)
-    var vorlage = Raster.mischen()
+    var vorlage = mischLayout()
     vorlage.name = "SQ"
     layout.uebernehmen(vorlage)
     #expect(layout.bausteine.count == 4 && layout.bausteine[0].id != vorlage.bausteine[0].id)

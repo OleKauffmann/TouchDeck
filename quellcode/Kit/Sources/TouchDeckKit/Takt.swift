@@ -2,17 +2,17 @@ import AppKit
 
 /// Wird vom gemeinsamen Takt neu gezeichnet.
 @MainActor
-protocol Getaktet: NSView {
+public protocol Getaktet: NSView {
     func zeichnen()
 }
 
 /// Ein Takt für alle Pegelanzeigen: 20 Bilder je Sekunde, nur solange welche zu sehen sind.
 @MainActor
-enum Takt {
+public enum Takt {
     private static let ansichten = NSHashTable<NSView>.weakObjects()
     private static var uhr: Timer?
 
-    static func anmelden(_ ansicht: any Getaktet) {
+    public static func anmelden(_ ansicht: any Getaktet) {
         ansichten.add(ansicht)
         guard uhr == nil else { return }
         let neu = Timer(timeInterval: 0.05, repeats: true) { _ in
@@ -23,7 +23,7 @@ enum Takt {
         uhr = neu
     }
 
-    static func abmelden(_ ansicht: any Getaktet) {
+    public static func abmelden(_ ansicht: any Getaktet) {
         ansichten.remove(ansicht)
     }
 

@@ -71,7 +71,7 @@ private struct LayoutPanel: View {
                     ForEach(Layout.formate, id: \.self) { Text($0).tag($0) }
                 }
                 if editor.layouts.count > 1 {
-                    Picker("Ohne Mischpult", selection: Binding { editor.layout.ohnePult ?? "" } set: { editor.ohnePultWaehlen($0.isEmpty ? nil : $0) }) {
+                    Picker("Ohne \(Plugins.geraetName)", selection: Binding { editor.layout.ohnePult ?? "" } set: { editor.ohnePultWaehlen($0.isEmpty ? nil : $0) }) {
                         Text("Dieses Layout").tag("")
                         ForEach(editor.layouts.filter { $0.id != editor.layout.id }) { Text("„\($0.name)“ zeigen").tag($0.id) }
                     }
@@ -168,7 +168,7 @@ private struct ModulPanel: View {
 
     @ViewBuilder private var ohnePult: some View {
         let jetzt = editor.baustein ?? baustein
-        Section("Ohne Mischpult") {
+        Section("Ohne \(Plugins.geraetName)") {
             Picker("Dann", selection: Binding {
                 jetzt.ersatz.map { $0.typ.rawValue } ?? (jetzt.weicht == true ? "frei" : "")
             } set: { wahl in

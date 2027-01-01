@@ -3,7 +3,6 @@ import SwiftUI
 /// Die Einstellungen einer Taste oder eines Sequenzschritts: Inhalt, Verhalten, Aussehen.
 struct TasteFelder: View {
     @Environment(Tastatur.self) private var tastatur
-    @Environment(SQ.self) private var sq
     @Binding var taste: Taste
     var schritt = false
     var schrittOeffnen: (Int) -> Void = { _ in }
@@ -16,7 +15,6 @@ struct TasteFelder: View {
 
     private var hatVerhalten: Bool {
         switch taste.art {
-        case .sq: taste.sq.map { $0.funktion.hatKanal } ?? false
         default: pluginVerhalten != nil
         }
     }
@@ -78,8 +76,6 @@ struct TasteFelder: View {
             Stepper("Pause: \(taste.ziel ?? "1") s", value: Binding {
                 Double(taste.ziel ?? "") ?? 1
             } set: { taste.ziel = String($0) }, in: 0.5...60, step: 0.5)
-        case .sq:
-            sqInhalt
         case .mehrfach:
             sequenz
         case .ordner:
@@ -108,74 +104,8 @@ struct TasteFelder: View {
 
     @ViewBuilder private var verhalten: some View {
         switch taste.art {
-        case .sq:
-            SQGestenWahl(tippen: sqFeld(\.tippen), doppelt: sqFeld(\.doppelt), halten: sqFeld(\.halten), vorgabe: taste.sq ?? SQTaste())
         default:
             pluginVerhalten
-        }
-    }
-
-    private func sqFeld<W: Sendable>(_ pfad: WritableKeyPath<SQTaste, W> & Sendable) -> Binding<W> {
-        Binding { (taste.sq ?? SQTaste())[keyPath: pfad] } set: {
-            var s = taste.sq ?? SQTaste()
-            s[keyPath: pfad] = $0
-            taste.sq = s.passend
-        }
-    }
-
-    @ViewBuilder private var sqInhalt: some View {
-        let s = taste.sq ?? SQTaste()
-        Picker("Funktion", selection: sqFeld(\.funktion)) {
-            // Lauter/Leiser ersetzt der Regler (Pegeltaste halten); alte Tasten behalten ihre Funktion.
-            ForEach(SQTaste.Funktion.allCases.filter { ![.lauter, .leiser].contains($0) || $0 == s.funktion }, id: \.self) { Text($0.name).tag($0) }
-        }
-        if s.funktion.hatKanal {
-            KanalFelder(art: sqFeld(\.art), nummer: sqFeld(\.nummer), zweiter: sqFeld(\.zweiter),
-                        aux: s.funktion == .mute || s.funktion == .waehlen ? nil : sqFeld(\.aux),
-                        arten: SQArt.allCases.filter { s.funktion == .mute || $0.hatPegel },
-                        gewaehlt: s.funktion == .waehlen ? nil : Binding {
-                            s.gewaehlt == true
-                        } set: { sqFeld(\.gewaehlt).wrappedValue = $0 ? true : nil })
-        }
-        switch s.funktion {
-        case .lauter, .leiser:
-            Picker("Schritt", selection: sqFeld(\.db)) {
-                ForEach([1.0, 2, 3, 6], id: \.self) { Text("\(Int($0)) dB").tag($0) }
-            }
-        case .pegelSetzen:
-            Picker("Zielwert", selection: sqFeld(\.db)) {
-                ForEach([10.0, 5, 3, 0, -3, -5, -6, -10, -15, -20, -30, -40, -90], id: \.self) {
-                    Text($0 <= -90 ? "−∞" : "\(Int($0)) dB").tag($0)
-                }
-            }
-        case .szene:
-            Picker("Szene", selection: sqFeld(\.nr)) {
-                ForEach(1...300, id: \.self) { n in Text(sq.szenen[n].map { "\(n)  \($0)" } ?? "\(n)").tag(n) }
-            }
-        case .sends:
-            Picker("Mix", selection: sqFeld(\.nr)) {
-                ForEach(0...16, id: \.self) { n in
-                    Text(SQAnsichtTaste(art: .mix, nummer: n).bezeichnung + (n > 0 && sq.verbunden ? "  " + sq.zielName(n) : "")).tag(n)
-                }
-            }
-        case .softKey:
-            Picker("SoftKey", selection: sqFeld(\.nr)) {
-                ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
-            }
-        case .fx:
-            Picker("FX-Gerät", selection: sqFeld(\.nr)) {
-                ForEach(1...SQFX.plaetze, id: \.self) { n in Text("FX \(n)" + (sq.fxTyp(n - 1).map { "  " + SQFX.typName($0) } ?? "")).tag(n) }
-            }
-        case .usb:
-            Picker("Befehl", selection: sqFeld(\.befehl)) {
-                ForEach(SQTaste.usbBefehle.indices, id: \.self) { Text(SQTaste.usbBefehle[$0]).tag($0) }
-            }
-            Picker("Player", selection: sqFeld(\.multitrack)) {
-                Text("Stereo").tag(false)
-                Text("Multitrack").tag(true)
-            }
-        case .mute, .pegel, .tempo, .waehlen:
-            EmptyView()
         }
     }
 
@@ -222,9 +152,8 @@ struct TasteFelder: View {
 
     @ViewBuilder private var aussehen: some View {
         TextField("Titel", text: Binding { taste.titel ?? "" } set: { taste.titel = $0.isEmpty ? nil : $0 },
-                  prompt: Text(taste.art == .sq ? "Name vom Pult" : "ohne"))
-        // SQ-Tasten zeigen Text und Pegel; ein Zeichen haben dort nur die Player-Tasten.
-        if taste.art != .sq || taste.sq?.funktion == .usb {
+                  prompt: Text(Verzeichnis.taste(taste.art.rawValue)?.art.titelHinweis ?? "ohne"))
+        if Plugins.fuer(taste.art)?.tasteHatZeichen(taste.art.rawValue, taste.daten) != false {
             LabeledContent("Zeichen") {
                 HStack {
                     if let bild = taste.zeichen.flatMap(Symbole.bild) {

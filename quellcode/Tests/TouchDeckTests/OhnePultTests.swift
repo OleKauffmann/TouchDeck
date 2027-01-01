@@ -1,12 +1,14 @@
 import Foundation
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 
-private func b(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ typ: Kachel.Typ = .uhr) -> Baustein {
+@MainActor private func b(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ typ: Kachel.Typ = .uhr) -> Baustein {
     Baustein(x: x, y: y, w: w, h: h, kachel: Kachel(typ: typ))
 }
 
-@Test func nachbarnFuellenFreigegebenenPlatz() {
+@MainActor @Test func nachbarnFuellenFreigegebenenPlatz() {
+    pultAnmelden()
     var fader = b(24, 0, 2, 20, .sqFader)
     fader.weicht = true
     let l = Layout(name: "A", bausteine: [b(20, 0, 4, 5), b(19, 5, 5, 10), b(16, 15, 8, 5), fader, b(26, 0, 12, 20, .tasten)])
@@ -15,14 +17,16 @@ private func b(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ typ: Kachel.Typ = .uhr)
     #expect(neu.last?.x == 26)
 }
 
-@Test func ohneNachbarnInDerBreiteWaechstDieHoehe() {
+@MainActor @Test func ohneNachbarnInDerBreiteWaechstDieHoehe() {
+    pultAnmelden()
     var unten = b(0, 10, 10, 10, .sqBank)
     unten.weicht = true
     let neu = Layout(name: "A", bausteine: [b(0, 0, 10, 10), unten]).ohneMischpult().bausteine
     #expect(neu.map(\.h) == [20])
 }
 
-@Test func ersatzStehtAnDerselbenStelleUndWirdGesichert() throws {
+@MainActor @Test func ersatzStehtAnDerselbenStelleUndWirdGesichert() throws {
+    pultAnmelden()
     var bridge = b(0, 0, 8, 5, .sqBridge)
     bridge.ersatz = Kachel(typ: .uhr)
     var l = Layout(name: "A", bausteine: [bridge])
@@ -31,15 +35,18 @@ private func b(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ typ: Kachel.Typ = .uhr)
     #expect(try JSONDecoder().decode(Layout.self, from: JSONEncoder().encode(l)) == l)
 }
 
-@Test func ersatzLayoutWirdGezeigt() {
+@MainActor @Test func ersatzLayoutWirdGezeigt() {
+    pultAnmelden()
     var config = Config.standard
+    config.layouts = [config.layouts[0], Layout(name: "Ohne", bausteine: [])]
     config.layouts[0].ohnePult = config.layouts[1].id
     #expect(config.ohneMischpult.id == config.layouts[1].id)
     config.layouts[0].ohnePult = "gibt es nicht"
     #expect(config.ohneMischpult.id == config.layouts[0].id)
 }
 
-@Test func tastenfeldFuelltDenRest() {
+@MainActor @Test func tastenfeldFuelltDenRest() {
+    pultAnmelden()
     var fader = b(0, 26, 3, 22, .sqFader)
     fader.weicht = true
     let l = Layout(name: "A", format: Layout.hochkant,

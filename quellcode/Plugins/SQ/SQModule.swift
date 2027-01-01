@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Flache Taste in den SQ-Modulen.
 private struct ModulTaste<Inhalt: View>: View {
@@ -28,7 +29,7 @@ private func bpm(_ ms: Int?) -> String { ms.map { "\(Int((60000 / Double($0)).ro
 struct SoftKeyKachel: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    var kachel: Kachel
+    var kachel: PultKachel
 
     var body: some View {
         // Eigene Belegung, sonst die am Pult belegten SoftKeys und Tap Tempo.

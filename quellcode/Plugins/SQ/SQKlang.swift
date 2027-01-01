@@ -1,4 +1,5 @@
 import Foundation
+import TouchDeckKit
 
 /// Gain, Pan, Hochpass und PEQ eines Kanals: Lage im Zustandsblock und Schreibrahmen nach dem SQ-Protokoll
 /// (preamp.gain, preamp.trim, mix.pan, hpf.*, peq.*). Bänder: 0 LF, 1 LM, 2 HM, 3 HF.

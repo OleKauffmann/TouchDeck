@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TouchDeckKit
 
 /// Wie stark Gate (violett) oder Kompressor (orange) gerade absenken: Balken von oben nach unten.
 struct Absenkung: NSViewRepresentable {

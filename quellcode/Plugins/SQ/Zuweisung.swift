@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 /// Ein Platz der Faderbank; ohne Art ist er leer.
 struct SQPlatz: Codable, Equatable, Hashable, Sendable {
@@ -54,7 +55,7 @@ final class SQZuweisung {
     }
 }
 
-extension LayoutEditor {
+extension PultEditor {
     /// Was die Plätze der Bank zeigen; einzeln zugewiesen oder aus den Bereichen.
     func inhalt(_ regler: SQRegler, _ sq: SQ) -> [SQKanal?] {
         belegung(regler, sq).map(\.kanal)
@@ -65,17 +66,17 @@ extension LayoutEditor {
     }
 
     func bankAendern(_ id: String, _ block: (inout SQRegler) -> Void) {
-        guard var b = layout.bausteine.first(where: { $0.id == id }) else { return }
-        var regler = b.kachel.sq ?? SQRegler()
+        guard var daten = Wirt.kachelDaten(id) else { return }
+        var regler: SQRegler = SQText.lesen(daten.werte["sq"]) ?? SQRegler()
         block(&regler)
-        b.kachel.sq = regler
-        setzen(b)
+        daten.werte["sq"] = SQText.aus(regler)
+        Wirt.kachelSetzen(id, daten)
     }
 
     /// Nimmt, was auf einen Platz gezogen wurde: „kanal:art:nummer“ oder „platz:n“ (verschieben).
     func ablegen(_ text: String, auf platz: Int, bank: String, sq: SQ) -> Bool {
-        guard let b = layout.bausteine.first(where: { $0.id == bank }) else { return false }
-        let bisher = belegung(b.kachel.sq ?? SQRegler(), sq), teile = text.split(separator: ":")
+        guard let daten = Wirt.kachelDaten(bank) else { return false }
+        let bisher = belegung(SQText.lesen(daten.werte["sq"]) ?? SQRegler(), sq), teile = text.split(separator: ":")
         if teile.count == 3, teile[0] == "kanal", let art = SQArt(rawValue: String(teile[1])), let n = Int(teile[2]) {
             bankAendern(bank) { $0.belegen(platz, mit: SQKanal(art: art, nummer: n), bisher: bisher) }
         } else if teile.count == 2, teile[0] == "platz", let von = Int(teile[1]), von != platz {
@@ -91,11 +92,11 @@ extension LayoutEditor {
 struct FaderbankKachel: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    @Environment(LayoutEditor.self) private var editor
+    private var editor: PultEditor { PultEditor() }
     @Environment(SQZuweisung.self) private var zuweisung
     @Environment(\.bausteinID) private var id
     @Environment(SQAnsicht.self) private var ansicht
-    var kachel: Kachel
+    var kachel: PultKachel
     /// Zug, der gerade gezogen wird: woher, wo der Finger ist und wohin er fiele.
     @State private var zieht: (von: Int, ort: CGPoint, nach: Int)?
     /// Platz, über dem ein Kanal aus dem Zuweisfeld schwebt.
@@ -234,14 +235,14 @@ struct FaderbankKachel: View {
         }
     }
 
-    private func zug(_ regler: SQRegler, _ k: SQKanal, _ zweiter: Int?) -> Kachel {
+    private func zug(_ regler: SQRegler, _ k: SQKanal, _ zweiter: Int?) -> PultKachel {
         var r = regler
         r.zweiter = zweiter
         r.plaetze = nil
         r.art = k.art
         r.nummer = k.nummer
         r.aux = 0
-        return Kachel(typ: .sqFader, farbe: kachel.farbe, sq: r)
+        return PultKachel(typ: .sqFader, farbe: kachel.farbe, sq: r)
     }
 }
 
@@ -249,9 +250,9 @@ struct FaderbankKachel: View {
 struct ZuweisFeld: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    @Environment(LayoutEditor.self) private var editor
+    private var editor: PultEditor { PultEditor() }
     @Environment(SQZuweisung.self) private var zuweisung
-    var bank: Baustein
+    var bank: PultBaustein
     @State private var gruppe = 0
 
     private static let gruppen: [(name: String, arten: [SQArt])] = [
@@ -302,7 +303,7 @@ struct ZuweisFeld: View {
         }
         .padding(u)
         .background(Erhaben(radius: 1.6, farbe: Color(hex: 0x1C202B)))
-        .onChange(of: editor.layout.id) { zuweisung.bank = nil }
+        .onChange(of: editor.layoutKennung) { zuweisung.bank = nil }
     }
 
     private func eintrag(_ k: SQKanal, belegt: Bool) -> some View {
@@ -378,9 +379,9 @@ struct ZuweisFeld: View {
 struct BrueckenFeld: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    @Environment(LayoutEditor.self) private var editor
+    private var editor: PultEditor { PultEditor() }
     @Environment(SQZuweisung.self) private var zuweisung
-    var baustein: Baustein
+    var baustein: PultBaustein
 
     var body: some View {
         let bereiche = (baustein.kachel.sq ?? SQRegler()).bereiche
@@ -437,7 +438,7 @@ struct BrueckenFeld: View {
         }
         .padding(u)
         .background(Erhaben(radius: 1.6, farbe: Color(hex: 0x1C202B)))
-        .onChange(of: editor.layout.id) { zuweisung.bruecke = nil }
+        .onChange(of: editor.layoutKennung) { zuweisung.bruecke = nil }
     }
 
     private func eintrag(_ k: SQKanal, _ gewaehlt: [SQKanal], _ abschnitt: Int) -> some View {

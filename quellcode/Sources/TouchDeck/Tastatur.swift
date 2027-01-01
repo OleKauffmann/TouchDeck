@@ -9,10 +9,8 @@ final class Tastatur {
     private(set) var ordner: [Int] = []
     /// Pfade der laufenden Programme.
     private(set) var laufend: Set<String> = []
-    let sq: SQ
     let ton = Ton()
     /// Offenes Fenster für EQ, Gate, Comp oder FX.
-    let fenster = SQFenster()
     /// Offener Lautstärkeregler; `wert` von 0 bis 1.
     private(set) var lautregler: (regler: TastenRegler, wert: Double)?
     @ObservationIgnored private var lautstart = 0.0
@@ -25,9 +23,8 @@ final class Tastatur {
 
     @ObservationIgnored let store: ConfigStore
 
-    init(store: ConfigStore, sq: SQ) {
+    init(store: ConfigStore) {
         self.store = store
-        self.sq = sq
         let zentrale = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             zentrale.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -237,27 +234,6 @@ final class Tastatur {
             guard darfSenden() else { return false }
             await fokusZurueck()
             await Senden.text(text)
-        case .sq:
-            guard let t = taste.sq.map(sq.aufgeloest) else { return true }
-            // Dass nichts verbunden ist, steht schon auf der Taste.
-            switch t.funktion {
-            case .mute: return sq.muteUmschalten(t.kanaele)
-            case .lauter: return t.kanaele.map { sq.pegelSchritt($0, um: t.db) }.allSatisfy { $0 }
-            case .leiser: return t.kanaele.map { sq.pegelSchritt($0, um: -t.db) }.allSatisfy { $0 }
-            case .pegelSetzen: return t.kanaele.map { sq.pegelSetzen($0, SQPegel.wert(t.db)) }.allSatisfy { $0 }
-            case .pegel: return true
-            case .waehlen: sq.waehlen(t, titel: taste.titel)
-            case .sends: sq.ansicht.umschalten(t.nr)
-            case .szene: return sq.szeneLaden(t.nr)
-            case .softKey: return sq.softKey(t.nr)
-            case .tempo: return sq.tap()
-            case .fx: fenster.fxOeffnen(t.nr - 1)
-            case .usb:
-                if let grund = sq.usb(t.befehl, multitrack: t.multitrack) {
-                    melden(grund)
-                    return false
-                }
-            }
         case .layout:
             guard let id = taste.ziel, store.config.layouts.contains(where: { $0.id == id }) else { return false }
             store.aendern { $0.aktivesLayout = id }
@@ -298,7 +274,6 @@ final class Tastatur {
         let neu = ((seite + schritt) % seitenzahl + seitenzahl) % seitenzahl
         ordner = []
         reglerSchliessen()
-        fenster.schliessen()
         store.aendern { $0.aktiveSeite = neu }
     }
 
@@ -372,12 +347,6 @@ final class Tastatur {
         switch art {
         case .programm: neu = programmFragen(vorher: alt?.ziel)
         case .datei: neu = dateiFragen()
-        case .sq:
-            guard !store.config.sqAdresse.isEmpty else {
-                melden("Noch kein Pult eingerichtet. Die Adresse steht unter „Einstellungen“ → „Verbindungen“.")
-                return nil
-            }
-            neu = Taste(art: .sq, sq: alt?.sq ?? SQTaste())
         case .adresse: neu = Taste(art: .adresse)
         case .kuerzel: neu = Taste(art: .kuerzel)
         case .text: neu = Taste(art: .text, ziel: "")

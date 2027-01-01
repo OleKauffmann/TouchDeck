@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Observation
+import TouchDeckKit
 
 /// Verbindung zum Mischpult. Mehrere Programme (MixPad, Plugin, X-Touch-App) können gleichzeitig verbunden sein.
 @MainActor @Observable

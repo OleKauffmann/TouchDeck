@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 extension SQFX {
     /// Grundton je Effektart.
@@ -147,7 +148,7 @@ struct FXWahlReihe: View {
 /// Baustein nur mit den Wähltasten.
 struct FXWahlKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
+    var kachel: PultKachel
 
     var body: some View {
         FXWahlReihe(tasten: kachel.sq?.ansichten)

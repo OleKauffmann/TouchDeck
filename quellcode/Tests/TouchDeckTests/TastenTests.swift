@@ -53,6 +53,12 @@ import Testing
 
 @Test func jedesLayoutHatEigeneTasten() throws {
     var config = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(Config.standard))
+    // Ein zweites Layout, falls das Mischpult-Plugin noch keines beigesteuert hat.
+    if config.layouts.count < 2 {
+        var zweites = config.layouts[0]
+        zweites.id = "zweites"
+        config.layouts.append(zweites)
+    }
     #expect(config.layouts.allSatisfy { $0.tasten == config.seiten })
     config.aktivesLayout = config.layouts[0].id
     config.tasten[0]["1"] = Taste(art: .adresse, ziel: "https://apple.com")

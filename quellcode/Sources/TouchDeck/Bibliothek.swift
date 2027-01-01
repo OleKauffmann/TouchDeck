@@ -14,31 +14,22 @@ struct Bibliothekseintrag: Codable, Equatable, Identifiable, Sendable {
 
 extension Taste {
     /// Verhalten und Aussehen der Vorlage; Ziel und Titel bleiben. `nil`, wenn die Art nicht passt.
-    func mitEinstellungen(von q: Taste) -> Taste? {
+    @MainActor func mitEinstellungen(von q: Taste) -> Taste? {
         guard art == q.art else { return nil }
         var t = self
         (t.bild, t.zeichen, t.befehl, t.grad, t.stufe) = (q.bild, q.zeichen, q.befehl, q.grad, q.stufe)
         t.zeichenfarbe = q.zeichenfarbe
-        if var s = sq, let v = q.sq {
-            (s.funktion, s.aux, s.db, s.tippen, s.doppelt, s.halten) = (v.funktion, v.aux, v.db, v.tippen, v.doppelt, v.halten)
-            t.sq = s.passend
-        }
+        if let p = Plugins.fuer(art) { t.daten = p.tasteUebernehmen(art.rawValue, t.daten, von: q.daten) }
         return t
     }
 }
 
 extension Kachel {
-    func mitEinstellungen(von q: Kachel) -> Kachel? {
+    @MainActor func mitEinstellungen(von q: Kachel) -> Kachel? {
         guard typ == q.typ else { return nil }
         var k = self
         (k.farbe, k.darstellung, k.tastenSpalten, k.tastenZeilen) = (q.farbe, q.darstellung, q.tastenSpalten, q.tastenZeilen)
-        if let v = q.sq {
-            var s = sq ?? SQRegler()
-            (s.meter, s.mute, s.gesperrt, s.eq, s.gain, s.pan) = (v.meter, v.mute, v.gesperrt, v.eq, v.gain, v.pan)
-            (s.tippen, s.doppelt, s.halten, s.aux) = (v.tippen, v.doppelt, v.halten, v.aux)
-            (s.mon, s.fx, s.namen, s.proZeile) = (v.mon, v.fx, v.namen, v.proZeile)
-            k.sq = s
-        }
+        if let p = Plugins.fuer(typ) { k.daten = p.kachelUebernehmen(typ.rawValue, k.daten, von: q.daten) }
         return k
     }
 }
@@ -82,7 +73,7 @@ extension Config {
     }
 
     /// Überträgt Verhalten und Aussehen an diese Stellen; Ziele bleiben.
-    mutating func uebertragen(_ eintrag: Bibliothekseintrag, auf stellen: [Fundstelle]) {
+    @MainActor mutating func uebertragen(_ eintrag: Bibliothekseintrag, auf stellen: [Fundstelle]) {
         for f in stellen {
             guard let i = layouts.firstIndex(where: { $0.id == f.layout }) else { continue }
             var seiten = layouts[i].alleSeiten

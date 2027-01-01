@@ -42,6 +42,10 @@ public struct KachelArt: Sendable {
     public var titelHinweis: String?
     /// Für Angaben, die es noch nicht als eigenes Feld gibt.
     public var extras: [String: String] = [:]
+    /// Ohne das Gerät des Plugins sinnlos; solche Kacheln kann ein Layout dann ersetzen.
+    public var brauchtGeraet = false
+    /// Nimmt beim Bearbeiten Tipps an, sobald die Kachel gewählt ist.
+    public var bedienbarBeimBearbeiten = false
 
     public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1,
                 gruppe: KachelGruppe? = nil, farbe: String? = nil, werte: [String: String] = [:],
@@ -63,6 +67,8 @@ public struct TastenArt: Sendable {
     /// Unter diesem Menüpunkt; ohne Angabe ein eigener. So teilen sich mehrere Arten eine Auswahl.
     public var familie: String?
     public var extras: [String: String] = [:]
+    /// Steht im leeren Feld „Titel“; ohne Angabe „ohne“.
+    public var titelHinweis: String?
 
     public init(typ: String, name: String, symbol: String, familie: String? = nil) {
         (self.typ, self.name, self.symbol, self.familie) = (typ, name, symbol, familie)
@@ -100,6 +106,8 @@ public struct TasteBild {
     /// Eigene Zeichnung statt Zeichen und Wert; die App setzt nur den Titel darunter.
     public var ansicht: AnyView?
     public var extras: [String: String] = [:]
+    /// Farbe der Taste selbst; ohne Angabe die übliche.
+    public var grundfarbe: Color?
 
     public init(symbol: String, farbe: Color, titel: String? = nil, wert: String? = nil, bild: NSImage? = nil, zeilen: [String] = [],
                 unterzeile: String? = nil, hervorgehoben: Bool = false) {
@@ -186,7 +194,7 @@ public struct VerbindungsHinweis {
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Bei jeder Ergänzung erhöhen. Ältere Plugins bis hinab zu `mindestens` laufen weiter.
-    public static var schnittstelle: Int32 { 6 }
+    public static var schnittstelle: Int32 { 7 }
     /// Erst nach einer unverträglichen Änderung anheben; dann müssen alle Plugins neu gebaut werden.
     public static var mindestens: Int32 { 6 }
 
@@ -265,4 +273,27 @@ public struct VerbindungsHinweis {
     open var status: String { "" }
     /// Holt den Stand einmal sofort, für Standbild und Messausgabe.
     open func einmalLaden() async {}
+
+    // Ab Schnittstelle 7.
+
+    /// Das Gerät des Plugins ist gerade nicht da (siehe `KachelArt.brauchtGeraet`).
+    open var geraetFehlt: Bool { false }
+    open var geraetName: String { "Gerät" }
+    /// Eigene Gesten einer Taste (Tippen, Halten, Ziehen); `nil`: die App übernimmt.
+    open func tasteBedienung(_ typ: String, _ daten: TasteDaten, ausfuehren: @escaping @MainActor () -> Void) -> TastenBedienung? { nil }
+    /// `false`: Die Taste zeigt kein wählbares Zeichen.
+    open func tasteHatZeichen(_ typ: String, _ daten: TasteDaten) -> Bool { true }
+    /// Liegt über dem Deck: große Fenster, aufgeklappte Regler, Felder zum Bearbeiten.
+    open func deckUeberlagerung(_ lage: DeckLage) -> AnyView? { nil }
+    /// Fertige Seiten und Layouts des Plugins.
+    open func vorlagen(hochkant: Bool) -> [PluginVorlage] { [] }
+    /// Einträge im Menü „+ Neu“, die die Seite aufbauen.
+    open var befehle: [PluginBefehl] { [] }
+    /// Eine Kachel wird neu eingefügt; `vorhandene` sind die des Layouts.
+    open func kachelNeu(_ typ: String, _ daten: KachelDaten, vorhandene: [(typ: String, daten: KachelDaten)]) -> KachelDaten { daten }
+    /// Eine Kachel wird verdoppelt.
+    open func kachelKopie(_ typ: String, _ daten: KachelDaten) -> KachelDaten { daten }
+    /// Verhalten und Aussehen einer Vorlage aus der Bibliothek übernehmen; Ziel und Titel bleiben.
+    open func kachelUebernehmen(_ typ: String, _ daten: KachelDaten, von vorlage: KachelDaten) -> KachelDaten { daten }
+    open func tasteUebernehmen(_ typ: String, _ daten: TasteDaten, von vorlage: TasteDaten) -> TasteDaten { daten }
 }

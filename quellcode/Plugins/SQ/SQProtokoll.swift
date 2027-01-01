@@ -1,4 +1,5 @@
 import Foundation
+import TouchDeckKit
 
 /// Natives Netzwerkprotokoll des Allen & Heath SQ (TCP 51326, inoffiziell). Rahmen und Speicherlagen stammen aus
 /// ~/Applications/Allen-Heath-SQ/SQ-Protokoll und dem Stream-Deck-Plugin; dort gemessen am SQ5.

@@ -176,28 +176,19 @@ struct AppPanel: View {
         }
     }
 
-    private func pluginStand(_ modul: Modul) -> String? {
-        switch modul {
-        case .sq: verbindungen.sq.meldung
-        default: Plugins[modul.rawValue]?.status
-        }
-    }
+    private func pluginStand(_ modul: Modul) -> String? { Plugins[modul.rawValue]?.status }
 
     @ViewBuilder private func pluginEinstellungen(_ modul: Modul) -> some View {
         if !store.config.aktiv(modul) {
             Section { Text("Ausgeschaltet. Zum Einrichten erst einschalten.").foregroundStyle(.secondary) }
         } else {
-            switch modul {
-            case .sq: SQVerbindung(store: store, sq: verbindungen.sq)
-            default:
-                if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
-                    p.einstellungen()
-                } else {
-                    Section {
-                        Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
-                             : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
-                            .foregroundStyle(.secondary)
-                    }
+            if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
+                p.einstellungen()
+            } else {
+                Section {
+                    Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
+                         : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -208,8 +199,12 @@ struct AppPanel: View {
             Button("Bibliothek öffnen …") { editor.bibliothekZeigen() }
         }
         let standard = !store.config.layouts.contains { $0.name == "Standard" }
-        let pult = store.config.aktiv(.sq) && !store.config.layouts.contains { $0.kacheln.contains { $0.typ == .sqBank } }
-        if standard || pult {
+        // Anordnungen der Plugins, deren Kacheln noch in keinem Layout stecken.
+        let vorlagen = Plugins.vorlagen(hochkant: false, store.config).filter { v in
+            let arten = Set(v.bausteine.map(\.typ)).subtracting(["tasten"])
+            return !store.config.layouts.contains { $0.kacheln.contains { arten.contains($0.typ.rawValue) } }
+        }
+        if standard || !vorlagen.isEmpty {
             Section("Fertige Layouts") {
                 if standard {
                     Button("Standard-Layout hinzufügen") {
@@ -221,7 +216,9 @@ struct AppPanel: View {
                         }
                     }
                 }
-                if pult { Button("Mischpult-Layout hinzufügen") { store.aendern { $0.layouts.append(Raster.mischen()) } } }
+                ForEach(vorlagen, id: \.name) { v in
+                    Button("Layout „\(v.name)“ hinzufügen") { store.aendern { $0.layouts.append(Layout(v)) } }
+                }
             }
         }
     }
@@ -290,49 +287,6 @@ private struct BildschirmWahl: View {
             if erteilt { Text("erteilt") } else { Button("Öffnen …") { touch.freigeben(lesen: lesen) } }
         } label: {
             Label(name, systemImage: erteilt ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-        }
-    }
-}
-
-/// Adresse des Mischpults eintragen oder im Netz suchen.
-private struct SQVerbindung: View {
-    var store: ConfigStore
-    var sq: SQ
-    @State private var adresse = ""
-    @State private var gefunden: [String] = []
-    @State private var sucht = false
-    @State private var hinweis = ""
-
-    var body: some View {
-        Section("SQ-Mischpult") {
-            TextField("IP-Adresse", text: $adresse, prompt: Text("192.168.1.50")).onSubmit(verbinden)
-            LabeledContent("Status", value: sq.meldung)
-            HStack {
-                Button(sucht ? "Suche läuft …" : "Im Netz suchen", action: suchen).disabled(sucht)
-                Spacer()
-                Button("Verbinden", action: verbinden)
-            }
-            ForEach(gefunden, id: \.self) { ip in
-                Button(ip) { adresse = ip; verbinden() }.buttonStyle(.link)
-            }
-            if !hinweis.isEmpty { Text(hinweis).foregroundStyle(.secondary) }
-        }
-        .onAppear { adresse = store.config.sqAdresse }
-    }
-
-    private func verbinden() {
-        store.aendern { $0.sqAdresse = adresse.trimmingCharacters(in: .whitespaces) }
-        sq.verbinden(store.config.sqAdresse)
-    }
-
-    private func suchen() {
-        sucht = true
-        gefunden = []
-        hinweis = ""
-        Task {
-            gefunden = await SQ.suchen()
-            sucht = false
-            if gefunden.isEmpty { hinweis = "Kein Pult gefunden. Ist es eingeschaltet und im selben Netz?" }
         }
     }
 }

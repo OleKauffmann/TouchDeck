@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TouchDeckKit
 
 /// Kanalzug wie im Mischpult: Name, EQ-Bild, Gain und Pan, Fader mit Pegelanzeige daneben, dB-Wert und Mute.
 struct FaderKachel: View {
@@ -7,7 +8,7 @@ struct FaderKachel: View {
     @Environment(SQ.self) private var sq
     @Environment(SQFenster.self) private var fenster
     @Environment(SQAnsicht.self) private var ansicht
-    var kachel: Kachel
+    var kachel: PultKachel
 
     var body: some View {
         let regler = sq.aufgeloest(kachel.sq ?? SQRegler())
@@ -144,31 +145,6 @@ struct FaderKachel: View {
     }
 }
 
-/// Faderkappe mit Griffrillen und farbiger Mittellinie.
-struct Faderkappe: View {
-    @Environment(\.u) private var u
-    var farbe: Color
-
-    var body: some View {
-        ZStack {
-            Erhaben(radius: 0.8, farbe: Color(hex: 0x5B6272), hoehe: 1)
-            VStack(spacing: 0.55 * u) {
-                rille; rille
-                Rectangle().fill(farbe).frame(height: 0.55 * u).shadow(color: farbe, radius: 0.5 * u)
-                rille; rille
-            }
-            .padding(.horizontal, 0.5 * u)
-        }
-    }
-
-    private var rille: some View {
-        VStack(spacing: 0) {
-            Color.black.opacity(0.55).frame(height: 1)
-            Color.white.opacity(0.28).frame(height: 1)
-        }
-    }
-}
-
 /// Eigene Wahl, sonst die Kanalfarbe vom Pult; Schwarz wäre auf dunklem Grund unsichtbar.
 @MainActor
 enum SQFarbe {
@@ -182,11 +158,11 @@ enum SQFarbe {
 struct MeterbridgeKachel: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    @Environment(LayoutEditor.self) private var editor
+    private var editor: PultEditor { PultEditor() }
     @Environment(SQZuweisung.self) private var zuweisung
     @Environment(SQAnsicht.self) private var ansicht
     @Environment(\.bausteinID) private var id
-    var kachel: Kachel
+    var kachel: PultKachel
     /// Abschnitt, dessen Layer gerade gewählt wird.
     @State private var wahl: Int?
 
@@ -324,7 +300,7 @@ struct AnsichtKachel: View {
     @Environment(SQ.self) private var sq
     @Environment(SQAnsicht.self) private var ansicht
     @Environment(SQFenster.self) private var fenster
-    var kachel: Kachel
+    var kachel: PultKachel
 
     private struct Knopf: Identifiable {
         var id: String
@@ -662,42 +638,5 @@ final class MeterAnsicht: NSView, Getaktet {
         marke.frame = quer ? CGRect(x: bounds.width * spitze - 1, y: 0, width: da ? 2 : 0, height: bounds.height)
             : CGRect(x: 0, y: bounds.height * spitze - 1, width: bounds.width, height: da ? 2 : 0)
         CATransaction.commit()
-    }
-}
-
-/// Wischen zur Seite (Maus, Trackpad, kippbares Rad): einmal je Geste, Nachlauf zählt nicht.
-struct Radwischen: NSViewRepresentable {
-    var blaettern: (Int) -> Void
-
-    struct Zaehler {
-        private var weg = 0.0
-        private var erledigt = false
-        private var zuletzt = 0.0
-
-        /// +1 nächste Seite (Inhalt wandert nach links), -1 vorige, sonst `nil`.
-        mutating func schritt(_ dx: Double, beginn: Bool, geste: Bool, zeit: TimeInterval) -> Int? {
-            if beginn || (!geste && zeit - zuletzt > 0.4) { weg = 0; erledigt = false }
-            zuletzt = zeit
-            weg += dx
-            guard !erledigt, abs(weg) >= (geste ? 60 : 1) else { return nil }
-            erledigt = true
-            return weg < 0 ? 1 : -1
-        }
-    }
-
-    final class Ansicht: ScrollFang {
-        var zaehler = Zaehler()
-    }
-
-    func makeNSView(context: Context) -> Ansicht { Ansicht() }
-    func updateNSView(_ ansicht: Ansicht, context: Context) {
-        ansicht.fangen = { [weak ansicht, blaettern] e in
-            guard let ansicht, ScrollFang.quer(e) else { return false }
-            if e.momentumPhase == [],
-               let s = ansicht.zaehler.schritt(e.scrollingDeltaX, beginn: e.phase.contains(.began), geste: e.phase != [], zeit: e.timestamp) {
-                blaettern(s)
-            }
-            return true
-        }
     }
 }

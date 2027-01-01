@@ -1,6 +1,7 @@
 #!/bin/bash
 # Prüft, dass TouchDeckKit nichts verliert, was gebaute Plugins brauchen: Jedes Symbol aus Kit/abi.txt
-# muss noch da sein. „tools/abi.sh --neu“ übernimmt den Stand, nur zusammen mit einem höheren „mindestens“.
+# muss noch da sein. „tools/abi.sh --neu“ übernimmt den Stand: nach Ergänzungen, damit auch sie geschützt sind;
+# nach Entferntem nur zusammen mit einem höheren „mindestens“.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LIB="$(swift build -c release --show-bin-path)/libTouchDeckKit.dylib"

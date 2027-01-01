@@ -37,4 +37,14 @@ public enum Wirt {
     public static var freigabenZeigen: () -> Void = {}
     /// Dateiauswahl über dem Deck; `fertig` kommt nur, wenn etwas gewählt wurde.
     public static var dateiWaehlen: (_ hinweis: String, _ endung: String, _ fertig: @escaping (URL) -> Void) -> Void = { _, _, _ in }
+    /// Wird das Layout gerade bearbeitet? In einer Ansicht gelesen, zeichnet sie sich bei Änderungen neu.
+    public static var bearbeitet: () -> Bool = { false }
+    /// Der gewählte Baustein.
+    public static var gewaehlt: () -> String? = { nil }
+    public static var layoutKennung: () -> String = { "" }
+    /// Ins Bearbeiten wechseln und den Baustein wählen.
+    public static var bearbeiten: (_ baustein: String) -> Void = { _ in }
+    public static var kachelDaten: (_ baustein: String) -> KachelDaten? = { _ in nil }
+    /// `sammeln`: Folgen mit derselben Angabe sind ein Schritt beim Rückgängig.
+    public static var kachelSetzen: (_ baustein: String, _ daten: KachelDaten) -> Void = { _, _ in }
 }

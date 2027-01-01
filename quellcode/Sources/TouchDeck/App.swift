@@ -50,8 +50,10 @@ struct TouchDeckApp {
         }
         let store = ConfigStore(datei: datei)
         let verbindungen = gemessen(store)
-        let renderer = ImageRenderer(content: DashboardView(store: store, verbindungen: verbindungen, tastatur: Tastatur(store: store, sq: verbindungen.sq),
-                                                             editor: LayoutEditor(store: store), standbild: true)
+        let editor = LayoutEditor(store: store)
+        Plugins.editorVerbinden(editor)
+        let renderer = ImageRenderer(content: DashboardView(store: store, verbindungen: verbindungen, tastatur: Tastatur(store: store),
+                                                             editor: editor, standbild: true)
             .frame(width: store.config.layout.istHochkant ? 1200 : 1920, height: store.config.layout.istHochkant ? 1860 : 720))
         guard let bild = renderer.cgImage,
               let png = NSBitmapImageRep(cgImage: bild).representation(using: .png, properties: [:])
@@ -132,13 +134,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var fenster: NSWindow!
     private var statusItem: NSStatusItem!
     private var grundtitel = ""
-    private let zuweisung = SQZuweisung()
     private let touch = TouchEingabe.aktuell
     private var gewaehlterBildschirm: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Bundle.main.bundleURL.pathExtension == "app" { Plugins.ordnerAnlegen() }
         Plugins.werteVerbinden(store)
+        Plugins.editorVerbinden(editor)
         Wirt.melden = { Dialog.melden($0) }
         Wirt.kuerzelSenden = { code, flags in
             guard !Sperre.aktiv, Senden.erlaubt else { return false }
@@ -283,10 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                              ("kalender", .kalender), ("downloads", .downloads)]
             where plugins.contains(name) { art.insert(freigabe) }
             let dauer = Set(Plugins.geladen.values.filter { store.config.aktiv(Modul(rawValue: $0.kennung)) }.flatMap(\.dauerFreigaben))
-            if dauer.contains("netz") || store.config.aktiv(.sq) { art.insert(.netz) }
+            if dauer.contains("netz") { art.insert(.netz) }
             return art
         }
-        f.netzVerbunden = { [verbindungen] in Plugins.geladen.values.contains(where: \.netzVerbunden) || verbindungen.sq.verbunden }
+        f.netzVerbunden = { [verbindungen] in Plugins.geladen.values.contains(where: \.netzVerbunden) }
         // Beim ersten Start führt die Einrichtung; sonst nur, wenn ein Touchscreen da ist und nicht bedient werden kann.
         Task {
             try? await Task.sleep(for: .seconds(3))
@@ -333,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.isRestorable = false
         fenster.contentAspectRatio = NSSize(width: 8, height: 3)
         fenster.contentMinSize = NSSize(width: 960, height: 360)
-        let tastatur = Tastatur(store: store, sq: verbindungen.sq)
+        let tastatur = Tastatur(store: store)
         Plugins.schalten(store.config)
         for p in Plugins.geladen.values where store.config.aktiv(Modul(rawValue: p.kennung)) { p.appStart() }
         self.tastatur = tastatur
@@ -372,7 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return verbraucht ? nil : e
         }
         let inhalt = Deckansicht(rootView: DashboardView(store: store, verbindungen: verbindungen, 
-                                                         tastatur: tastatur, editor: editor, zuweisung: zuweisung,
+                                                         tastatur: tastatur, editor: editor,
                                                          vollbild: vollbild,
                                                          format: { [weak self] f in self?.formatSetzen(f) }))
         inhalt.sizingOptions = []

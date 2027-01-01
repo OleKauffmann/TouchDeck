@@ -20,17 +20,6 @@ struct KachelView: View {
         switch kachel.typ {
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
-        case .sqFader: FaderKachel(kachel: kachel)
-        case .sqBridge: MeterbridgeKachel(kachel: kachel)
-        case .sqAnsicht: AnsichtKachel(kachel: kachel)
-        case .sqBank: FaderbankKachel(kachel: kachel)
-        case .sqFXWahl: FXWahlKachel(kachel: kachel)
-        case .sqFX: FXKachel()
-        case .sqKachel: SQKachel(kachel: kachel)
-        case .sqSoftKeys: SoftKeyKachel(kachel: kachel)
-        case .sqSzenen: SzenenKachel()
-        case .sqPlayer: PlayerKachel(multitrack: false)
-        case .sqMehrspur: PlayerKachel(multitrack: true)
         default: PluginKachel(kachel: kachel)
         }
     }

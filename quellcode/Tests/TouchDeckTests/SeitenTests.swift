@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 
 @MainActor private func neuerStore() -> ConfigStore {
@@ -37,7 +38,7 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     editor.seiteKopieren()
     editor.seiteLeer()
     #expect(editor.seitenzahl == 3 && editor.seite == 2 && store.config.layout.bausteine.isEmpty)
-    let tastatur = Tastatur(store: store, sq: SQ())
+    let tastatur = Tastatur(store: store)
     tastatur.blaettern(1)
     #expect(tastatur.seite == 0 && store.config.layout.bausteine == anfang.bausteine)
     tastatur.blaettern(-1)
@@ -45,14 +46,14 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     editor.seiteSchieben(-1)
     #expect(editor.seite == 1 && store.config.layout.bausteine.isEmpty)
     // Ein anderes Layout beginnt vorn.
-    store.aendern { $0.layouts.append(Raster.mischen()); $0.aktivesLayout = $0.layouts.last!.id }
+    store.aendern { $0.layouts.append(mischLayout()); $0.aktivesLayout = $0.layouts.last!.id }
     #expect(store.config.aktiveSeite == 0)
 }
 
-@Test func formatGiltFuerAlleSeiten() {
+@MainActor @Test func formatGiltFuerAlleSeiten() {
     let hoch = zwei.mitGanzenSeiten().mitFormat(Layout.hochkant)
     #expect(hoch.istHochkant && hoch.seitenzahl == 2)
-    let m = Raster.mischen(hochkant: true)
+    let m = Layout(SQVorlagen.mischen(hochkant: true))
     for b in m.bausteine { #expect(m.frei(b), "\(b.kachel.typ)") }
 }
 
@@ -91,7 +92,7 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     store.aendern { c in
         c.layoutAendern { $0.bausteine = [Baustein(x: 0, y: 0, w: 3, h: 4, kachel: Kachel(typ: .einzeltaste))] }
     }
-    let tastatur = Tastatur(store: store, sq: SQ())
+    let tastatur = Tastatur(store: store)
     let platz = try #require(tastatur.einzelPlatz(store.gezeigt.bausteine[0].id))
     var taste = Taste(art: .adresse)
     taste.titel = "Web"

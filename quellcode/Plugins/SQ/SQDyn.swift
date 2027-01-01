@@ -1,4 +1,5 @@
 import Foundation
+import TouchDeckKit
 
 /// Gate und Kompressor eines Kanals: Register und Lage im Zustandsblock nach dem SQ-Protokoll (gate.*, comp.*).
 enum SQDyn: Hashable, Sendable, CaseIterable {

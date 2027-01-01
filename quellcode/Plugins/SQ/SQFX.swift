@@ -1,4 +1,5 @@
 import Foundation
+import TouchDeckKit
 
 /// Ein Regler eines Effekts. Bedeutung und Wertebereich gelten nur für den Effekttyp, an dem sie gemessen wurden.
 struct FXRegler: Identifiable, Sendable {

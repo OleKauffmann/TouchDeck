@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 /// Was eine SQ-Taste tut.
 struct SQTaste: Codable, Equatable {

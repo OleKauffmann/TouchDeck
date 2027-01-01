@@ -10,9 +10,9 @@ extension LayoutEditor {
     func seiteKopieren() { anhaengen([store.config.grundLayout.alleSeiten[seite].kopie()]) }
 
     /// Das Ausgangslayout zum Mischen, passend zum Format; die Tasten der aktuellen Seite kommen mit.
-    func seiteMischen() {
+    func seite(aus plugin: PluginVorlage) {
         let jetzt = store.config.grundLayout.alleSeiten[seite]
-        var vorlage = Raster.mischen(hochkant: layout.istHochkant)
+        var vorlage = Layout(plugin)
         // Feldgröße und erste Zeile wie auf der aktuellen Seite.
         if let feld = jetzt.bausteine.first(where: { $0.kachel.typ == .tasten })?.kachel {
             for i in vorlage.bausteine.indices where vorlage.bausteine[i].kachel.typ == .tasten { vorlage.bausteine[i].kachel = feld }
@@ -138,7 +138,9 @@ struct SeiteAnlegen: View {
         Menu("Neue Seite") {
             Button("Leer") { editor.seiteLeer() }
             Button("Kopie dieser Seite") { editor.seiteKopieren() }
-            if editor.store.config.aktiv(.sq) { Button("SQ Mischen") { Dialog.nachher { editor.seiteMischen() } } }
+            ForEach(Plugins.vorlagen(hochkant: editor.layout.istHochkant, editor.store.config), id: \.name) { v in
+                Button(v.name) { Dialog.nachher { editor.seite(aus: v) } }
+            }
         }
     }
 }

@@ -32,41 +32,6 @@ struct Farbwahl: View {
     }
 }
 
-/// Kanal, Stereo-Partner und Ziel; gleich für Tasten und Module.
-struct KanalFelder: View {
-    @Environment(SQ.self) private var sq
-    @Environment(ConfigStore.self) private var store
-    @Binding var art: SQArt
-    @Binding var nummer: Int
-    @Binding var zweiter: Int?
-    var aux: Binding<Int>?
-    var arten = SQArt.allCases.filter(\.hatPegel)
-    /// Was „kein Aux“ heißt.
-    var hauptweg = "Hauptfader"
-    /// Schalter „folgt der Taste Kanal wählen“; ohne ihn gilt immer der feste Kanal.
-    var gewaehlt: Binding<Bool>?
-
-    var body: some View {
-        if let gewaehlt { Toggle("Gewählter Kanal (Sel)", isOn: gewaehlt) }
-        let fest = gewaehlt?.wrappedValue != true
-        if fest { ZielZeile(titel: "Kanal", wert: sq.name(art, nummer)) {
-            guard let id = ZielWahl.waehlen(vorher: [Zielquellen.kanalID(art, nummer)], {
-                Zielquellen.sqKanaele(sq, arten: arten, titel: "Kanal wählen")
-            })?.first, let k = Zielquellen.kanal(id) else { return }
-            if k.art != art { zweiter = nil; aux?.wrappedValue = 0 }
-            art = k.art
-            nummer = k.nummer
-        } }
-        if fest && art != .lr { SQZweiterKanal(sq: sq, art: art, erster: nummer, zweiter: $zweiter) }
-        if let aux, art.hatSends {
-            Picker("Regelt", selection: aux) {
-                Text(hauptweg).tag(0)
-                ForEach(1...16, id: \.self) { Text(sq.zielName($0)).tag($0) }
-            }
-        }
-    }
-}
-
 /// Aufnahme eines Tastenkürzels im Panel.
 struct KuerzelAufnahme: NSViewRepresentable {
     var kuerzel: Kuerzel?

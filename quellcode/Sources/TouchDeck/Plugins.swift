@@ -173,6 +173,40 @@ enum Plugins {
         eintraege.removeAll { $0.datei == datei }
     }
 
+    /// Wie die Plugins ihr Gerät nennen, ohne das ihre Kacheln nichts tun.
+    static var geraetName: String { mitGeraet.first?.geraetName ?? "Gerät" }
+    static var geraetFehlt: Bool { mitGeraet.contains { $0.geraetFehlt } }
+    private static var mitGeraet: [TouchDeckPlugin] {
+        geladen.keys.sorted().compactMap { geladen[$0] }.filter { $0.kacheln.contains(where: \.brauchtGeraet) }
+    }
+
+    /// Fertige Anordnungen aller eingeschalteten Plugins.
+    static func vorlagen(hochkant: Bool, _ config: Config) -> [PluginVorlage] {
+        geladen.keys.sorted().filter { config.aktiv(Modul(rawValue: $0)) }.flatMap { geladen[$0]?.vorlagen(hochkant: hochkant) ?? [] }
+    }
+
+    static func befehle(_ config: Config) -> [PluginBefehl] {
+        geladen.keys.sorted().filter { config.aktiv(Modul(rawValue: $0)) }.flatMap { geladen[$0]?.befehle ?? [] }
+    }
+
+    static func nachricht(_ name: String) {
+        for p in geladen.values { _ = p.nachricht(name, [:]) }
+    }
+
+    /// Was Plugins vom Bearbeiten sehen und dort ändern dürfen.
+    static func editorVerbinden(_ editor: LayoutEditor) {
+        Wirt.bearbeitet = { [weak editor] in editor?.aktiv ?? false }
+        Wirt.gewaehlt = { [weak editor] in editor?.gewaehlt }
+        Wirt.layoutKennung = { [weak editor] in editor?.layout.id ?? "" }
+        Wirt.bearbeiten = { [weak editor] id in editor?.beginnen(id) }
+        Wirt.kachelDaten = { [weak editor] id in editor?.layout.bausteine.first { $0.id == id }?.kachel.daten }
+        Wirt.kachelSetzen = { [weak editor] id, daten in
+            guard let editor, var b = editor.layout.bausteine.first(where: { $0.id == id }) else { return }
+            b.kachel.daten = daten
+            editor.setzen(b)
+        }
+    }
+
     /// Globale Werte der Plugins liegen in der Konfiguration.
     static func werteVerbinden(_ store: ConfigStore) {
         Wirt.favoriten = { store.config.favoriten }
@@ -233,7 +267,8 @@ enum Plugins {
 
     static func anmelden(_ plugin: TouchDeckPlugin) {
         geladen[plugin.kennung] = plugin
-        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock, tasten: plugin.tasten)
+        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock, tasten: plugin.tasten,
+                           vorlagen: plugin.vorlagen(hochkant: false))
     }
 
     static func fuer(_ typ: Kachel.Typ) -> TouchDeckPlugin? { Verzeichnis.modul(typ).flatMap { geladen[$0] } }
@@ -300,6 +335,7 @@ extension Kachel {
             var w = werte ?? [:]
             for f in Self.alteFelder { w[f.name] = self[keyPath: f.pfad] }
             w["uhrzeit"] = uhrzeit == true ? "1" : nil
+            w["sq"] = sq?.json
             w["kalender"] = kalender?.joined(separator: "\n")
             w["reiter"] = reiter?.joined(separator: "\n")
             w["laufwerke"] = laufwerke?.joined(separator: "\n")
@@ -310,6 +346,7 @@ extension Kachel {
             var w = newValue.werte
             for f in Self.alteFelder { self[keyPath: f.pfad] = w.removeValue(forKey: f.name) }
             uhrzeit = w.removeValue(forKey: "uhrzeit") == nil ? nil : true
+            sq = w.removeValue(forKey: "sq").flatMap(JSONWert.init(json:))
             kalender = w.removeValue(forKey: "kalender").map { $0.split(separator: "\n").map(String.init) }
             reiter = w.removeValue(forKey: "reiter").map { $0.split(separator: "\n").map(String.init) }
             laufwerke = w.removeValue(forKey: "laufwerke").map { $0.split(separator: "\n").map(String.init) }
@@ -349,6 +386,7 @@ extension Taste {
         get {
             var w = werte ?? [:]
             w["playlist"] = playlist
+            w["sq"] = sq?.json
             w["befehl"] = befehl
             w["grad"] = grad.map { String($0) }
             w["stufe"] = stufe.map { String($0) }
@@ -359,11 +397,28 @@ extension Taste {
             var w = newValue.werte
             if let typ = newValue.typ { art = Art(rawValue: typ) }
             playlist = w.removeValue(forKey: "playlist")
+            sq = w.removeValue(forKey: "sq").flatMap(JSONWert.init(json:))
             befehl = w.removeValue(forKey: "befehl")
             grad = w.removeValue(forKey: "grad").flatMap(Double.init)
             stufe = w.removeValue(forKey: "stufe").flatMap(Double.init)
             ziele = w.removeValue(forKey: "ziele").map { $0.split(separator: "\n").map(String.init) }
             (titel, ziel, werte) = (newValue.titel, newValue.ziel, w.isEmpty ? nil : w)
         }
+    }
+}
+
+extension Baustein {
+    static func aus(_ vorlage: [VorlageBaustein]) -> [Baustein] {
+        vorlage.map { v in
+            var kachel = Kachel(typ: Kachel.Typ(v.typ))
+            kachel.daten = v.daten
+            return Baustein(x: v.x, y: v.y, w: v.w, h: v.h, kachel: kachel)
+        }
+    }
+}
+
+extension Layout {
+    init(_ v: PluginVorlage) {
+        self.init(name: v.name, format: v.hochkant ? Layout.hochkant : nil, bausteine: Baustein.aus(v.bausteine))
     }
 }

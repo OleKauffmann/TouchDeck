@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 /// Was gerade im großen Fenster liegt: ein Kanal (EQ, Gate, Comp) oder ein Effekt aus dem FX-Rack.
 @MainActor @Observable

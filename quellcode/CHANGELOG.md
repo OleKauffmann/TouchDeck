@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.04 – 01.01.2027
+### Besser
+- Das Mischpult Allen & Heath SQ ist jetzt ein eigenes Plugin. Damit sind alle Funktionen Plugins; Layouts, Tasten und die Adresse des Pults bleiben erhalten
+
 ## 4.03 – 01.01.2027
 ### Besser
 - Plugins laufen künftig auch mit neueren Versionen weiter, ohne neu gebaut zu werden

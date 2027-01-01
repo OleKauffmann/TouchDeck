@@ -114,8 +114,6 @@ struct Tastenmass {
 struct TasteView: View {
     @Environment(\.u) private var u
     @Environment(Tastatur.self) private var tastatur
-    @Environment(SQ.self) private var sq
-    @Environment(SQReglerFenster.self) private var regler
     @Environment(LayoutEditor.self) private var editor
     @Environment(\.bausteinID) private var bausteinID
     var platz: Int
@@ -126,7 +124,8 @@ struct TasteView: View {
     var einheit: CGFloat
     @State private var ziel = false
     @State private var gedrueckt = false
-    @State private var bedienung = SQBedienung()
+    /// Gesten, die das Plugin dieser Taste selbst auswertet.
+    @State private var eigene: TastenBedienung?
     @State private var haltenTask: Task<Void, Never>?
     @State private var gehalten = false
     @State private var zugweg = CGSize.zero
@@ -174,12 +173,9 @@ struct TasteView: View {
                     if zug.von != nil { zug.ort = d.location }
                     return
                 }
-                let pegel = taste.art == .sq ? taste.sq.map(sq.aufgeloest).flatMap { $0.brauchtGesten ? $0 : nil } : nil
                 if !gedrueckt {
                     gedrueckt = true
-                    if let pegel {
-                        bedienung.beginnen(pegel, sq: sq, fenster: regler) { tastatur.druecken(platz) }
-                    }
+                    eigene = Plugins.fuer(taste.art)?.tasteBedienung(taste.art.rawValue, taste.daten) { tastatur.druecken(platz) }
                     gehalten = false
                     if tastatur.hatHalten(taste) {
                         haltenTask = Task {
@@ -198,7 +194,7 @@ struct TasteView: View {
                 }
                 // Weggezogen, bevor gehalten war: nicht mehr halten.
                 if !gehalten && hypot(d.translation.width, d.translation.height) > 4 * u { haltenTask?.cancel() }
-                bedienung.bewegt(d.translation, einheit: einheit)
+                eigene?.bewegt(d.translation, einheit)
             }
             .onEnded { d in
                 if let von = zug.von {
@@ -213,7 +209,8 @@ struct TasteView: View {
                 if istWischen(d.translation) {
                     gedrueckt = false
                     haltenTask?.cancel()
-                    bedienung.abbrechen()
+                    eigene?.abbrechen()
+                    eigene = nil
                     // Nach links wischen holt die nächste Seite.
                     return tastatur.blaettern(d.translation.width < 0 ? 1 : -1)
                 }
@@ -222,7 +219,8 @@ struct TasteView: View {
                 haltenTask?.cancel()
                 if tastatur.lautregler != nil {
                     tastatur.reglerSchliessen()
-                } else if bedienung.gedrueckt {
+                } else if let bedienung = eigene {
+                    eigene = nil
                     bedienung.loslassen()
                 } else if !gehalten {
                     tastatur.druecken(platz)
@@ -232,29 +230,19 @@ struct TasteView: View {
 
     /// Deutlich quer gezogen, ohne dass ein Regler offen oder die Taste schon gehalten war.
     private func istWischen(_ weg: CGSize) -> Bool {
-        tastatur.seitenzahl > 1 && tastatur.ordner.isEmpty && tastatur.lautregler == nil && !bedienung.regelt
+        tastatur.seitenzahl > 1 && tastatur.ordner.isEmpty && tastatur.lautregler == nil && eigene?.regelt() != true
             && (taste == nil || !gehalten)
             && abs(weg.width) > 8 * einheit && abs(weg.width) > 2 * abs(weg.height)
-    }
-
-    /// Kanal, für den die Taste steht; bei SoftKeys der, den sie laut Pult stummschaltet.
-    private func pultKanal(_ s: SQTaste) -> SQKanal? {
-        if s.funktion == .softKey { return sq.softKeyBelegung(s.nr)?.mute }
-        return s.funktion.hatKanal ? s.kanal : nil
-    }
-
-    /// SQ-Tasten tragen die Kanalfarbe vom Pult, abgedunkelt, damit die Schrift lesbar bleibt.
-    private var grundfarbe: Color {
-        let sonst = Color(hex: 0x262C3F)
-        guard taste?.art == .sq, let s = taste?.sq.map(sq.aufgeloest), let k = pultKanal(s),
-              let hex = sq.farbe(k.art, k.nummer), hex != 0 else { return sonst }
-        return Color(hex: hex).mix(with: .black, by: 0.45)
     }
 
     private var flaeche: some View {
         let form = RoundedRectangle(cornerRadius: 2.6 * u)
         return ZStack {
-                if taste == nil { Vertieft(radius: 2.6) } else { Erhaben(radius: 2.6, farbe: grundfarbe) }
+                if let taste {
+                    Erhaben(radius: 2.6, farbe: Plugins.fuer(taste.art)?.tasteBild(taste.art.rawValue, taste.daten).grundfarbe ?? Color(hex: 0x262C3F))
+                } else {
+                    Vertieft(radius: 2.6)
+                }
                 if let taste { inhalt(taste) }
             }
             .overlay(form.strokeBorder(ziel || zug.von != nil && mass.platz(bei: zug.ort) == platz ? Theme.cyan : .clear, lineWidth: 2))
@@ -329,7 +317,6 @@ struct TasteView: View {
                 symbol("square.stack.3d.up.fill", t.titel, Theme.pink)
             }
         case .pause: symbol("pause.circle", t.titel, Theme.gedimmt)
-        case .sq: mischpult(t)
         case .layout: symbol("rectangle.3.group.fill", t.titel, t.ziel == tastatur.aktivesLayout ? Theme.gruen : Theme.blau)
         default: pluginTaste(t)
         }
@@ -362,7 +349,8 @@ struct TasteView: View {
     @ViewBuilder private func pluginTaste(_ t: Taste) -> some View {
         let bild = Plugins.fuer(t.art)?.tasteBild(t.art.rawValue, t.daten)
         if let ansicht = bild?.ansicht {
-            beschriftet(bild?.titel) { ansicht }
+            // Ohne Titel füllt die Zeichnung die ganze Taste.
+            if bild?.titel == nil { ansicht } else { beschriftet(bild?.titel) { ansicht } }
         } else if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
             Color.clear
                 .overlay(Image(nsImage: foto).resizable().scaledToFill())
@@ -393,104 +381,6 @@ struct TasteView: View {
             symbol(bild?.symbol ?? "questionmark", t.titel ?? bild?.titel, bild?.farbe ?? Theme.gedimmt)
                 .background(RoundedRectangle(cornerRadius: 2.6 * u).fill((bild?.farbe ?? .clear).opacity(bild?.hervorgehoben == true ? 0.18 : 0)))
         }
-    }
-
-    @ViewBuilder private func mischpult(_ t: Taste) -> some View {
-        if let s = t.sq.map(tastatur.sq.aufgeloest) {
-            let pegel = s.funktion.hatKanal && s.art.hatPegel
-            // Mit Gate rücken die senkrechten Balken über dessen Zeile.
-            let gate = pegel && s.kanaele.contains { tastatur.sq.absenktGerade(SQKanal(art: $0.art, nummer: $0.nummer), gate: true) }
-            mischpultInhalt(t, s)
-                .padding(.bottom, gate ? 2.2 * u : 0)
-                .overlay(alignment: .trailing) {
-                    if pegel {
-                        SQPegelAnzeigen(kanaele: s.kanaele, breite: 0.9 * u)
-                            .padding(.top, 2.2 * u).padding(.bottom, gate ? 4.4 * u : 2.2 * u).padding(.trailing, 0.9 * u)
-                    }
-                }
-                .overlay(alignment: .leading) {
-                    if pegel {
-                        AbsenkungsSpalte(kanaele: s.kanaele, einheiten: [false])
-                            .padding(.top, 2.2 * u).padding(.bottom, gate ? 4.4 * u : 2.2 * u).padding(.leading, 0.9 * u)
-                    }
-                }
-                .overlay(alignment: .bottom) {
-                    if pegel {
-                        SQGateZeile(kanaele: s.kanaele).padding(.horizontal, 1.4 * u).padding(.bottom, 2.2 * u)
-                    }
-                }
-                .overlay(alignment: .bottom) {
-                    // Stummschalten zeigt allein diese Linie: grün hörbar, rot stumm.
-                    let farbe: Color? = s.funktion == .mute || s.funktion == .softKey || s.funktion == .waehlen
-                        ? pultKanal(s).flatMap { tastatur.sq.mute($0) }.map { $0 ? Theme.rot : Theme.gruen } : nil
-                    if let farbe {
-                        Capsule().fill(farbe).frame(height: 0.9 * u).padding(.horizontal, 2.4 * u).padding(.bottom, 0.7 * u)
-                    }
-                }
-        }
-    }
-
-    @ViewBuilder private func mischpultInhalt(_ t: Taste, _ s: SQTaste) -> some View {
-            let sq = tastatur.sq
-            let an = sq.verbunden
-            let titel = t.titel ?? (s.gewaehlt == true ? sq.wahlTitel : nil) ?? (s.funktion.hatKanal ? sq.name(s) : nil)
-            switch s.funktion {
-            case .fx:
-                let code = sq.fxTyp(s.nr - 1)
-                wert(t.titel ?? code.map(SQFX.typName) ?? "FX-Gerät", "FX \(s.nr)", Theme.violett, an)
-            case .waehlen:
-                let ist = sq.istGewaehlt(s)
-                wert(titel, ist ? "★ SEL" : "SEL", ist ? Theme.cyan : Theme.gedimmt, an, klein: true)
-                    .overlay(RoundedRectangle(cornerRadius: 2.6 * u).strokeBorder(ist ? Theme.cyan : .clear, lineWidth: 3))
-            case .sends:
-                let ist = sq.ansicht.ziel == s.nr
-                let mix = SQAnsichtTaste(art: .mix, nummer: s.nr).bezeichnung
-                let name = s.nr > 0 && an ? sq.zielName(s.nr) : ""
-                wert(t.titel ?? (name.isEmpty ? mix : name), ist ? "★ " + mix : mix, ist ? SQAnsicht.farbe(s.nr) : Theme.gedimmt, an, klein: true)
-                    .overlay(RoundedRectangle(cornerRadius: 2.6 * u).strokeBorder(ist ? SQAnsicht.farbe(s.nr) : .clear, lineWidth: 3))
-            case .mute:
-                wert(titel, "MUTE", an ? Theme.text.opacity(0.75) : Theme.gedimmt.opacity(0.5), an, klein: true)
-            case .lauter, .leiser, .pegelSetzen, .pegel:
-                let zeichen = s.funktion == .lauter ? "+ " : s.funktion == .leiser ? "− " : s.funktion == .pegelSetzen ? "→ " : ""
-                let oben = zeichen + (titel ?? "") + (s.kanal.aux > 0 ? " › " + sq.name(.aux, s.kanal.aux) : "")
-                let jetzt = sq.pegel(s.kanal).map(SQPegel.text) ?? "–"
-                let ziel = s.funktion == .pegelSetzen ? SQPegel.text(SQPegel.wert(s.db)) : jetzt
-                wert(oben, ziel, s.funktion == .pegel ? Theme.cyan : Theme.text, an)
-            case .szene:
-                wert(t.titel ?? sq.szenen[s.nr] ?? "Szene", "\(s.nr)", sq.szene == s.nr ? Theme.gruen : Theme.violett, an)
-            case .softKey:
-                // Name und Zustand kommen aus der Belegung am Pult.
-                let k = sq.softKeyBelegung(s.nr)
-                let stumm = k?.mute.flatMap { sq.mute($0) }
-                let tempo = k?.tempo == true ? sq.tempo.map { "\(Int((60000 / Double($0)).rounded())) BPM" } : nil
-                wert(t.titel ?? (k.map { $0.typ == 0 ? "SoftKey \(s.nr)" : $0.mute.map { sq.name($0.art, $0.nummer) } ?? $0.titel } ?? "SoftKey"),
-                     tempo ?? (stumm != nil ? "MUTE" : "\(s.nr)"), stumm != nil ? Theme.text.opacity(0.75) : Theme.orange, an, klein: tempo != nil || stumm != nil)
-            case .tempo:
-                wert(t.titel ?? "Tap Tempo", sq.tempo.map { "\(Int((60000 / Double($0)).rounded())) BPM" } ?? "–", Theme.pink, an, klein: true)
-            case .usb:
-                let namen = ["backward.end.fill", "stop.fill", "playpause.fill", "record.circle", "forward.end.fill"]
-                // Zustand des Players bzw. Recorders, den diese Taste bedient.
-                let nimmtAuf = [2, 3].contains(sq.usbZustand[s.multitrack ? 0x18 : 0x13])
-                let laeuft = sq.usbZustand[s.multitrack ? 0x17 : 0x12] == 3
-                let scharf = s.multitrack && sq.usbScharf
-                let farbe = s.befehl == 3 ? (nimmtAuf ? Theme.rot : scharf ? Theme.orange : Theme.gedimmt) : (laeuft && s.befehl == 2 ? Theme.gruen : Theme.text)
-                symbol(namen[min(max(s.befehl, 0), 4)], t.titel ?? (!an ? "nicht verbunden" : s.multitrack ? "Multitrack" : "SQ-Player"), farbe)
-            }
-    }
-
-    /// Name oben, großer Wert darunter; ohne Verbindung steht das dabei.
-    /// Der Kanal ist die Hauptsache; `klein` für Wörter wie „MUTE“, groß nur für Zahlen.
-    private func wert(_ titel: String?, _ gross: String, _ farbe: Color, _ verbunden: Bool, klein: Bool = false) -> some View {
-        VStack(spacing: 0.8 * u) {
-            // Lange Namen (Stereo-Paare) brechen um, statt abgeschnitten zu werden.
-            Text(titel ?? "").schrift(u, 3, .heavy).lineLimit((titel?.count ?? 0) > 9 ? 2 : 1).multilineTextAlignment(.center)
-            Text(gross).schrift(u, klein ? 2.1 : 3, .bold).foregroundStyle(farbe)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        // Seitlich Platz für Pegel und Kompressor.
-        .padding(.vertical, 1.3 * u).padding(.horizontal, 3.2 * u)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var seitenText: String { "\(tastatur.seite + 1) / \(tastatur.seitenzahl)" }

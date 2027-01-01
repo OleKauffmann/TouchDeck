@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 
 private func tempDatei() -> URL {
@@ -19,6 +20,7 @@ private func tempDatei() -> URL {
 
 @MainActor
 @Test func aenderungVonAussenWirdGeladen() throws {
+    pultAnmelden()
     let datei = tempDatei()
     let store = ConfigStore(datei: datei)
     try Data(#"{"version":1,"profile":[{"name":"Klein","zeilen":[[{"typ":"uhr","breite":9}]]}]}"#.utf8).write(to: datei)

@@ -3,7 +3,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
     let rawValue: String
     var id: String { rawValue }
 
-    static let ha = Tastenart(rawValue: "ha"), sq = Tastenart(rawValue: "sq"), programm = Tastenart(rawValue: "programm")
+    static let ha = Tastenart(rawValue: "ha"), programm = Tastenart(rawValue: "programm")
     static let datei = Tastenart(rawValue: "datei"), adresse = Tastenart(rawValue: "adresse"), kuerzel = Tastenart(rawValue: "kuerzel")
     static let text = Tastenart(rawValue: "text"), mehrfach = Tastenart(rawValue: "mehrfach"), spotify = Tastenart(rawValue: "spotify")
     static let medien = Tastenart(rawValue: "medien"), layout = Tastenart(rawValue: "layout"), ordner = Tastenart(rawValue: "ordner")
@@ -11,7 +11,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
     static let pause = Tastenart(rawValue: "pause")
 
     private static let eingebaut: [Tastenart: (name: String, symbol: String)] = [
-        .sq: ("SQ-Mischpult", "slider.vertical.3"), .programm: ("Programm", "app.fill"),
+        .programm: ("Programm", "app.fill"),
         .datei: ("Datei oder Ordner", "doc.fill"), .adresse: ("Webseite", "globe"), .kuerzel: ("Tastenkürzel", "keyboard"),
         .text: ("Text einfügen", "text.cursor"), .mehrfach: ("Sequenz", "square.stack.3d.up.fill"),  .medien: ("Medien", "playpause.fill"), .layout: ("Layout wechseln", "rectangle.3.group.fill"),
         .ordner: ("Tastenordner", "folder.fill"), .seiteZurueck: ("Seite zurück", "chevron.left"),

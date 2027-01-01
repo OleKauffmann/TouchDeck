@@ -6,16 +6,9 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     let rawValue: String
     var id: String { rawValue }
 
-    static let sq = Modul(rawValue: "sq")
-
-    private static let eingebaut: [Modul: String] = [
-        .sq: "Mischpult Allen & Heath SQ",
-    ]
-
     /// Alle Funktionen, in Einstellungen und Menü „+ Neu“ alphabetisch nach ihrem Namen.
     static var allCases: [Modul] {
-        let feste = Dictionary(uniqueKeysWithValues: eingebaut.map { ($0.key.rawValue, $0.value) })
-        return sortiert(Verzeichnis.module.merging(feste) { _, fest in fest })
+        sortiert(Verzeichnis.module)
     }
 
     /// Sortiert Kennungen nach den zugehörigen Namen, wie im Finder: Groß- und Kleinschreibung zählt nicht,
@@ -28,23 +21,18 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
         .map { Modul(rawValue: $0.key) }
     }
 
-    var name: String { Self.eingebaut[self] ?? Verzeichnis.module[rawValue] ?? rawValue }
+    var name: String { Verzeichnis.module[rawValue] ?? rawValue }
 
     init(rawValue: String) { self.rawValue = rawValue }
 
     init?(_ kachel: Kachel.Typ) {
-        if kachel.brauchtPult { self = .sq }
-        else if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
+        if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
         else { return nil }
     }
 
     init?(_ art: Tastenart) {
-        switch art {
-        case .sq: self = .sq
-        default:
-            guard let kennung = Verzeichnis.taste(art.rawValue)?.modul else { return nil }
-            self.init(rawValue: kennung)
-        }
+        guard let kennung = Verzeichnis.taste(art.rawValue)?.modul else { return nil }
+        self.init(rawValue: kennung)
     }
 }
 

@@ -1,23 +1,26 @@
 import Foundation
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 
 /// „Nur Einstellungen übertragen“ lässt Ziel und Titel unberührt.
-@Test func uebertragenLaesstDasZiel() throws {
-    let vorlage = Taste(art: .sq, titel: "Mic 1", sq: SQTaste(funktion: .pegel, nummer: 1, halten: .nichts))
-    let ziel = Taste(art: .sq, titel: "Mic 2", sq: SQTaste(funktion: .mute, nummer: 2))
+@MainActor @Test func uebertragenLaesstDasZiel() throws {
+    pultAnmelden()
+    let vorlage = pultTaste(SQTaste(funktion: .pegel, nummer: 1, halten: .nichts), titel: "Mic 1")
+    let ziel = pultTaste(SQTaste(funktion: .mute, nummer: 2), titel: "Mic 2")
     let neu = try #require(ziel.mitEinstellungen(von: vorlage))
-    #expect(neu.titel == "Mic 2" && neu.sq?.nummer == 2 && neu.sq?.funktion == .pegel && neu.sq?.halten == .nichts)
+    #expect(neu.titel == "Mic 2" && neu.pult?.nummer == 2 && neu.pult?.funktion == .pegel && neu.pult?.halten == .nichts)
     #expect(Taste(art: .text).mitEinstellungen(von: vorlage) == nil)
 
-    let k = Kachel(typ: .sqFader, farbe: "rot", sq: SQRegler(nummer: 1, gain: false))
-    let alt = Kachel(typ: .sqFader, titel: "Bass", sq: SQRegler(nummer: 7))
+    let k = pultKachel(.sqFader, SQRegler(nummer: 1, gain: false), farbe: "rot")
+    let alt = pultKachel(.sqFader, SQRegler(nummer: 7), titel: "Bass")
     let kachel = try #require(alt.mitEinstellungen(von: k))
-    #expect(kachel.titel == "Bass" && kachel.sq?.nummer == 7 && kachel.sq?.gain == false && kachel.farbe == "rot")
+    #expect(kachel.titel == "Bass" && kachel.regler?.nummer == 7 && kachel.regler?.gain == false && kachel.farbe == "rot")
 }
 
 /// Fundstellen auch in Ordnern; übertragen wird nur an die gewählten.
-@Test func aufAlleUebertragen() {
+@MainActor @Test func aufAlleUebertragen() {
+    pultAnmelden()
     var c = Config.standard
     let eintrag = Bibliothekseintrag(id: "v", name: "Licht", taste: Taste(art: .ha, ziel: "light.a", befehl: "off"))
     let stelle = Taste(art: .ha, ziel: "light.b", vorlage: "v")

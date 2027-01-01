@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import SQPlugin
 @testable import TouchDeck
 
 @MainActor private func frisch() -> (ConfigStore, LayoutEditor, URL) {

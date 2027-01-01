@@ -3,6 +3,7 @@ import Testing
 @testable import ClaudePlugin
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
+@testable import SQPlugin
 @testable import TouchDeck
 @testable import HomeAssistantPlugin
 @testable import SpotifyPlugin
@@ -266,7 +267,7 @@ import Testing
 
 @MainActor @Test func neuFolgtDenModulen() {
     anmelden()
-    #expect(Kachel.Typ("synology").gruppe == .modul(Modul(rawValue: "synology")) && Kachel.Typ.sqBank.gruppe == .modul(.sq))
+    #expect(Kachel.Typ("synology").gruppe == .modul(Modul(rawValue: "synology")) && Kachel.Typ.sqBank.gruppe == .modul(Modul(rawValue: "sq")))
     #expect(Kachel.Typ.timemachine.gruppe == .mac && Kachel.Typ.wetter.gruppe == .draussen)
     #expect(Kachelgruppe.alle.count == Kachelgruppe.allgemein.count + Modul.allCases.count)
 }

@@ -3,11 +3,9 @@ import Network
 import Observation
 import TouchDeckKit
 
-/// Hält das Mischpult verbunden und gibt den Plugins ihren Takt.
+/// Gibt den Plugins ihren Takt und verbindet sie nach Unterbrechungen neu.
 @MainActor @Observable
 final class Verbindungen {
-    let sq = SQ()
-
     @ObservationIgnored private let store: ConfigStore
     @ObservationIgnored private var timer: Timer?
 
@@ -43,7 +41,6 @@ final class Verbindungen {
 
     private func neuVerbinden() {
         for p in Plugins.geladen.values { p.neuVerbinden() }
-        sq.neuVerbinden()
     }
 
     func starten() {
@@ -51,7 +48,6 @@ final class Verbindungen {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.pluginTakt()
-                self?.sqPruefen()
             }
         }
         timer?.tolerance = 0.1
@@ -61,7 +57,4 @@ final class Verbindungen {
         Plugins.takt(Set(store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map(\.typ.rawValue)))
     }
 
-    private func sqPruefen() {
-        sq.pruefen(store.config.aktiv(.sq) ? store.config.sqAdresse : "")
-    }
 }

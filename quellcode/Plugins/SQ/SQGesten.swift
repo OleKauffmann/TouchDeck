@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 /// Was Antippen, Doppeltipp und Halten bei einer SQ-Taste oder SQ-Kachel tun.
 enum SQGeste: String, Codable, CaseIterable, Sendable {
@@ -83,7 +84,8 @@ final class SQBedienung {
 
     private var ziel: Ziel?
     private var halten: Task<Void, Never>?
-    private var wartend: Task<Void, Never>?
+    /// Wartet auf den zweiten Tipp; je Belegung, denn jedes Auflegen hat seine eigene Bedienung.
+    private static var wartende: [String: Task<Void, Never>] = [:]
     private(set) var regelt = false
     private var erledigt = false
     private var zug = CGSize.zero
@@ -141,16 +143,16 @@ final class SQBedienung {
 
     private func getippt(_ z: Ziel) {
         guard z.taste.doppeltGeste != .nichts else { return ausfuehren(z.taste.tippenGeste, z) }
-        if let w = wartend {
+        let kennung = SQText.aus(z.taste)
+        if let w = Self.wartende.removeValue(forKey: kennung) {
             w.cancel()
-            wartend = nil
             ausfuehren(z.taste.doppeltGeste, z)
         } else {
             // Kurz warten, ob ein zweiter Tipp folgt.
-            wartend = Task {
+            Self.wartende[kennung] = Task {
                 try? await Task.sleep(for: Self.doppelZeit)
                 guard !Task.isCancelled else { return }
-                wartend = nil
+                Self.wartende[kennung] = nil
                 ausfuehren(z.taste.tippenGeste, z)
             }
         }
@@ -233,7 +235,7 @@ struct SQReglerAnzeige: View {
 struct SQKachel: View {
     @Environment(\.u) private var u
     @Environment(SQ.self) private var sq
-    var kachel: Kachel
+    var kachel: PultKachel
 
     var body: some View {
         let regler = sq.aufgeloest(kachel.sq ?? SQRegler())
@@ -259,39 +261,6 @@ struct SQKachel: View {
         .background(Erhaben(radius: 2.6, farbe: stumm ? Color(hex: 0x7A1F2E) : Color(hex: 0x262C3F)))
         .contentShape(Rectangle())
         .modifier(SQGesten(taste: taste) {})
-    }
-}
-
-/// Aufgeklappter Lautstärkeregler für Mac und Spotify.
-struct LautstaerkeAnzeige: View {
-    @Environment(\.u) private var u
-    var farbe: Color
-    var name: String
-    var wert: Double
-
-    var body: some View {
-        VStack(spacing: 1.4 * u) {
-            Text(name).schrift(u, 2.6, .heavy)
-            GeometryReader { g in
-                let knopf = 9 * u, strecke = g.size.height - knopf
-                ZStack(alignment: .top) {
-                    Vertieft(radius: 1, farbe: .black).frame(width: 5 * u)
-                    Capsule().fill(farbe).frame(width: 3 * u, height: strecke * wert + knopf / 2)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                    Faderkappe(farbe: farbe).opacity(0.75)
-                        .frame(width: 12 * u, height: knopf)
-                        .offset(y: strecke * (1 - wert))
-                }
-                .frame(maxWidth: .infinity)
-            }
-            Text("\(Int((wert * 100).rounded())) %").schrift(u, 5, .heavy)
-        }
-        .lineLimit(1).minimumScaleFactor(0.5)
-        .padding(2 * u)
-        .frame(width: 26 * u)
-        .background(Erhaben(radius: 2.4, farbe: Color(hex: 0x232733), hoehe: 2))
-        .padding(.vertical, 3 * u)
-        .allowsHitTesting(false)
     }
 }
 

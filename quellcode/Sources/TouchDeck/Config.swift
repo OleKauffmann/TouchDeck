@@ -26,8 +26,6 @@ struct Config: Codable, Equatable {
     /// Bildschirm für Fenster und Touch; `nil`: noch nie gewählt, leer: beliebig.
     var bildschirm: String?
     /// Adresse von Home Assistant; das Token liegt daneben in einer eigenen Datei.
-    /// IP-Adresse des Mischpults Allen & Heath SQ.
-    var sqAdresse = ""
     /// Ausgeschaltete Module (`Modul`); leer: alle an.
     var ohneModule: [String] = []
     /// Globale Einstellungen je Plugin.
@@ -132,7 +130,7 @@ struct Config: Codable, Equatable {
     /// Feste Kennungen, damit die Standardanordnung bei jedem Start gleich ist.
     static func ausProfilen(_ profile: [Profil]) -> [Layout] {
         var layouts = profile.map { Layout(name: $0.name, bausteine: Raster.ausZeilen($0.zeilen) + [Raster.tastenfeld()]) }
-        layouts.append(Raster.mischen())
+        layouts += Verzeichnis.vorlagen.map(Layout.init)
         for i in layouts.indices {
             layouts[i].id = "layout-\(i + 1)"
             for j in layouts[i].bausteine.indices { layouts[i].bausteine[j].id = "baustein-\(i + 1)-\(j + 1)" }
@@ -142,7 +140,7 @@ struct Config: Codable, Equatable {
 }
 
 extension Config {
-    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID, haAdresse }
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID, haAdresse, sqAdresse }
 
     /// Bis 3.96 standen die Wettereinstellungen direkt in der Konfiguration.
     private static func altesWetter(_ decoder: Decoder) throws -> [String: String] {
@@ -181,7 +179,6 @@ extension Config {
         }
         version = Self.aktuelleVersion
         bildschirm = try c.decodeIfPresent(String.self, forKey: .bildschirm)
-        sqAdresse = try c.decodeIfPresent(String.self, forKey: .sqAdresse) ?? ""
         ohneModule = try c.decodeIfPresent([String].self, forKey: .ohneModule) ?? []
         pluginWerte = try c.decodeIfPresent([String: [String: String]].self, forKey: .pluginWerte) ?? [:]
         if pluginWerte["wetter"] == nil, case let alt = try Self.altesWetter(decoder), !alt.isEmpty { pluginWerte["wetter"] = alt }
@@ -191,6 +188,9 @@ extension Config {
         }
         if pluginWerte["homeAssistant"] == nil, let adresse = try alte.decodeIfPresent(String.self, forKey: .haAdresse), !adresse.isEmpty {
             pluginWerte["homeAssistant"] = ["adresse": adresse]
+        }
+        if pluginWerte["sq"] == nil, let adresse = try alte.decodeIfPresent(String.self, forKey: .sqAdresse), !adresse.isEmpty {
+            pluginWerte["sq"] = ["adresse": adresse]
         }
         seiten = try c.decodeIfPresent([Tastenfeld].self, forKey: .seiten) ?? Tastenplan.standard
         if seiten.isEmpty { seiten = [[:]] }
@@ -213,7 +213,7 @@ struct Kachel: Codable, Equatable {
         init(_ rawValue: String) { self.rawValue = rawValue }
         init(stringLiteral: String) { rawValue = stringLiteral }
 
-        var brauchtPult: Bool { rawValue.hasPrefix("sq") }
+        var brauchtPult: Bool { Verzeichnis.kachel(self)?.brauchtGeraet == true }
 
         // Die fest eingebauten Arten; Plugins melden ihre selbst an.
         static let sensor: Typ = "sensor"
@@ -222,17 +222,6 @@ struct Kachel: Codable, Equatable {
         static let termin: Typ = "termin"
         static let haWert: Typ = "haWert"
         static let uhr: Typ = "uhr"
-        static let sqFader: Typ = "sqFader"
-        static let sqBridge: Typ = "sqBridge"
-        static let sqAnsicht: Typ = "sqAnsicht"
-        static let sqBank: Typ = "sqBank"
-        static let sqKachel: Typ = "sqKachel"
-        static let sqFXWahl: Typ = "sqFXWahl"
-        static let sqFX: Typ = "sqFX"
-        static let sqSoftKeys: Typ = "sqSoftKeys"
-        static let sqPlayer: Typ = "sqPlayer"
-        static let sqMehrspur: Typ = "sqMehrspur"
-        static let sqSzenen: Typ = "sqSzenen"
         static let kalender: Typ = "kalender"
         static let tasten: Typ = "tasten"
         static let akku: Typ = "akku"
@@ -278,7 +267,8 @@ struct Kachel: Codable, Equatable {
     /// Wetter: „allgemein“ zeigt nie Flugampel, Kp-Wert und goldene Stunde.
     /// Timer: „pomodoro“. Countdown: „jaehrlich“.
     var darstellung: String?
-    var sq: SQRegler?
+    /// Einstellungen des Mischpults, aus der Zeit vor den Plugins an dieser Stelle.
+    var sq: JSONWert?
     /// Termine und Monatsblatt: gewählte Kalender; ohne Angabe alle.
     var kalender: [String]?
     /// Tastenfeld: Spalten, Zeilen und erste gezeigte Zeile (0 = oben).
@@ -324,7 +314,7 @@ extension Kachel {
         reiter = try c.decodeIfPresent([String].self, forKey: .reiter)
         warnTage = try c.decodeIfPresent(Int.self, forKey: .warnTage)
         darstellung = try c.decodeIfPresent(String.self, forKey: .darstellung)
-        sq = try c.decodeIfPresent(SQRegler.self, forKey: .sq)
+        sq = try c.decodeIfPresent(JSONWert.self, forKey: .sq)
         kalender = try c.decodeIfPresent([String].self, forKey: .kalender)
         tastenSpalten = try c.decodeIfPresent(Int.self, forKey: .tastenSpalten)
         tastenZeilen = try c.decodeIfPresent(Int.self, forKey: .tastenZeilen)

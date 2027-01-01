@@ -1,23 +1,29 @@
 import SwiftUI
 
 /// Drehknopf: senkrecht ziehen oder Mausrad, Doppeltipp auf die Mitte, wenn es eine gibt.
-struct Drehregler: View {
+public struct Drehregler: View {
     @Environment(\.u) private var u
-    var titel: String
-    var text: String
+    public var titel: String
+    public var text: String
     /// 0…1; `nil`: nicht verstellbar.
-    var anteil: Double?
-    var farbe: Color
+    public var anteil: Double?
+    public var farbe: Color
     /// Bogen von der Mitte aus (Pan).
-    var mitte = false
+    public var mitte = false
     /// Durchmesser in u.
-    var groesse: CGFloat = 7
+    public var groesse: CGFloat = 7
     /// Ohne Beschriftung darunter, der Anfangsbuchstabe steht im Knopf.
-    var kurz = false
-    var setzen: (Double) -> Void
+    public var kurz = false
+    public var setzen: (Double) -> Void
+    public init(titel: String, text: String, anteil: Double?, farbe: Color, mitte: Bool = false, groesse: CGFloat = 7,
+                kurz: Bool = false, setzen: @escaping (Double) -> Void) {
+        (self.titel, self.text, self.anteil, self.farbe) = (titel, text, anteil, farbe)
+        (self.mitte, self.groesse, self.kurz, self.setzen) = (mitte, groesse, kurz, setzen)
+    }
+
     @State private var zug: (anteil: Double, y: CGFloat)?
 
-    var body: some View {
+    public var body: some View {
         let a = zug?.anteil ?? anteil
         VStack(spacing: 0.2 * u) {
             ZStack {
