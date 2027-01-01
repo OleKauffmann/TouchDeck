@@ -115,7 +115,7 @@ final class Synology {
         case 400: "Name oder Passwort falsch"
         case 401: "Konto ist gesperrt oder abgeschaltet"
         case 402, 105: "Dem Konto fehlt das Recht (Administrator nötig)"
-        case 403: "Bestätigungscode nötig"
+        case 403: "Bestätigungscode nötig: unter „App → Module → Synology“ mit Passwort und Code verbinden"
         case 404: "Bestätigungscode falsch"
         case 407: "Die NAS hat diesen Mac gesperrt (zu viele Fehlversuche)"
         case 102, 103, 104: "Diese Funktion gibt es auf der NAS nicht"
@@ -212,7 +212,12 @@ final class Synology {
         let sitzung = URLSession(configuration: .ephemeral, delegate: vertrauen, delegateQueue: nil)
         defer { sitzung.finishTasksAndInvalidate() }
         let daten: Data
+        let beginn = Date()
+        func protokoll(_ ergebnis: String) {
+            NSLog("TouchDeck Synology: %@ %@ nach %.1f s: %@", api, methode, Date().timeIntervalSince(beginn), ergebnis)
+        }
         do { (daten, _) = try await sitzung.data(for: anfrage) } catch {
+            protokoll("Fehler \((error as NSError).code)")
             // Mit Ziel und Grund, sonst lässt sich die Ursache nicht erkennen.
             let ziel = (basis.host ?? "") + ":\(basis.port ?? 443)"
             if !still { meldung = vertrauen.abgelehnt ? "Zertifikat der NAS hat sich geändert: neu verbinden" : "\(ziel) nicht erreichbar: \(error.localizedDescription)" }
@@ -220,16 +225,19 @@ final class Synology {
         }
         if let neu = vertrauen.gelernt { UserDefaults.standard.set(neu, forKey: Self.zertifikatSchluessel) }
         guard let w = (try? JSONSerialization.jsonObject(with: daten)) as? [String: Any] else {
+            protokoll("Antwort unlesbar, \(daten.count) Bytes")
             if !still { meldung = "Antwort der NAS unlesbar" }
             return nil
         }
         guard w["success"] as? Bool == true else {
             let code = ((w["error"] as? [String: Any])?["code"] as? NSNumber)?.intValue ?? 0
+            protokoll("NAS-Fehler \(code)")
             // Abgelaufene Sitzung: beim nächsten Mal neu anmelden.
             if [106, 107, 119].contains(code) { sid = nil }
             if !still { meldung = Self.fehlertext(code) }
             return nil
         }
+        protokoll("ok")
         return w["data"] as? [String: Any] ?? [:]
     }
 }

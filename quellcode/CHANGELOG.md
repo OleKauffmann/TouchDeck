@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.95 – 01.01.2027
+### Besser
+- Synology sagt bei zweistufiger Anmeldung, was zu tun ist; Anfragen stehen mit Dauer und Ergebnis im Systemprotokoll
+
 ## 2.94 – 01.01.2027
 ### Behoben
 - Synology: QuickConnect-Adressen werden erreicht; Fehlermeldung nennt Ziel und Grund
