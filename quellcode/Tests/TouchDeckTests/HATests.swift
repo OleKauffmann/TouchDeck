@@ -95,10 +95,10 @@ func verbindungZumTestserver() async throws {
 @Test func moduleSchalten() {
     var c = Config.standard
     #expect(c.moduleAus.isEmpty)
-    c.schalten(.spotify, false)
-    c.schalten(.spotify, false)
-    #expect(c.ohneModule == ["spotify"] && !c.tastenarten(schritt: true).contains(.spotify))
-    c.schalten(.spotify, true)
+    c.schalten(.sq, false)
+    c.schalten(.sq, false)
+    #expect(c.ohneModule == ["sq"] && !c.tastenarten(schritt: true).contains(.sq))
+    c.schalten(.sq, true)
     #expect(c.moduleAus.isEmpty)
-    #expect(!c.seiten[0].values.contains { $0.art == .spotify })
+    #expect(!c.seiten[0].values.contains { $0.art == .sq })
 }

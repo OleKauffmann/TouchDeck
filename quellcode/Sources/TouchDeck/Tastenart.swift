@@ -13,8 +13,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
     private static let eingebaut: [Tastenart: (name: String, symbol: String)] = [
         .ha: ("Home Assistant", "house.fill"), .sq: ("SQ-Mischpult", "slider.vertical.3"), .programm: ("Programm", "app.fill"),
         .datei: ("Datei oder Ordner", "doc.fill"), .adresse: ("Webseite", "globe"), .kuerzel: ("Tastenkürzel", "keyboard"),
-        .text: ("Text einfügen", "text.cursor"), .mehrfach: ("Sequenz", "square.stack.3d.up.fill"), .spotify: ("Spotify", "music.note"),
-        .medien: ("Medien", "playpause.fill"), .layout: ("Layout wechseln", "rectangle.3.group.fill"),
+        .text: ("Text einfügen", "text.cursor"), .mehrfach: ("Sequenz", "square.stack.3d.up.fill"),  .medien: ("Medien", "playpause.fill"), .layout: ("Layout wechseln", "rectangle.3.group.fill"),
         .ordner: ("Tastenordner", "folder.fill"), .seiteZurueck: ("Seite zurück", "chevron.left"),
         .seiteVor: ("Seite vor", "chevron.right"), .pause: ("Pause", "pause.circle"),
     ]

@@ -139,3 +139,23 @@ import TouchDeckKit
     let zurueck = try JSONDecoder().decode(Taste.self, from: JSONEncoder().encode(alt))
     #expect(zurueck == alt)
 }
+
+/// Client-ID, Reiter und Playlist aus der Zeit vor dem Spotify-Plugin gehen nicht verloren.
+@Test func altesSpotifyWirdUebernommen() throws {
+    let alt = #"{"version": 1, "layouts": [{"id": "a", "name": "A", "bausteine": []}], "spotifyClientID": "abc"}"#
+    var json = try #require(JSONSerialization.jsonObject(with: Data(alt.utf8)) as? [String: Any])
+    json["version"] = Config.aktuelleVersion
+    let c = try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(c.pluginWerte["spotify"] == ["clientID": "abc"])
+
+    var k = Kachel(typ: "spotify")
+    k.reiter = ["alben", "suche"]
+    var zurueck = Kachel(typ: "spotify")
+    zurueck.daten = k.daten
+    #expect(zurueck == k)
+
+    let taste = Taste(art: .spotify, ziel: "playlist", playlist: "spotify:playlist:x")
+    var neu = Taste(art: .spotify)
+    neu.daten = taste.daten
+    #expect(neu == taste)
+}

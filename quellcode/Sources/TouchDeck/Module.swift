@@ -5,10 +5,9 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     var id: String { rawValue }
 
     static let homeAssistant = Modul(rawValue: "homeAssistant"), sq = Modul(rawValue: "sq")
-    static let spotify = Modul(rawValue: "spotify")
 
     private static let eingebaut: [Modul: String] = [
-        .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ", .spotify: "Spotify",
+        .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ",
        
     ]
     /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
@@ -27,7 +26,6 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     init?(_ kachel: Kachel.Typ) {
         switch kachel {
         case .haWert: self = .homeAssistant
-        case .spotify: self = .spotify
         default:
             if kachel.brauchtPult { self = .sq }
             else if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
@@ -39,7 +37,6 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
         switch art {
         case .ha: self = .homeAssistant
         case .sq: self = .sq
-        case .spotify: self = .spotify
         default:
             guard let kennung = Verzeichnis.taste(art.rawValue)?.modul else { return nil }
             self.init(rawValue: kennung)

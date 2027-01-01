@@ -47,7 +47,6 @@ struct Taste: Codable, Equatable {
     /// Eigene Einstellungen eines Plugins.
     var werte: [String: String]?
 
-    static func spotify(_ aktion: SpotifyAktion) -> Taste { Taste(art: .spotify, ziel: aktion.rawValue) }
     static func medien(_ aktion: MedienAktion) -> Taste { Taste(art: .medien, ziel: aktion.rawValue) }
 
     /// Beschreibung in der Liste einer Mehrfachaktion.
@@ -56,7 +55,6 @@ struct Taste: Codable, Equatable {
         case .programm: "Programm: \(titel ?? "")"
         case .datei: "Öffnen: \(titel ?? "")"
         case .adresse: "Webseite: \(ziel ?? "")"
-        case .spotify: "Spotify: \(ziel.flatMap(SpotifyAktion.init)?.name ?? "?")"
         case .medien: "Medien: \(ziel.flatMap(MedienAktion.init)?.name ?? "?")"
         case .kuerzel: "Tastenkürzel: \(kuerzel?.name ?? "?")"
         case .text: "Text: \((ziel ?? "").replacingOccurrences(of: "\n", with: " ↩ "))"
@@ -136,15 +134,7 @@ enum Tastenplan {
     }()
 }
 
-/// Lautstärketasten: Antippen wie bisher, Halten öffnet den Regler.
-enum Tonquelle: Equatable {
-    case mac, spotify
-    var name: String { self == .mac ? "Mac" : "Spotify" }
-}
-
 extension Taste {
-    var tonquelle: Tonquelle? {
-        guard ["stumm", "leiser", "lauter"].contains(ziel) else { return nil }
-        return art == .medien ? .mac : art == .spotify ? .spotify : nil
-    }
+    /// Lautstärketasten des Mac: Antippen wie bisher, Halten öffnet den Regler.
+    var macLautstaerke: Bool { art == .medien && ["stumm", "leiser", "lauter"].contains(ziel) }
 }

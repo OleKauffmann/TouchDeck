@@ -9,14 +9,13 @@ final class Tastatur {
     private(set) var ordner: [Int] = []
     /// Pfade der laufenden Programme.
     private(set) var laufend: Set<String> = []
-    let spotify = Spotify()
     let ha: HomeAssistant
     let sq: SQ
     let ton = Ton()
     /// Offenes Fenster für EQ, Gate, Comp oder FX.
     let fenster = SQFenster()
     /// Offener Lautstärkeregler; `wert` von 0 bis 1.
-    private(set) var lautregler: (quelle: Tonquelle, name: String, wert: Double)?
+    private(set) var lautregler: (regler: TastenRegler, wert: Double)?
     @ObservationIgnored private var lautstart = 0.0
 
     /// Zuletzt benutztes anderes Programm; dorthin gehen Kürzel und Text nach einem Dialog.
@@ -105,14 +104,14 @@ final class Tastatur {
     // MARK: Halten
 
     func hatHalten(_ taste: Taste) -> Bool {
-        taste.tonquelle != nil || taste.art == .thermostat || taste.art == .mehrfach && !Sequenz.rueckwaerts(taste.schritte ?? []).allSatisfy { $0.art == .pause }
+        regler(taste) != nil || taste.art == .thermostat || taste.art == .mehrfach && !Sequenz.rueckwaerts(taste.schritte ?? []).allSatisfy { $0.art == .pause }
     }
 
     func halten(_ platz: Int) {
         guard let taste = feld[String(platz)] else { return }
         if taste.art == .mehrfach { sequenz(taste, rueckwaerts: true) }
         if taste.art == .thermostat { temperatur(taste, um: nil) }
-        if let quelle = taste.tonquelle { reglerOeffnen(quelle) }
+        if let r = regler(taste) { reglerOeffnen(r) }
     }
 
     // MARK: Lautstärke
@@ -120,19 +119,21 @@ final class Tastatur {
     /// Das Standard-Ausgabegerät des Mac; Monitore lassen sich nicht regeln.
     var ausgabe: Tongeraet? { ton.geraete.first { $0.ausgabe && $0.standard } }
 
-    /// Nur mit bekanntem Stand; sonst würde blind geschrieben.
-    func reglerOeffnen(_ quelle: Tonquelle) {
-        let wert: Double?
-        let name: String
-        switch quelle {
-        case .mac:
+    /// Der Regler, den Halten dieser Taste öffnet.
+    func regler(_ taste: Taste) -> TastenRegler? {
+        if taste.macLautstaerke {
             ton.auffrischen()
-            (wert, name) = (ausgabe?.lautstaerke, ausgabe?.name ?? "Mac")
-        case .spotify:
-            (wert, name) = (spotify.lautstaerke.map { Double($0) / 100 }, "Spotify")
+            return TastenRegler(name: ausgabe?.name ?? "Mac", wert: ausgabe?.lautstaerke, farbe: Theme.cyan) { [weak self] wert in
+                if let self, let g = ausgabe { ton.lautstaerke(g, wert) }
+            }
         }
-        guard let wert else { return }
-        lautregler = (quelle, name, wert)
+        return Plugins.fuer(taste.art)?.tasteRegler(taste.art.rawValue, taste.daten)
+    }
+
+    /// Nur mit bekanntem Stand; sonst würde blind geschrieben.
+    func reglerOeffnen(_ regler: TastenRegler) {
+        guard let wert = regler.wert else { return }
+        lautregler = (regler, wert)
         lautstart = wert
     }
 
@@ -142,10 +143,7 @@ final class Tastatur {
         let wert = min(max(lautstart - Double(hoehe / strecke), 0), 1)
         guard abs(wert - r.wert) >= 0.005 else { return }
         lautregler?.wert = wert
-        switch r.quelle {
-        case .mac: if let g = ausgabe { ton.lautstaerke(g, wert) }
-        case .spotify: spotify.lautstaerkeSetzen(Int((wert * 100).rounded()))
-        }
+        r.regler.setzen(wert)
     }
 
     func reglerSchliessen() {
@@ -255,8 +253,6 @@ final class Tastatur {
             }
         case .adresse:
             if let url = taste.ziel.flatMap(Tastenplan.adresse) { NSWorkspace.shared.open(url) }
-        case .spotify:
-            if let aktion = taste.ziel.flatMap(SpotifyAktion.init) { spotify.ausfuehren(aktion, playlist: taste.playlist) }
         case .medien:
             guard let aktion = taste.ziel.flatMap(MedienAktion.init) else { return true }
             guard darfSenden() else { return false }
@@ -433,7 +429,6 @@ final class Tastatur {
         case .kuerzel: neu = Taste(art: .kuerzel)
         case .text: neu = Taste(art: .text, ziel: "")
         case .mehrfach: neu = Taste(art: .mehrfach, titel: "Sequenz", zeichen: "square.stack.3d.up.fill", schritte: [])
-        case .spotify: neu = .spotify(.playpause)
         case .medien: neu = .medien(.playpause)
         case .layout:
             let l = layouts.first { $0.id != aktivesLayout } ?? layouts.first

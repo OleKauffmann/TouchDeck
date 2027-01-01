@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.99 – 01.01.2027
+### Neu
+- „Spotify“ ist ein eigenes Plugin, mit Kachel, Tasten, Anmeldung und eigenen Freigaben; Deine Einstellungen werden übernommen
+
 ## 3.98 – 01.01.2027
 ### Neu
 - „Microsoft Teams“ ist ein eigenes Plugin; Plugins können jetzt auch eigene Tasten und Sequenzschritte mitbringen

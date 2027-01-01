@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Abschnitt im Menü „+ Neu“ für allgemeine Kacheln; ohne Angabe steht die Art beim Plugin selbst.
@@ -66,9 +67,54 @@ public struct TasteBild {
     public var symbol: String
     public var farbe: Color
     public var titel: String?
+    /// Stand unter dem Zeichen, etwa „40 %“.
+    public var wert: String?
+    /// Füllt die ganze Taste, mit zwei Zeilen darunter (Cover mit Titel und Interpret).
+    public var bild: NSImage?
+    public var zeilen: [String]
 
-    public init(symbol: String, farbe: Color, titel: String? = nil) {
+    public init(symbol: String, farbe: Color, titel: String? = nil, wert: String? = nil, bild: NSImage? = nil, zeilen: [String] = []) {
         (self.symbol, self.farbe, self.titel) = (symbol, farbe, titel)
+        (self.wert, self.bild, self.zeilen) = (wert, bild, zeilen)
+    }
+}
+
+/// Ein Regler, der sich beim Halten öffnet; Ziehen stellt ihn.
+public struct TastenRegler {
+    public var name: String
+    /// 0…1; ohne bekannten Stand öffnet sich nichts, sonst würde blind geschrieben.
+    public var wert: Double?
+    public var farbe: Color
+    public var setzen: @MainActor (Double) -> Void
+
+    public init(name: String, wert: Double?, farbe: Color, setzen: @escaping @MainActor (Double) -> Void) {
+        (self.name, self.wert, self.farbe, self.setzen) = (name, wert, farbe, setzen)
+    }
+}
+
+public enum FreigabeStand: Equatable, Sendable {
+    case erteilt, fehlt, offen, unbekannt
+}
+
+/// Eine Erlaubnis von macOS, die nur dieses Plugin braucht.
+public struct PluginFreigabe {
+    public var kennung: String
+    public var name: String
+    public var wozu: String
+    /// Liste in den Systemeinstellungen, z. B. „Privacy_Automation“.
+    public var liste: String
+    /// Statt „Erlauben“ steht „Prüfen“ auf dem Knopf.
+    public var pruefen: Bool
+    public var gebraucht: @MainActor () -> Bool
+    public var stand: @MainActor () -> (FreigabeStand, String)
+    /// `false`: Die Liste in den Systemeinstellungen öffnen.
+    public var erlauben: @MainActor () async -> Bool
+
+    public init(kennung: String, name: String, wozu: String, liste: String, pruefen: Bool = false,
+                gebraucht: @escaping @MainActor () -> Bool = { true }, stand: @escaping @MainActor () -> (FreigabeStand, String),
+                erlauben: @escaping @MainActor () async -> Bool) {
+        (self.kennung, self.name, self.wozu, self.liste, self.pruefen) = (kennung, name, wozu, liste, pruefen)
+        (self.gebraucht, self.stand, self.erlauben) = (gebraucht, stand, erlauben)
     }
 }
 
@@ -112,12 +158,20 @@ public struct KachelDaten: Sendable, Equatable {
     /// Alle zwei Sekunden, mit den Kachelarten aller Layouts: für Daten, die auch unsichtbar gesammelt werden.
     open func takt(_ typen: Set<String>) {}
 
+    /// Beim Start und bei jedem Ein- und Ausschalten.
+    open func eingeschaltet(_ an: Bool) {}
+    /// Einmal beim Start der App, wenn eingeschaltet.
+    open func appStart() {}
+    open var eigeneFreigaben: [PluginFreigabe] { [] }
+
     open var tasten: [TastenArt] { [] }
     /// Belegung einer frisch angelegten Taste.
     open func tasteNeu(_ typ: String) -> TasteDaten { TasteDaten() }
     open func tasteBild(_ typ: String, _ daten: TasteDaten) -> TasteBild { TasteBild(symbol: "questionmark", farbe: Theme.text, titel: daten.titel) }
     /// `false`, wenn es nicht ging und eine Sequenz abbrechen soll.
     open func tasteAusfuehren(_ typ: String, _ daten: TasteDaten) async -> Bool { false }
+    /// Regler für eine gehaltene Taste; `nil`: keiner.
+    open func tasteRegler(_ typ: String, _ daten: TasteDaten) -> TastenRegler? { nil }
     open func tasteEinstellungen(_ typ: String, _ daten: Binding<TasteDaten>) -> AnyView { AnyView(EmptyView()) }
     /// Beschreibung in der Liste einer Sequenz.
     open func tasteKurz(_ typ: String, _ daten: TasteDaten) -> String { tasteBild(typ, daten).titel ?? name }
