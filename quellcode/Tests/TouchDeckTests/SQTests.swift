@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import MesswertePlugin
 @testable import SpotifyPlugin
 @testable import AkkuPlugin
 @testable import KalenderPlugin
@@ -317,7 +318,7 @@ private func testblock() -> [UInt8] {
     ton.auffrischen()
     #expect(ton.geraete.filter { $0.standard }.count <= 2)
     for a in Akkustand.lesen() { #expect((0...100).contains(a.prozent)) }
-    let messwerte = Messwerte(store: ConfigStore(datei: URL(fileURLWithPath: NSTemporaryDirectory() + "td-\(UUID())/config.json")))
+    let messwerte = Messwerte()
     messwerte.messen()
     for id in messwerte.werte.keys { #expect(Messwerte.namen[id] != nil, "\(id)") }
 }

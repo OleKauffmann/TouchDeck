@@ -6,9 +6,6 @@ import SwiftUI
 enum Oeffnen {
     @MainActor static func standard(_ kachel: Kachel, haAdresse: String) -> String? {
         switch kachel.typ {
-        case .sensor: "app:com.apple.ActivityMonitor"
-        case .laufwerke: "app:com.apple.DiskUtility"
-        case .uhr: "app:com.apple.clock"
         case .haWert: haSeite(haAdresse)
         // Alle übrigen eingebauten reagieren selbst auf Antippen.
         default: Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)

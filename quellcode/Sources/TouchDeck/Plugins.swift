@@ -175,6 +175,17 @@ enum Plugins {
 
     /// Globale Werte der Plugins liegen in der Konfiguration.
     static func werteVerbinden(_ store: ConfigStore) {
+        Wirt.favoriten = { store.config.favoriten }
+        Wirt.favoritWechseln = { v in
+            store.aendern { c in
+                if c.favoriten.contains(v) { c.favoriten.removeAll { $0 == v } } else { c.favoriten.append(v) }
+            }
+        }
+        Wirt.zuletzt = { store.config.zuletzt }
+        Wirt.zuletztMerken = { neu in
+            store.aendern { c in c.zuletzt = Array((neu + c.zuletzt.filter { !neu.contains($0) }).prefix(40)) }
+        }
+        Wirt.kacheln = { store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map { ($0.typ.rawValue, $0.daten) } }
         Wirt.werte = { store.config.pluginWerte[$0] ?? [:] }
         Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
     }
@@ -257,7 +268,8 @@ enum Plugins {
 extension Kachel {
     /// Felder aus der Zeit vor den Plugins; sie bleiben so im Layout, ein Plugin sieht sie unter `werte`.
     private static var alteFelder: [(name: String, pfad: WritableKeyPath<Kachel, String?>)] {
-        [("datum", \.datum), ("haltestelle", \.haltestelle), ("ziel", \.ziel), ("zielName", \.zielName)]
+        [("datum", \.datum), ("haltestelle", \.haltestelle), ("ziel", \.ziel), ("zielName", \.zielName),
+         ("haupt", \.haupt), ("zweit", \.zweit)]
     }
 
     /// Was ein Plugin von den Einstellungen der Kachel sieht.
@@ -268,6 +280,7 @@ extension Kachel {
             w["uhrzeit"] = uhrzeit == true ? "1" : nil
             w["kalender"] = kalender?.joined(separator: "\n")
             w["reiter"] = reiter?.joined(separator: "\n")
+            w["laufwerke"] = laufwerke?.joined(separator: "\n")
             return KachelDaten(titel: titel, warnTage: warnTage, datei: datei, darstellung: darstellung, farbe: farbe, werte: w)
         }
         set {
@@ -277,6 +290,7 @@ extension Kachel {
             uhrzeit = w.removeValue(forKey: "uhrzeit") == nil ? nil : true
             kalender = w.removeValue(forKey: "kalender").map { $0.split(separator: "\n").map(String.init) }
             reiter = w.removeValue(forKey: "reiter").map { $0.split(separator: "\n").map(String.init) }
+            laufwerke = w.removeValue(forKey: "laufwerke").map { $0.split(separator: "\n").map(String.init) }
             werte = w.isEmpty ? nil : w
         }
     }

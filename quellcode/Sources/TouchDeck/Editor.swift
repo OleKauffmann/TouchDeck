@@ -243,15 +243,16 @@ final class LayoutEditor {
         ("SQ-Szenen", 12, 6, Kachel(typ: .sqSzenen)),
         ("SQ-Player", 8, 5, Kachel(typ: .sqPlayer)),
         ("SQ-Multitrack", 8, 5, Kachel(typ: .sqMehrspur)),
-        ("Messwert", 4, 5, Kachel(typ: .sensor, titel: "CPU", haupt: "cpu.last", zweit: "cpu.temperatur", farbe: "cyan")),
-        ("Speicher", 4, 5, Kachel(typ: .laufwerke, titel: "Speicher", laufwerke: ["/"])),
         ("Home Assistant", 4, 5, Kachel(typ: .haWert)),
-        ("Uhr", 4, 5, Kachel(typ: .uhr, titel: "Uhr")),
     ]
 
     /// Die eingebauten Arten und die der Plugins.
     static var arten: [(name: String, w: Int, h: Int, kachel: Kachel)] {
-        eingebaut + Verzeichnis.arten.map { ($0.name, $0.breite, $0.hoehe, Kachel(typ: Kachel.Typ($0.typ), titel: $0.titel)) }
+        eingebaut + Verzeichnis.arten.map { art in
+            var kachel = Kachel(typ: Kachel.Typ(art.typ), titel: art.titel)
+            if !art.werte.isEmpty { kachel.daten.werte.merge(art.werte) { _, neu in neu } }
+            return (art.name, art.breite, art.hoehe, kachel)
+        }
     }
 
     /// Legt den Baustein auf den nächsten freien Platz, notfalls durch Verkleinern eines anderen.

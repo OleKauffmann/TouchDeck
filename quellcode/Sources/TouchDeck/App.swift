@@ -49,8 +49,8 @@ struct TouchDeckApp {
             try? FileManager.default.copyItem(at: URL(fileURLWithPath: argumente[i + 1]), to: datei)
         }
         let store = ConfigStore(datei: datei)
-        let messwerte = gemessen(store, sekunden: 5)
-        let renderer = ImageRenderer(content: DashboardView(store: store, messwerte: messwerte, tastatur: Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq),
+        let verbindungen = gemessen(store)
+        let renderer = ImageRenderer(content: DashboardView(store: store, verbindungen: verbindungen, tastatur: Tastatur(store: store, ha: verbindungen.ha, sq: verbindungen.sq),
                                                              editor: LayoutEditor(store: store), standbild: true)
             .frame(width: store.config.layout.istHochkant ? 1200 : 1920, height: store.config.layout.istHochkant ? 1860 : 720))
         guard let bild = renderer.cgImage,
@@ -59,9 +59,9 @@ struct TouchDeckApp {
         return (try? png.write(to: URL(fileURLWithPath: pfad))) != nil
     }
 
-    @MainActor private static func gemessen(_ store: ConfigStore, sekunden: Int) -> Messwerte {
+    /// Lässt die Plugins ihren Stand einmal holen, ohne etwas zu verbinden.
+    @MainActor private static func gemessen(_ store: ConfigStore) -> Verbindungen {
         Plugins.werteVerbinden(store)
-        let messwerte = Messwerte(store: store)
         var geladen = false
         Task {
             for p in Plugins.geladen.values { await p.einmalLaden() }
@@ -69,25 +69,15 @@ struct TouchDeckApp {
         }
         let ende = Date() + 25
         while !geladen && Date() < ende { RunLoop.main.run(until: Date() + 0.1) }
-        messwerte.messen()
-        for _ in 0..<sekunden {
-            Thread.sleep(forTimeInterval: 1)
-            messwerte.messen()
-        }
-        return messwerte
+        return Verbindungen(store: store)
     }
 
-    /// Gibt die gemessenen Werte aus, zum Vergleich mit Stats.
+    /// Gibt den Stand der Plugins aus.
     @MainActor private static func messen() {
         let datei = FileManager.default.temporaryDirectory.appending(path: "touchdeck-messen-\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: datei) }
-        let m = gemessen(ConfigStore(datei: datei), sekunden: 2)
+        _ = gemessen(ConfigStore(datei: datei))
         for (kennung, p) in Plugins.geladen.sorted(by: { $0.key < $1.key }) { print(kennung, p.status) }
-        for (id, g) in m.werte.sorted(by: { $0.key < $1.key }) { print(id, g.zahl, g.einheit) }
-        for (pfad, l) in m.laufwerke.sorted(by: { $0.key < $1.key }) {
-            print(pfad, l.name, "\(Int((l.fuellstand * 100).rounded())) %",
-                  "lesen", Messwerte.rate(l.lesen), "schreiben", Messwerte.rate(l.schreiben))
-        }
     }
 }
 
@@ -123,7 +113,7 @@ private final class ErsterKlickKnopf: NSButton {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = ConfigStore()
-    private lazy var messwerte = Messwerte(store: store)
+    private lazy var verbindungen = Verbindungen(store: store)
     private lazy var editor = LayoutEditor(store: store)
     /// Fensterlage vor dem Bearbeiten, falls dafür vergrößert wurde.
     private var vorDemBearbeiten: NSRect?
@@ -170,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         store.ueberwachen()
-        messwerte.starten()
+        verbindungen.starten()
         hauptmenueAnlegen()
         fensterAnlegen()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -295,7 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) { art.insert(.netz) }
             return art
         }
-        f.netzVerbunden = { [messwerte] in messwerte.ha.verbunden || messwerte.sq.verbunden }
+        f.netzVerbunden = { [verbindungen] in verbindungen.ha.verbunden || verbindungen.sq.verbunden }
         // Beim ersten Start führt die Einrichtung; sonst nur, wenn ein Touchscreen da ist und nicht bedient werden kann.
         Task {
             try? await Task.sleep(for: .seconds(3))
@@ -342,7 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.isRestorable = false
         fenster.contentAspectRatio = NSSize(width: 8, height: 3)
         fenster.contentMinSize = NSSize(width: 960, height: 360)
-        let tastatur = Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq)
+        let tastatur = Tastatur(store: store, ha: verbindungen.ha, sq: verbindungen.sq)
         Plugins.schalten(store.config)
         for p in Plugins.geladen.values where store.config.aktiv(Modul(rawValue: p.kennung)) { p.appStart() }
         self.tastatur = tastatur
@@ -380,7 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return verbraucht ? nil : e
         }
-        let inhalt = Deckansicht(rootView: DashboardView(store: store, messwerte: messwerte, 
+        let inhalt = Deckansicht(rootView: DashboardView(store: store, verbindungen: verbindungen, 
                                                          tastatur: tastatur, editor: editor, zuweisung: zuweisung,
                                                          vollbild: vollbild,
                                                          format: { [weak self] f in self?.formatSetzen(f) }))

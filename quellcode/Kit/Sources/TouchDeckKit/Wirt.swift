@@ -14,6 +14,13 @@ public enum Wirt {
     /// In einer Ansicht gelesen, zeichnet sie sich bei Änderungen neu.
     public static var werte: (_ kennung: String) -> [String: String] = { _ in [:] }
     public static var werteSetzen: (_ kennung: String, _ werte: [String: String]) -> Void = { _, _ in }
+    /// Favoriten und zuletzt Benutztes der Zielauswahl.
+    public static var favoriten: () -> [Zielverweis] = { [] }
+    public static var favoritWechseln: (_ verweis: Zielverweis) -> Void = { _ in }
+    public static var zuletzt: () -> [Zielverweis] = { [] }
+    public static var zuletztMerken: (_ verweise: [Zielverweis]) -> Void = { _ in }
+    /// Alle Kacheln aller Layouts mit ihren Einstellungen; so weiß ein Plugin, was es sammeln muss.
+    public static var kacheln: () -> [(typ: String, daten: KachelDaten)] = { [] }
     /// Tastenkürzel an das vordere Programm; `false`, wenn die Freigabe fehlt oder gesperrt ist.
     public static var kuerzelSenden: (_ code: UInt16, _ flags: UInt) -> Bool = { _, _ in false }
     public static var melden: (_ text: String) -> Void = { _ in }

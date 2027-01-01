@@ -28,12 +28,14 @@ public struct KachelArt: Sendable {
     public var gruppe: KachelGruppe?
     /// Vorgabefarbe, wenn beim Bearbeiten eine Farbe wählbar sein soll.
     public var farbe: String?
+    /// Eigene Einstellungen einer frisch eingefügten Kachel.
+    public var werte: [String: String]
 
     public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1,
-                gruppe: KachelGruppe? = nil, farbe: String? = nil) {
+                gruppe: KachelGruppe? = nil, farbe: String? = nil, werte: [String: String] = [:]) {
         (self.typ, self.name, self.breite, self.hoehe) = (typ, name, breite, hoehe)
         (self.titel, self.wischbar, self.gewicht) = (titel, wischbar, gewicht)
-        (self.gruppe, self.farbe) = (gruppe, farbe)
+        (self.gruppe, self.farbe, self.werte) = (gruppe, farbe, werte)
     }
 }
 
@@ -145,7 +147,7 @@ public struct KachelDaten: Sendable, Equatable {
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Erhöhen, sobald sich etwas Öffentliches in TouchDeckKit unverträglich ändert.
-    public static let schnittstelle: Int32 = 3
+    public static let schnittstelle: Int32 = 4
 
     public override init() { super.init() }
 

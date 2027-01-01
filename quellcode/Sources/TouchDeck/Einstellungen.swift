@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// Eine kurze Übersicht führt auf Unterseiten; neue Module bekommen dort ihre eigene, statt die Liste zu verlängern.
 struct AppPanel: View {
     @Environment(LayoutEditor.self) private var editor
-    @Environment(Messwerte.self) private var messwerte
+    @Environment(Verbindungen.self) private var verbindungen
     @Environment(ConfigStore.self) private var store
     @State private var autostart = false
     @State var seite = Seite.uebersicht
@@ -178,8 +178,8 @@ struct AppPanel: View {
 
     private func pluginStand(_ modul: Modul) -> String? {
         switch modul {
-        case .homeAssistant: messwerte.ha.meldung
-        case .sq: messwerte.sq.meldung
+        case .homeAssistant: verbindungen.ha.meldung
+        case .sq: verbindungen.sq.meldung
         default: Plugins[modul.rawValue]?.status
         }
     }
@@ -189,8 +189,8 @@ struct AppPanel: View {
             Section { Text("Ausgeschaltet. Zum Einrichten erst einschalten.").foregroundStyle(.secondary) }
         } else {
             switch modul {
-            case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
-            case .sq: SQVerbindung(store: store, sq: messwerte.sq)
+            case .homeAssistant: HAVerbindung(store: store, ha: verbindungen.ha)
+            case .sq: SQVerbindung(store: store, sq: verbindungen.sq)
             default:
                 if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
                     p.einstellungen()

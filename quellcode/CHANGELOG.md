@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.01 – 01.01.2027
+### Besser
+- Uhr, Mac-Messwerte und Speicher sind jetzt eigene Plugins und lassen sich einzeln abschalten
+
 ## 4.00 – 01.01.2027
 ### Neu
 - Plugin „FRITZ!Box“: Download, Upload, Auslastung und Verlauf der Internetverbindung, von Ole Kauffmann

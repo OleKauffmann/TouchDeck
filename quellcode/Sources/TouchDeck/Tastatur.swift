@@ -390,7 +390,7 @@ final class Tastatur {
     func programmFragen(vorher: String? = nil) -> Taste? {
         let laufend = laufend
         let pfade = Zielquellen.installiert()
-        let wahl = ZielWahl.waehlen(store, vorher: vorher.map { [$0] } ?? []) {
+        let wahl = ZielWahl.waehlen(vorher: vorher.map { [$0] } ?? []) {
             Zielquellen.programme(pfade, laufend: laufend) { [weak self] in self?.dateiFragen(programme: true)?.ziel }
         }
         return wahl?.first.map { Self.taste(fuer: URL(fileURLWithPath: $0)) }
@@ -462,7 +462,7 @@ final class Tastatur {
     func haWaehlen(_ verwendung: HAVerwendung, _ titel: String, vorher: [String] = [], mehrfach: Bool = false,
                    auchMehrere: Bool = false) -> [String]? {
         let ha = ha, imLayout = haImLayout
-        return ZielWahl.waehlen(store, vorher: vorher, mehrfach: mehrfach,
+        return ZielWahl.waehlen(vorher: vorher, mehrfach: mehrfach,
                                 mehrere: auchMehrere ? { Zielquellen.ha(ha, .gruppe, titel: titel, imLayout: imLayout) } : nil) {
             Zielquellen.ha(ha, verwendung, titel: titel, imLayout: imLayout)
         }

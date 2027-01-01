@@ -1,12 +1,14 @@
-import Network
 import AppKit
 import CoreWLAN
-import SwiftUI
 import Observation
+import SwiftUI
+import TouchDeckKit
 
 /// Sammelt jede Sekunde die Systemwerte samt Verlauf. Fehlende Werte fehlen auch hier.
 @MainActor @Observable
 final class Messwerte {
+    static let aktuell = Messwerte()
+
     /// Ein Wert, wie ihn die Sensor-Kachel zeigt.
     struct Groesse {
         var zahl: String
@@ -20,13 +22,6 @@ final class Messwerte {
         var skala: Double
         /// Kleine Zeile unter der großen Zahl, etwa Takt und Verbrauch.
         var zusatz: String?
-    }
-
-    struct Laufwerk: Equatable {
-        var name: String
-        var fuellstand: Double
-        var lesen: Double?
-        var schreiben: Double?
     }
 
     /// Alle Messwerte, die eine Kachel zeigen kann.
@@ -44,12 +39,7 @@ final class Messwerte {
 
     private(set) var werte: [String: Groesse] = [:]
     private(set) var verlaeufe: [String: [Double]] = [:]
-    private(set) var laufwerke: [String: Laufwerk] = [:]
 
-    let ha = HomeAssistant()
-    let sq = SQ()
-
-    @ObservationIgnored private let store: ConfigStore
     @ObservationIgnored private let smc = SMC()
     @ObservationIgnored private let gpuTakt = GPUTakt()
     @ObservationIgnored private var timer: Timer?
@@ -57,70 +47,16 @@ final class Messwerte {
     @ObservationIgnored private var ausgaben: [String: String] = [:]
     @ObservationIgnored private var netz: (stand: [String: (empfangen: UInt64, gesendet: UInt64)], zeit: Date)?
     @ObservationIgnored private var takte: (aktiv: UInt64, gesamt: UInt64)?
-    @ObservationIgnored private var transfers: [String: (gelesen: UInt64, geschrieben: UInt64, zeit: Date)] = [:]
-    @ObservationIgnored private var fuellstaende: [String: (name: String, anteil: Double)] = [:]
-    @ObservationIgnored private var fuellstandZeit = Date.distantPast
 
-    init(store: ConfigStore) {
-        self.store = store
-    }
-
-    @ObservationIgnored private var wach: NSObjectProtocol?
-    @ObservationIgnored private let netzwache = NWPathMonitor()
-    @ObservationIgnored private var netzDa = true
-
-    /// Gegen App-Nap und nach Unterbrechungen: die Verbindungen sollen von selbst wiederkommen.
-    private func verbindungenHalten() {
-        // Gedrosselt käme das Lebenszeichen ans Pult zu spät, es trennt nach rund 6 s.
-        wach = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
-                                                     reason: "Verbindung zu Mischpult und Home Assistant halten")
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(3))
-                self?.neuVerbinden()
-            }
-        }
-        netzwache.pathUpdateHandler = { [weak self] pfad in
-            let da = pfad.status == .satisfied
-            Task { @MainActor in
-                guard let self, da != self.netzDa else { return }
-                self.netzDa = da
-                if da { self.neuVerbinden() }
-            }
-        }
-        netzwache.start(queue: .global(qos: .utility))
-    }
-
-    private func neuVerbinden() {
-        ha.neuVerbinden()
-        sq.neuVerbinden()
-    }
-
-    func starten() {
-        verbindungenHalten()
-        messen()
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.messen()
-                self?.claudePruefen()
-                self?.pluginTakt()
-                self?.haPruefen()
-            }
-        }
+    /// Läuft nur, solange es eine Messwert-Kachel gibt.
+    func sammeln(_ an: Bool) {
+        guard an != (timer != nil) else { return }
+        timer?.invalidate()
+        timer = an ? Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.messen() }
+        } : nil
         timer?.tolerance = 0.1
-    }
-
-    /// Nur abfragen, wenn eine Claude-Kachel angezeigt wird.
-    private func claudePruefen() {
-    }
-
-    private func pluginTakt() {
-        Plugins.takt(Set(store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map(\.typ.rawValue)))
-    }
-
-    private func haPruefen() {
-        ha.pruefen(store.config.aktiv(.homeAssistant) ? store.config.haAdresse : "")
-        sq.pruefen(store.config.aktiv(.sq) ? store.config.sqAdresse : "")
+        if an { messen() }
     }
 
     /// Verlauf als Anteile 0…1, rechtsbündig aufgefüllt, solange noch keine 60 Werte da sind.
@@ -210,11 +146,10 @@ final class Messwerte {
             verlaeufe[id] = Array(((verlaeufe[id] ?? []) + [g.roh]).suffix(Self.laenge))
         }
         for id in verlaeufe.keys where neu[id] == nil { verlaeufe[id] = nil }
-        laufwerkeMessen()
     }
 
     private func gezeigt(_ id: String) -> Bool {
-        store.config.moeglicheKacheln.contains { $0.typ == .sensor && ($0.haupt == id || $0.zweit == id) }
+        Wirt.kacheln().contains { $0.typ == "sensor" && ($0.daten.werte["haupt"] == id || $0.daten.werte["zweit"] == id) }
     }
 
     private func weitereMessen(_ neu: inout [String: Groesse]) {
@@ -304,33 +239,6 @@ final class Messwerte {
         return (mb.formatted(.number.precision(.fractionLength(mb < 99.95 ? 1 : 0)).locale(de)), "MB/s")
     }
 
-    private func laufwerkeMessen() {
-        let pfade = Set(store.config.moeglicheKacheln.flatMap { $0.laufwerke ?? [] })
-        // Füllstand nur alle 60 s, außer ein Laufwerk ist neu dazugekommen.
-        let zeit = Date()
-        let auffrischen = zeit.timeIntervalSince(fuellstandZeit) >= 60
-        if auffrischen { fuellstandZeit = zeit }
-        var neu: [String: Laufwerk] = [:]
-        for pfad in pfade {
-            let transfer = Quellen.transfer(pfad)
-            // Abgezogene Laufwerke sofort bemerken, neu eingesteckte sofort lesen.
-            if !FileManager.default.fileExists(atPath: pfad) { fuellstaende[pfad] = nil; transfers[pfad] = nil; continue }
-            if auffrischen || fuellstaende[pfad] == nil { fuellstaende[pfad] = Quellen.fuellstand(pfad) }
-            guard let f = fuellstaende[pfad] else { continue }
-            var l = Laufwerk(name: f.name, fuellstand: f.anteil)
-            if let t = transfer {
-                if let alt = transfers[pfad], t.gelesen >= alt.gelesen, t.geschrieben >= alt.geschrieben {
-                    let dauer = max(zeit.timeIntervalSince(alt.zeit), 0.1)
-                    l.lesen = Double(t.gelesen - alt.gelesen) / dauer
-                    l.schreiben = Double(t.geschrieben - alt.geschrieben) / dauer
-                }
-                transfers[pfad] = (t.gelesen, t.geschrieben, zeit)
-            }
-            neu[pfad] = l
-        }
-        if neu != laufwerke { laufwerke = neu }
-    }
-
     private func temperatur(_ schluessel: [String]) -> Groesse? {
         // Abgeschaltete Kerne melden 0 oder Unsinn.
         let t = schluessel.compactMap { smc?.wert($0) }.filter { $0 > 10 && $0 < 130 }
@@ -360,11 +268,5 @@ final class Messwerte {
 
     private func ganz(_ wert: Double) -> String {
         Int(wert.rounded()).formatted(.number.locale(Locale(identifier: "de_DE")))
-    }
-
-    /// MB/s wie im Entwurf.
-    static func rate(_ bytesJeSekunde: Double?) -> String {
-        guard let b = bytesJeSekunde else { return "–" }
-        return "\(Int((b / 1_000_000).rounded()).formatted(.number.locale(Locale(identifier: "de_DE")))) MB/s"
     }
 }

@@ -1,61 +1,99 @@
 import AppKit
 import SwiftUI
 
+/// Eine Zeile, die das gewählte Ziel zeigt und beim Antippen die Auswahl öffnet.
+public struct ZielZeile: View {
+    public var titel: String
+    public var wert: String
+    public var waehlen: @MainActor () -> Void
+
+    public init(titel: String, wert: String, waehlen: @escaping @MainActor () -> Void) {
+        (self.titel, self.wert, self.waehlen) = (titel, wert, waehlen)
+    }
+
+    public var body: some View {
+        LabeledContent(titel) {
+            Button { Dialog.nachher(waehlen) } label: {
+                HStack(spacing: 4) {
+                    Text(wert).lineLimit(1)
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+
 /// Verweis auf ein Ziel, für Favoriten und „Zuletzt“.
-struct Zielverweis: Codable, Hashable, Sendable {
-    var art: String
-    var id: String
+public struct Zielverweis: Codable, Hashable, Sendable {
+    public var art: String
+    public var id: String
+
+    public init(art: String, id: String) { (self.art, self.id) = (art, id) }
 }
 
 /// Ein wählbarer Eintrag: Gerät, Kanal, Programm, Messwert …
-struct Ziel: Identifiable, Equatable {
-    var id: String
-    var name: String
+public struct Ziel: Identifiable, Equatable {
+    public var id: String
+    public var name: String
     /// Zweite Zeile, etwa der Raum.
-    var unter = ""
+    public var unter: String
     /// Überschrift in der Mitte.
-    var gruppe = ""
+    public var gruppe: String
     /// Zugehöriger Eintrag der linken Spalte.
-    var ort = ""
-    var symbol = "circle"
+    public var ort: String
+    public var symbol: String
     /// Zustand oder Wert.
-    var stand = ""
+    public var stand: String
     /// Zusätzlicher Text, der bei der Suche zählt.
-    var suchtext = ""
-    var hinweis: String?
+    public var suchtext: String
+    public var hinweis: String?
     /// Zunächst ausgeblendet (versteckt, Diagnose).
-    var verborgen = false
-    var farbe: UInt32?
+    public var verborgen: Bool
+    public var farbe: UInt32?
     /// Pfad, dessen Finder-Symbol gezeigt wird.
-    var datei: String?
+    public var datei: String?
+
+    public init(id: String, name: String, unter: String = "", gruppe: String = "", ort: String = "", symbol: String = "circle",
+                stand: String = "", suchtext: String = "", hinweis: String? = nil, verborgen: Bool = false, farbe: UInt32? = nil,
+                datei: String? = nil) {
+        (self.id, self.name, self.unter, self.gruppe, self.ort, self.symbol) = (id, name, unter, gruppe, ort, symbol)
+        (self.stand, self.suchtext, self.hinweis, self.verborgen, self.farbe, self.datei) = (stand, suchtext, hinweis, verborgen, farbe, datei)
+    }
 }
 
-struct Zielort: Identifiable, Equatable {
-    var id: String
-    var name: String
-    var abschnitt = ""
+public struct Zielort: Identifiable, Equatable {
+    public var id: String
+    public var name: String
+    public var abschnitt: String
+
+    public init(id: String, name: String, abschnitt: String = "") { (self.id, self.name, self.abschnitt) = (id, name, abschnitt) }
 }
 
 /// Alles, was eine Auswahl zeigt.
-struct Zielliste {
+public struct Zielliste {
     /// Namensraum für Favoriten und „Zuletzt“.
-    var art: String
-    var titel: String
-    var ziele: [Ziel]
-    var orte: [Zielort] = []
+    public var art: String
+    public var titel: String
+    public var ziele: [Ziel]
+    public var orte: [Zielort]
     /// Reihenfolge der Überschriften.
-    var gruppen: [String] = []
-    var imLayout: Set<String> = []
+    public var gruppen: [String]
+    public var imLayout: Set<String>
     /// Grund, warum nichts da ist, und wie man das ändert.
-    var leer: String?
-    var verbinden: (() -> Void)?
+    public var leer: String?
+    public var verbinden: (() -> Void)?
     /// Etwas wählen, das nicht in der Liste steht (Datei im Finder).
-    var andere: (() -> String?)?
+    public var andere: (() -> String?)?
 
-    static let favoriten = "*favoriten", zuletzt = "*zuletzt", layout = "*layout", alle = "*alle"
+    public init(art: String, titel: String, ziele: [Ziel], orte: [Zielort] = [], gruppen: [String] = [], imLayout: Set<String> = []) {
+        (self.art, self.titel, self.ziele, self.orte, self.gruppen, self.imLayout) = (art, titel, ziele, orte, gruppen, imLayout)
+    }
+
+    public static let favoriten = "*favoriten", zuletzt = "*zuletzt", layout = "*layout", alle = "*alle"
 
     /// Was bei Suche und gewählter Spalte zu sehen ist, und wie viele Verborgene fehlen.
-    func gefiltert(_ suche: String, ort: String, favoriten: [String], zuletzt: [String], verborgene: Bool) -> (ziele: [Ziel], fehlen: Int) {
+    public func gefiltert(_ suche: String, ort: String, favoriten: [String], zuletzt: [String], verborgene: Bool) -> (ziele: [Ziel], fehlen: Int) {
         let woerter = suche.lowercased().split(separator: " ")
         var treffer = ziele.filter { z in
             let text = "\(z.name) \(z.unter) \(z.gruppe) \(z.suchtext) \(z.id)".lowercased()
@@ -79,8 +117,8 @@ struct Zielliste {
 
 /// Eigenes Fenster über der ganzen Fläche; kehrt erst nach der Wahl zurück.
 @MainActor
-enum Vollfenster {
-    static func zeigen(_ titel: String, _ inhalt: (_ schliessen: @escaping () -> Void) -> some View) {
+public enum Vollfenster {
+    public static func zeigen(_ titel: String, _ inhalt: (_ schliessen: @escaping () -> Void) -> some View) {
         let haupt = NSApp.windows.first { $0.identifier?.rawValue == "deck" }
         let groesse = haupt?.contentLayoutRect.size ?? NSSize(width: 1200, height: 520)
         let fenster = NSWindow(contentRect: NSRect(x: 0, y: 0, width: max(groesse.width, 900), height: max(groesse.height, 460)),
@@ -106,23 +144,20 @@ enum Vollfenster {
 }
 
 @MainActor
-enum ZielWahl {
+public enum ZielWahl {
     /// `nil`: abgebrochen. `mehrere`: Liste, die bei „Mehrere wählen“ gilt.
-    static func waehlen(_ store: ConfigStore, vorher: [String] = [], mehrfach: Bool = false,
+    public static func waehlen(vorher: [String] = [], mehrfach: Bool = false,
                         mehrere: (() -> Zielliste)? = nil, _ liste: @escaping () -> Zielliste) -> [String]? {
         var ergebnis: [String]?
         Vollfenster.zeigen(liste().titel) { schliessen in
-            Zielauswahl(store: store, liste: liste, mehrere: mehrere, mehrfach: mehrfach, gewaehlt: vorher) { wahl in
+            Zielauswahl(liste: liste, mehrere: mehrere, mehrfach: mehrfach, gewaehlt: vorher) { wahl in
                 ergebnis = wahl
                 schliessen()
             }
         }
         if let ergebnis {
             let art = liste().art
-            store.aendern { c in
-                let neu = ergebnis.map { Zielverweis(art: art, id: $0) }
-                c.zuletzt = Array((neu + c.zuletzt.filter { !neu.contains($0) }).prefix(40))
-            }
+            Wirt.zuletztMerken(ergebnis.map { Zielverweis(art: art, id: $0) })
         }
         return ergebnis
     }
@@ -130,7 +165,6 @@ enum ZielWahl {
 
 /// Links die Orte, in der Mitte große Kacheln, rechts die Einzelheiten.
 struct Zielauswahl: View {
-    var store: ConfigStore
     var liste: () -> Zielliste
     var mehrere: (() -> Zielliste)?
     @State var mehrfach: Bool
@@ -142,8 +176,8 @@ struct Zielauswahl: View {
 
     var body: some View {
         let l = mehrfach ? (mehrere ?? liste)() : liste()
-        let favoriten = store.config.favoriten.filter { $0.art == l.art }.map(\.id)
-        let zuletzt = store.config.zuletzt.filter { $0.art == l.art }.map(\.id)
+        let favoriten = Wirt.favoriten().filter { $0.art == l.art }.map(\.id)
+        let zuletzt = Wirt.zuletzt().filter { $0.art == l.art }.map(\.id)
         let treffer = l.gefiltert(suche, ort: ort, favoriten: favoriten, zuletzt: zuletzt, verborgene: verborgene)
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -288,10 +322,7 @@ struct Zielauswahl: View {
                     Text($0).foregroundStyle(.secondary)
                 }
                 Button(favoriten.contains(id) ? "★ Favorit entfernen" : "☆ Als Favorit") {
-                    let v = Zielverweis(art: l.art, id: id)
-                    store.aendern { c in
-                        if c.favoriten.contains(v) { c.favoriten.removeAll { $0 == v } } else { c.favoriten.append(v) }
-                    }
+                    Wirt.favoritWechseln(Zielverweis(art: l.art, id: id))
                 }
                 .controlSize(.large)
                 Text(id).font(.caption).foregroundStyle(.tertiary).textSelection(.enabled)

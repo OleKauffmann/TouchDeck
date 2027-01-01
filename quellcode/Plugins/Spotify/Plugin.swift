@@ -178,7 +178,7 @@ private struct SpotifyTasteEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_SpotifyPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 3 }
+public func touchDeckSchnittstelle() -> Int32 { 4 }
 
 @MainActor @_cdecl("touchDeck_SpotifyPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

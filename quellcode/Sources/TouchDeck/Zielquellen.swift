@@ -108,22 +108,6 @@ extension Zielquellen {
         return Zielliste(art: "sq", titel: titel, ziele: ziele, orte: orte, gruppen: arten.map(\.name))
     }
 
-    static func messwerte(_ werte: [String: Messwerte.Groesse], titel: String) -> Zielliste {
-        let bereiche = [("cpu", "Prozessor"), ("gpu", "Grafik"), ("ram", "Speicher"), ("mac", "Mac"),
-                        ("ssd", "Mac"), ("wlan", "Netz"), ("netz", "Netz")]
-        let ziele = Messwerte.namen.map { id, name in
-            let kurz = String(id.prefix { $0 != "." })
-            let gruppe = bereiche.first { $0.0 == kurz }?.1 ?? "Sonstiges"
-            let g = werte[id]
-            return Ziel(id: id, name: name, gruppe: gruppe, ort: gruppe, symbol: "gauge.with.dots.needle.50percent",
-                        stand: g.map { "\($0.zahl) \($0.einheit)" } ?? "")
-        }
-        .sorted { $0.name < $1.name }
-        let gruppen = ["Prozessor", "Grafik", "Speicher", "Netz", "Mac"]
-        return Zielliste(art: "messwert", titel: titel, ziele: ziele,
-                         orte: gruppen.map { Zielort(id: $0, name: $0) }, gruppen: gruppen)
-    }
-
     /// Installierte Programme; Unterordner eine Ebene tief.
     static func installiert() -> [String] {
         let fm = FileManager.default

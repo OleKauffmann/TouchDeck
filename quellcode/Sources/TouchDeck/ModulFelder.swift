@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Die Einstellungen eines Moduls: Inhalt, Verhalten, Aussehen. Leere Bereiche fehlen.
 struct ModulFelder: View {
-    @Environment(Messwerte.self) private var messwerte
+    @Environment(Verbindungen.self) private var verbindungen
     @Environment(Tastatur.self) private var tastatur
     @Environment(ConfigStore.self) private var store
     @Environment(SQ.self) private var sq
@@ -44,19 +44,9 @@ struct ModulFelder: View {
 
     @ViewBuilder private var felder: some View {
         switch kachel.typ {
-        case .sensor:
-            Section("Inhalt") {
-                messwert("Hauptwert", \.haupt)
-                messwert("Zweiter Wert", \.zweit)
-                if kachel.zweit?.isEmpty == false { Button("Zweiten Wert entfernen") { kachel.zweit = nil } }
-            }
-            Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "cyan") }
-        case .laufwerke:
-            Section("Inhalt") { laufwerke }
-            Section("Aussehen") { titel }
         case .haWert:
             Section("Inhalt") {
-                ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { messwerte.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
+                ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { verbindungen.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
                     guard let id = tastatur.haWaehlen(.alles, "Gerät wählen", vorher: kachel.entitaet.map { [$0] } ?? [])?.first else { return }
                     var neu = kachel
                     neu.entitaet = id
@@ -74,8 +64,6 @@ struct ModulFelder: View {
                 }
                 Text("Nur „Schalter“ schaltet beim Antippen.").font(.caption).foregroundStyle(.secondary)
             }
-        case .uhr:
-            Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
         case .akku:
             Section("Aussehen") { titel }
         case .sqKachel:
@@ -163,33 +151,6 @@ struct ModulFelder: View {
     private var titel: some View {
         TextField("Titel", text: text(\.titel), prompt: Text(
             kachel.typ == .sqFader || kachel.typ == .sqKachel ? "Name vom Pult" : kachel.typ == .haWert ? "Name aus Home Assistant" : "ohne"))
-    }
-
-    private func messwert(_ name: String, _ pfad: WritableKeyPath<Kachel, String?>) -> some View {
-        ZielZeile(titel: name, wert: kachel[keyPath: pfad].flatMap { Messwerte.namen[$0] } ?? "keiner") {
-            let werte = messwerte.werte
-            if let id = ZielWahl.waehlen(store, vorher: kachel[keyPath: pfad].map { [$0] } ?? [], {
-                Zielquellen.messwerte(werte, titel: name + " wählen")
-            })?.first {
-                kachel[keyPath: pfad] = id
-            }
-        }
-    }
-
-    /// Höchstens zwei passen nebeneinander.
-    private var laufwerke: some View {
-        let pfade = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: .skipHiddenVolumes)?
-            .map(\.path) ?? []
-        let gewaehlt = kachel.laufwerke ?? []
-        // Nicht angeschlossene bleiben wählbar, um sie abzuwählen.
-        return ForEach(pfade + gewaehlt.filter { !pfade.contains($0) }, id: \.self) { pfad in
-            Toggle(pfad, isOn: Binding {
-                gewaehlt.contains(pfad)
-            } set: { an in
-                kachel.laufwerke = gewaehlt.filter { $0 != pfad } + (an ? [pfad] : [])
-            })
-            .disabled(gewaehlt.count >= 2 && !gewaehlt.contains(pfad))
-        }
     }
 
     @ViewBuilder private func kanal(hauptweg: String) -> some View {

@@ -4,7 +4,9 @@ import PackageDescription
 let kit = Target.Dependency.product(name: "TouchDeckKit", package: "Kit")
 
 /// Zielname und Ordner unter „Plugins“.
-let plugins = [(ziel: "FritzboxPlugin", ordner: "FritzBox"),
+let plugins = [(ziel: "MesswertePlugin", ordner: "Messwerte"), (ziel: "SpeicherPlugin", ordner: "Speicher"),
+               (ziel: "UhrPlugin", ordner: "Uhr"),
+               (ziel: "FritzboxPlugin", ordner: "FritzBox"),
                (ziel: "SynologyPlugin", ordner: "Synology"), (ziel: "ClaudePlugin", ordner: "Claude"),
                (ziel: "DevonthinkPlugin", ordner: "DEVONthink"), (ziel: "NachrichtenPlugin", ordner: "Nachrichten"),
                (ziel: "AbfahrtenPlugin", ordner: "Abfahrten"), (ziel: "TimerPlugin", ordner: "Timer"),

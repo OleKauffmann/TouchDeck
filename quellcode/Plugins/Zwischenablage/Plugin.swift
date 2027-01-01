@@ -18,7 +18,7 @@ final class ZwischenablageErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ZwischenablagePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 3 }
+public func touchDeckSchnittstelle() -> Int32 { 4 }
 
 @MainActor @_cdecl("touchDeck_ZwischenablagePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

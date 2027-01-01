@@ -1,24 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Eine Zeile, die das gewählte Ziel zeigt und beim Antippen die Auswahl öffnet.
-struct ZielZeile: View {
-    var titel: String
-    var wert: String
-    var waehlen: @MainActor () -> Void
-
-    var body: some View {
-        LabeledContent(titel) {
-            Button { Dialog.nachher(waehlen) } label: {
-                HStack(spacing: 4) {
-                    Text(wert).lineLimit(1)
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-
 /// Farbtupfer; dieselbe Wahl für alle Module.
 struct Farbwahl: View {
     @Binding var farbe: String?
@@ -68,7 +50,7 @@ struct KanalFelder: View {
         if let gewaehlt { Toggle("Gewählter Kanal (Sel)", isOn: gewaehlt) }
         let fest = gewaehlt?.wrappedValue != true
         if fest { ZielZeile(titel: "Kanal", wert: sq.name(art, nummer)) {
-            guard let id = ZielWahl.waehlen(store, vorher: [Zielquellen.kanalID(art, nummer)], {
+            guard let id = ZielWahl.waehlen(vorher: [Zielquellen.kanalID(art, nummer)], {
                 Zielquellen.sqKanaele(sq, arten: arten, titel: "Kanal wählen")
             })?.first, let k = Zielquellen.kanal(id) else { return }
             if k.art != art { zweiter = nil; aux?.wrappedValue = 0 }

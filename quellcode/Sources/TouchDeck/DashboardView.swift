@@ -3,7 +3,7 @@ import SwiftUI
 /// Die Bausteine des Layouts füllen das Fenster.
 struct DashboardView: View {
     var store: ConfigStore
-    var messwerte: Messwerte
+    var verbindungen: Verbindungen
     var tastatur: Tastatur
     var editor: LayoutEditor
     var zuweisung = SQZuweisung()
@@ -52,24 +52,24 @@ struct DashboardView: View {
             }
             .environment(\.u, u)
             .environment(store)
-            .environment(messwerte)
+            .environment(verbindungen)
                 .environment(tastatur)
             .environment(editor)
             .environment(tastatur.fenster)
-            .environment(messwerte.sq.ansicht)
+            .environment(verbindungen.sq.ansicht)
             .environment(zuweisung)
             .environment(regler)
-            .environment(messwerte.sq)
-            .environment(messwerte.ha)
+            .environment(verbindungen.sq)
+            .environment(verbindungen.ha)
             .environment(\.moduleAus, store.config.moduleAus)
             .foregroundStyle(Theme.text)
         }
         .ignoresSafeArea()
         .onChange(of: store.gezeigt.format ?? "8:3", initial: true) { _, f in format(f) }
         // Erst nach einer Weile umbauen, damit bei kurzen Aussetzern nichts springt; zurück geht es sofort.
-        .task(id: messwerte.sq.verbunden) {
+        .task(id: verbindungen.sq.verbunden) {
             store.pultFehlt = false
-            guard !messwerte.sq.verbunden, !standbild else { return }
+            guard !verbindungen.sq.verbunden, !standbild else { return }
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { store.pultFehlt = true }
         }
@@ -84,7 +84,7 @@ struct DashboardView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     if vollbild.aktiv && !editor.aktiv { VollbildLeiste(vollbild: vollbild) }
-                    Verbindungshinweis(config: store.config, ha: messwerte.ha, sq: messwerte.sq)
+                    Verbindungshinweis(config: store.config, ha: verbindungen.ha, sq: verbindungen.sq)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

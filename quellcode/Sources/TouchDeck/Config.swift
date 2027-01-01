@@ -296,7 +296,6 @@ struct Kachel: Codable, Equatable {
     /// Relative Breite in der Zeile. Termin und Laufwerke sind wie im Entwurf etwas breiter.
     var gewicht: Double {
         let basis: Double = switch typ {
-        case .laufwerke: 1.15
         case .termin: 1.7
         default: Verzeichnis.kachel(typ)?.gewicht ?? 1
         }
