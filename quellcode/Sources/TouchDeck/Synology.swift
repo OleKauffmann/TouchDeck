@@ -97,14 +97,16 @@ final class Synology {
     @ObservationIgnored private var sid: String?
     @ObservationIgnored private var pfade: [String: Int] = [:]
 
-    /// „nas.local“ oder eine IP-Adresse wird zu HTTPS auf Port 5001.
+    /// „nas.local“ oder eine IP-Adresse wird zu HTTPS auf Port 5001, eine QuickConnect-Adresse bleibt auf 443.
     nonisolated static func basis(_ eingabe: String) -> URL? {
         var t = eingabe.trimmingCharacters(in: .whitespacesAndNewlines)
         while t.hasSuffix("/") { t.removeLast() }
         guard !t.isEmpty else { return nil }
         if !t.contains("://") { t = "https://" + t }
-        guard var teile = URLComponents(string: t), teile.host?.isEmpty == false else { return nil }
-        if teile.port == nil { teile.port = teile.scheme == "http" ? 5000 : 5001 }
+        guard var teile = URLComponents(string: t), let host = teile.host, !host.isEmpty else { return nil }
+        // Die Weiterleitung von Synology hört nur auf dem üblichen Port; ein Pfad aus dem Browser stört.
+        if host.lowercased().hasSuffix("quickconnect.to") { (teile.scheme, teile.path, teile.query) = ("https", "", nil) }
+        else if teile.port == nil { teile.port = teile.scheme == "http" ? 5000 : 5001 }
         return teile.url
     }
 
@@ -209,8 +211,11 @@ final class Synology {
         let vertrauen = SynoVertrauen(gemerkt: UserDefaults.standard.string(forKey: Self.zertifikatSchluessel), lernen: lernen)
         let sitzung = URLSession(configuration: .ephemeral, delegate: vertrauen, delegateQueue: nil)
         defer { sitzung.finishTasksAndInvalidate() }
-        guard let (daten, _) = try? await sitzung.data(for: anfrage) else {
-            if !still { meldung = vertrauen.abgelehnt ? "Zertifikat der NAS hat sich geändert: neu verbinden" : "NAS nicht erreichbar" }
+        let daten: Data
+        do { (daten, _) = try await sitzung.data(for: anfrage) } catch {
+            // Mit Ziel und Grund, sonst lässt sich die Ursache nicht erkennen.
+            let ziel = (basis.host ?? "") + ":\(basis.port ?? 443)"
+            if !still { meldung = vertrauen.abgelehnt ? "Zertifikat der NAS hat sich geändert: neu verbinden" : "\(ziel) nicht erreichbar: \(error.localizedDescription)" }
             return nil
         }
         if let neu = vertrauen.gelernt { UserDefaults.standard.set(neu, forKey: Self.zertifikatSchluessel) }
@@ -408,7 +413,7 @@ struct SynologyVerbindung: View {
         }
         .onAppear { (adresse, nutzer) = (gespeichert, konto) }
         Section {
-            Text("Für Hyper Backup braucht das Konto Administratorrechte. Das Passwort liegt nur auf diesem Mac, lesbar allein für dich, und geht nur an deine NAS. Ohne „http://“ wird verschlüsselt über Port 5001 verbunden.")
+            Text("Für Hyper Backup braucht das Konto Administratorrechte. Das Passwort liegt nur auf diesem Mac, lesbar allein für dich, und geht nur an deine NAS. Ohne „http://“ wird verschlüsselt über Port 5001 verbunden. Im Heimnetz ist die IP-Adresse der NAS der schnellste Weg; eine QuickConnect-Adresse geht auch.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }

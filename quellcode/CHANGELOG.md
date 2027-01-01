@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.94 – 01.01.2027
+### Behoben
+- Synology: QuickConnect-Adressen werden erreicht; Fehlermeldung nennt Ziel und Grund
+
 ## 2.93 – 01.01.2027
 ### Besser
 - „+ Neu“ ist nach Modulen gegliedert

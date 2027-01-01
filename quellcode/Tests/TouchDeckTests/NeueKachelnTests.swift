@@ -233,6 +233,7 @@ import Testing
     #expect(Synology.basis("nas.local")?.absoluteString == "https://nas.local:5001")
     #expect(Synology.basis("http://192.168.1.10/")?.absoluteString == "http://192.168.1.10:5000")
     #expect(Synology.basis(" ") == nil)
+    #expect(Synology.basis("https://x.de9.quickconnect.to/")?.absoluteString == "https://x.de9.quickconnect.to")
     let gut = SynoStand.Aufgabe.lesen(["name": "Foto"], ["last_bkp_result": "done", "last_bkp_time": "2027/01/01 02:00", "status": "none"])
     #expect(gut.lage == .gut && gut.letzterErfolg != nil)
     #expect(gut.ueberfaellig(gut.letzterErfolg! + 15 * 86400, nach: 14) && !gut.ueberfaellig(gut.letzterErfolg! + 86400, nach: 14))
