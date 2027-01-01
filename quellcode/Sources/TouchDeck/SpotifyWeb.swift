@@ -1,0 +1,198 @@
+import AppKit
+import CryptoKit
+import Network
+import Observation
+
+/// Playlists, Alben, Künstler, Suche und Warteschlange über die Web API von Spotify. Anmeldung mit der eigenen
+/// Client-ID (PKCE, ohne Geheimnis). Abgespielt wird über die Spotify-App auf dem Mac (`Spotify`).
+@MainActor @Observable
+final class SpotifyWeb {
+    static let aktuell = SpotifyWeb()
+
+    struct Eintrag: Identifiable, Equatable, Sendable {
+        var uri: String
+        var name: String
+        var unter = ""
+        var id: String { uri }
+        var art: String { uri.split(separator: ":").dropFirst().first.map(String.init) ?? "" }
+        var kennung: String { uri.split(separator: ":").last.map(String.init) ?? "" }
+    }
+
+    static let port: UInt16 = 43821
+    static let rueckweg = "http://127.0.0.1:43821/callback"
+    static let rechte = "playlist-read-private playlist-read-collaborative user-library-read user-follow-read "
+        + "user-read-playback-state user-read-currently-playing user-modify-playback-state"
+    static let datei = URL.applicationSupportDirectory.appending(path: "TouchDeck/spotify-token")
+
+    private(set) var angemeldet = Zugang.lesen(SpotifyWeb.datei) != nil
+    private(set) var meldung = ""
+    @ObservationIgnored private var zugriff: (token: String, bis: Date)?
+    @ObservationIgnored private var horcher: NWListener?
+
+    // MARK: Anmeldung
+
+    nonisolated static func base64url(_ daten: Data) -> String {
+        daten.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    nonisolated static func challenge(_ verifier: String) -> String {
+        base64url(Data(SHA256.hash(data: Data(verifier.utf8))))
+    }
+
+    private nonisolated static func zufall() -> String {
+        base64url(Data((0..<48).map { _ in UInt8.random(in: .min ... .max) }))
+    }
+
+    /// Öffnet die Anmeldeseite von Spotify und wartet lokal auf die Antwort.
+    func anmelden(clientID: String) {
+        guard !clientID.isEmpty else { meldung = "Client-ID fehlt"; return }
+        horcher?.cancel()
+        let verifier = Self.zufall(), zustand = Self.zufall()
+        let einstellungen = NWParameters.tcp
+        // Nur für diesen Mac erreichbar.
+        einstellungen.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!)
+        einstellungen.allowLocalEndpointReuse = true
+        guard let neu = try? NWListener(using: einstellungen) else { meldung = "Port \(Self.port) ist belegt"; return }
+        horcher = neu
+        neu.newConnectionHandler = { [weak self] verbindung in
+            verbindung.start(queue: .main)
+            verbindung.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { daten, _, _, _ in
+                let anfrage = String(decoding: daten ?? Data(), as: UTF8.self)
+                let seite = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n"
+                    + "<p style=\"font:18px sans-serif\">Fertig. Du kannst dieses Fenster schließen und zu TouchDeck zurückkehren.</p>"
+                verbindung.send(content: Data(seite.utf8), completion: .contentProcessed { _ in verbindung.cancel() })
+                MainActor.assumeIsolated {
+                    guard let self, let antwort = Self.antwort(anfrage), antwort.zustand == zustand else { return }
+                    self.horcher?.cancel()
+                    self.horcher = nil
+                    guard let code = antwort.code else { self.meldung = "Anmeldung abgelehnt"; return }
+                    Task {
+                        await self.token(["grant_type": "authorization_code", "code": code, "redirect_uri": Self.rueckweg,
+                                          "client_id": clientID, "code_verifier": verifier])
+                    }
+                }
+            }
+        }
+        neu.start(queue: .main)
+        var adresse = URLComponents(string: "https://accounts.spotify.com/authorize")!
+        adresse.queryItems = ["response_type": "code", "client_id": clientID, "scope": Self.rechte, "redirect_uri": Self.rueckweg,
+                              "state": zustand, "code_challenge_method": "S256", "code_challenge": Self.challenge(verifier)]
+            .map { URLQueryItem(name: $0.key, value: $0.value) }
+        meldung = "im Browser anmelden …"
+        NSWorkspace.shared.open(adresse.url!)
+    }
+
+    /// Code und Zustand aus der Anfragezeile des Browsers.
+    nonisolated static func antwort(_ anfrage: String) -> (code: String?, zustand: String)? {
+        let teile = anfrage.prefix { $0 != "\r" }.split(separator: " ")
+        guard teile.count > 1, let url = URLComponents(string: "http://127.0.0.1" + teile[1]), url.path == "/callback",
+              let zustand = url.queryItems?.first(where: { $0.name == "state" })?.value else { return nil }
+        return (url.queryItems?.first { $0.name == "code" }?.value, zustand)
+    }
+
+    func abmelden() {
+        horcher?.cancel()
+        _ = Zugang.speichern("", in: Self.datei)
+        (zugriff, angemeldet, meldung) = (nil, false, "")
+    }
+
+    private func token(_ felder: [String: String]) async {
+        var anfrage = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!, timeoutInterval: 15)
+        anfrage.httpMethod = "POST"
+        anfrage.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var erlaubt = CharacterSet.alphanumerics
+        erlaubt.insert(charactersIn: "-._~")
+        anfrage.httpBody = Data(felder.map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: erlaubt) ?? "")" }
+            .joined(separator: "&").utf8)
+        guard let (daten, antwort) = try? await URLSession.shared.data(for: anfrage),
+              let w = (try? JSONSerialization.jsonObject(with: daten)) as? [String: Any] else { meldung = "Spotify nicht erreichbar"; return }
+        guard (antwort as? HTTPURLResponse)?.statusCode == 200, let neu = w["access_token"] as? String else {
+            meldung = "Anmeldung fehlgeschlagen: \(w["error_description"] as? String ?? w["error"] as? String ?? "unbekannt")"
+            if w["error"] as? String == "invalid_grant" { abmeldenBehaltenMeldung() }
+            return
+        }
+        zugriff = (neu, Date() + ((w["expires_in"] as? NSNumber)?.doubleValue ?? 3600) - 60)
+        if let dauer = w["refresh_token"] as? String { _ = Zugang.speichern(dauer, in: Self.datei) }
+        (angemeldet, meldung) = (true, "")
+    }
+
+    private func abmeldenBehaltenMeldung() {
+        let m = meldung
+        abmelden()
+        meldung = m
+    }
+
+    // MARK: Abfragen
+
+    private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], clientID: String) async -> Any? {
+        if (zugriff?.bis ?? .distantPast) < Date() {
+            guard let dauer = Zugang.lesen(Self.datei) else { angemeldet = false; return nil }
+            await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
+        }
+        guard let zugriff else { return nil }
+        var teile = URLComponents(string: "https://api.spotify.com/v1/" + pfad)!
+        if !parameter.isEmpty { teile.queryItems = parameter.map { URLQueryItem(name: $0.key, value: $0.value) } }
+        var anfrage = URLRequest(url: teile.url!, timeoutInterval: 15)
+        anfrage.httpMethod = methode
+        anfrage.setValue("Bearer " + zugriff.token, forHTTPHeaderField: "Authorization")
+        guard let (daten, antwort) = try? await URLSession.shared.data(for: anfrage),
+              let status = (antwort as? HTTPURLResponse)?.statusCode else { meldung = "Spotify nicht erreichbar"; return nil }
+        guard (200..<300).contains(status) else {
+            meldung = switch status {
+            case 401: "Anmeldung abgelaufen"
+            case 403: "Spotify erlaubt das nicht (Premium? Nutzer in der App eingetragen?)"
+            case 404: "Nicht gefunden oder kein Gerät spielt"
+            case 429: "Zu viele Anfragen, kurz warten"
+            default: "Spotify meldet Fehler \(status)"
+            }
+            if status == 401 { self.zugriff = nil }
+            return nil
+        }
+        meldung = ""
+        return (try? JSONSerialization.jsonObject(with: daten)) ?? [String: Any]()
+    }
+
+    /// Ein Eintrag aus einer Antwort; manche Listen verpacken ihn in „album“, „item“ oder „track“.
+    nonisolated static func eintrag(_ roh: Any) -> Eintrag? {
+        guard var w = roh as? [String: Any] else { return nil }
+        if w["uri"] == nil, let innen = (w["item"] ?? w["track"] ?? w["album"]) as? [String: Any] { w = innen }
+        guard let uri = w["uri"] as? String, let name = w["name"] as? String else { return nil }
+        let namen = (w["artists"] as? [[String: Any]])?.compactMap { $0["name"] as? String }.joined(separator: ", ")
+        return Eintrag(uri: uri, name: name, unter: namen ?? (w["owner"] as? [String: Any])?["display_name"] as? String ?? "")
+    }
+
+    nonisolated static func eintraege(_ liste: Any?) -> [Eintrag] {
+        (liste as? [Any] ?? []).compactMap(eintrag)
+    }
+
+    private func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String) async -> [Eintrag]? {
+        guard let w = await anfragen("GET", pfad, parameter, clientID: clientID) as? [String: Any] else { return nil }
+        return Self.eintraege((w["items"] ?? (w["artists"] as? [String: Any])?["items"] ?? w["queue"]))
+    }
+
+    func playlists(_ id: String) async -> [Eintrag]? { await seite("me/playlists", ["limit": "50"], id) }
+    func alben(_ id: String) async -> [Eintrag]? { await seite("me/albums", ["limit": "50"], id) }
+    func kuenstler(_ id: String) async -> [Eintrag]? { await seite("me/following", ["type": "artist", "limit": "50"], id) }
+    func warteschlange(_ id: String) async -> [Eintrag]? { await seite("me/player/queue", [:], id) }
+
+    /// Was in einer Playlist, einem Album oder bei einem Künstler steckt.
+    func inhalt(_ e: Eintrag, _ id: String) async -> [Eintrag]? {
+        switch e.art {
+        case "album": await seite("albums/\(e.kennung)/tracks", ["limit": "50"], id)
+        case "artist": await seite("artists/\(e.kennung)/albums", ["include_groups": "album,single", "limit": "10"], id)
+        default: await seite("playlists/\(e.kennung)/items", ["limit": "50"], id)
+        }
+    }
+
+    func suchen(_ text: String, _ id: String) async -> [Eintrag]? {
+        guard let w = await anfragen("GET", "search", ["q": text, "type": "track,album,artist,playlist", "limit": "10"],
+                                     clientID: id) as? [String: Any] else { return nil }
+        return ["tracks", "artists", "albums", "playlists"].flatMap { Self.eintraege((w[$0] as? [String: Any])?["items"]) }
+    }
+
+    func einreihen(_ e: Eintrag, _ id: String) async {
+        guard !Sperre.aktiv else { return }
+        if await anfragen("POST", "me/player/queue", ["uri": e.uri], clientID: id) != nil { meldung = "„\(e.name)“ eingereiht" }
+    }
+}

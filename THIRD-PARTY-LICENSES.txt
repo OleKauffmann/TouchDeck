@@ -289,3 +289,4 @@ For more information, please see <https://creativecommons.org/publicdomain/zero/
 Deutscher Wetterdienst (DWD), abgerufen über Bright Sky (https://brightsky.dev).
 Sonnenstunden: Open-Meteo (https://open-meteo.com), Daten unter CC BY 4.0, Modell ECMWF IFS.
 Luftqualität und Pollen: Copernicus Atmosphere Monitoring Service (CAMS), über Open-Meteo, CC BY 4.0.
+Abfahrten: Transitous, Quellen und Lizenzen der Fahrpläne: https://transitous.org/sources/ – Haltestellen © OpenStreetMap-Mitwirkende (ODbL).

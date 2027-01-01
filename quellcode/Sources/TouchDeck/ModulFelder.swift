@@ -1,0 +1,332 @@
+import SwiftUI
+
+/// Die Einstellungen eines Moduls: Inhalt, Verhalten, Aussehen. Leere Bereiche fehlen.
+struct ModulFelder: View {
+    @Environment(Messwerte.self) private var messwerte
+    @Environment(Tastatur.self) private var tastatur
+    @Environment(ConfigStore.self) private var store
+    @Environment(SQ.self) private var sq
+    @Binding var kachel: Kachel
+    /// Größe des Bausteins in Rasterfeldern.
+    var maasse: (w: Int, h: Int)
+
+    var body: some View {
+        switch kachel.typ {
+        case .sensor:
+            Section("Inhalt") {
+                messwert("Hauptwert", \.haupt)
+                messwert("Zweiter Wert", \.zweit)
+                if kachel.zweit?.isEmpty == false { Button("Zweiten Wert entfernen") { kachel.zweit = nil } }
+            }
+            Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "cyan") }
+        case .laufwerke:
+            Section("Inhalt") { laufwerke }
+            Section("Aussehen") { titel }
+        case .wetter:
+            Section("Inhalt") {
+                Toggle("Allgemeines Wetter", isOn: Binding { kachel.darstellung == "allgemein" } set: { kachel.darstellung = $0 ? "allgemein" : nil })
+                Text("Zeigt nie Flugampel, Kp-Wert und goldene Stunde. Ort und Vorhersagetage gelten für alle Wetter-Module.")
+                    .foregroundStyle(.secondary)
+            }
+        case .haWert:
+            Section("Inhalt") {
+                ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { messwerte.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
+                    guard let id = tastatur.haWaehlen(.alles, "Gerät wählen", vorher: kachel.entitaet.map { [$0] } ?? [])?.first else { return }
+                    var neu = kachel
+                    neu.entitaet = id
+                    neu.titel = nil
+                    // Was sich gefahrlos schalten lässt, bekommt gleich den Schalter.
+                    neu.darstellung = HomeAssistant.schaltbar.contains(String(id.prefix { $0 != "." })) ? "schalter" : nil
+                    kachel = neu
+                }
+            }
+            Section("Aussehen") {
+                titel
+                Picker("Darstellung", selection: text(\.darstellung)) {
+                    Text("Automatisch").tag("")
+                    ForEach(HAAnzeige.Form.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+                }
+                Text("Nur „Schalter“ schaltet beim Antippen.").font(.caption).foregroundStyle(.secondary)
+            }
+        case .uhr:
+            Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
+        case .kalender:
+            Section("Inhalt") { kalender }
+        case .termin:
+            Section("Inhalt") { kalender }
+            Section("Aussehen") { titel }
+        case .timer:
+            Section("Verhalten") {
+                Toggle("Pomodoro (25 Minuten Arbeit, 5 Pause)", isOn: schalter("pomodoro"))
+                Text("Ohne Pomodoro wählst Du die Zeit auf der Kachel. Das Zeichen oben rechts wechselt zur Stoppuhr.")
+                    .foregroundStyle(.secondary)
+            }
+            Section("Aussehen") { titel }
+        case .countdown:
+            Section("Inhalt") {
+                DatePicker("Zieltag", selection: Binding {
+                    Countdown.datum(kachel.datum) ?? Date()
+                } set: { kachel.datum = Countdown.text($0) }, displayedComponents: .date)
+                if kachel.datum == nil { Button("Heute übernehmen") { kachel.datum = Countdown.text(Date()) } }
+                Toggle("Jedes Jahr (Geburtstag, Jahrestag)", isOn: schalter("jaehrlich"))
+            }
+            Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "cyan") }
+        case .zwischenablage:
+            Section("Inhalt") {
+                Text("Antippen kopiert einen Eintrag erneut. Die Liste steht nur im Arbeitsspeicher; Einträge aus Passwortprogrammen, die als vertraulich markiert sind, fehlen.")
+                    .foregroundStyle(.secondary)
+            }
+            Section("Aussehen") { titel }
+        case .programme:
+            Section("Verhalten") { Text("Gedrückt halten beendet ein Programm, nach Rückfrage.").foregroundStyle(.secondary) }
+            Section("Aussehen") { titel }
+        case .downloads:
+            Section("Verhalten") { Text("Antippen öffnet, gedrückt halten zeigt die Datei im Finder.").foregroundStyle(.secondary) }
+            Section("Aussehen") { titel }
+        case .sicherungsstatus:
+            Section("Inhalt") {
+                LabeledContent("Statusdatei") { Text(kachel.datei ?? "DTBackup").lineLimit(1).truncationMode(.middle) }
+                Button("Andere Datei wählen …") { Dialog.nachher { statusdatei() } }
+                if kachel.datei != nil { Button("Wieder DTBackup") { kachel.datei = nil } }
+            }
+            Section("Aussehen") { titel }
+        case .abfahrten:
+            Section("Inhalt") { HaltestellenWahl(kachel: $kachel) }
+            Section("Aussehen") { titel }
+        case .spotify:
+            Section("Verhalten") {
+                Text("Antippen öffnet eine Liste oder spielt einen Titel. Gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Anmeldung unter „App → Module → Spotify“.")
+                    .foregroundStyle(.secondary)
+            }
+            Section("Aussehen") { titel }
+        case .regenradar, .luft:
+            Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
+            Section("Aussehen") { titel }
+        case .akku, .ton, .claude, .timemachine:
+            Section("Aussehen") { titel }
+        case .sqKachel:
+            Section("Inhalt") { kanal(hauptweg: "Hauptfader") }
+            Section("Verhalten") {
+                SQGestenWahl(tippen: regler.tippen, doppelt: regler.doppelt, halten: regler.halten,
+                             vorgabe: SQTaste(funktion: .pegel, art: regler.wrappedValue.art))
+            }
+            Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
+        case .sqFader:
+            Section("Inhalt") { kanal(hauptweg: "folgt der Ansicht") }
+            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt) }
+            Section("Aussehen") { titel; anzeigen; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
+        case .sqBank:
+            Section("Inhalt") {
+                Text("Einzelne Kanäle: in der Bank auf den Namen eines Zuges tippen.").font(.callout).foregroundStyle(.secondary)
+                bereiche
+            }
+            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt) }
+            Section("Aussehen") { anzeigen; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
+        case .sqBridge:
+            Section("Inhalt") { bereiche }
+            Section("Aussehen") { Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
+        case .sqAnsicht:
+            ansichten
+        case .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen:
+            Text("Dieses Modul folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
+        case .tasten:
+            tastenfeld
+        }
+    }
+
+    private var regler: Binding<SQRegler> {
+        Binding { kachel.sq ?? SQRegler() } set: { kachel.sq = $0 }
+    }
+
+    private func text(_ pfad: WritableKeyPath<Kachel, String?> & Sendable) -> Binding<String> {
+        Binding { kachel[keyPath: pfad] ?? "" } set: { kachel[keyPath: pfad] = $0.isEmpty ? nil : $0 }
+    }
+
+    private func statusdatei() {
+        let wahl = NSOpenPanel()
+        wahl.message = "Statusdatei des Backup-Programms wählen"
+        wahl.allowedContentTypes = [.json]
+        Dialog.vorn(wahl)
+        if wahl.runModal() == .OK, let url = wahl.url { kachel.datei = url.path }
+    }
+
+    private func schalter(_ wert: String) -> Binding<Bool> {
+        Binding { kachel.darstellung == wert } set: { kachel.darstellung = $0 ? wert : nil }
+    }
+
+    private var titel: some View {
+        TextField("Titel", text: text(\.titel), prompt: Text(
+            kachel.typ == .sqFader || kachel.typ == .sqKachel ? "Name vom Pult" : kachel.typ == .haWert ? "Name aus Home Assistant" : "ohne"))
+    }
+
+    private func messwert(_ name: String, _ pfad: WritableKeyPath<Kachel, String?>) -> some View {
+        ZielZeile(titel: name, wert: kachel[keyPath: pfad].flatMap { Messwerte.namen[$0] } ?? "keiner") {
+            let werte = messwerte.werte
+            if let id = ZielWahl.waehlen(store, vorher: kachel[keyPath: pfad].map { [$0] } ?? [], {
+                Zielquellen.messwerte(werte, titel: name + " wählen")
+            })?.first {
+                kachel[keyPath: pfad] = id
+            }
+        }
+    }
+
+    /// Höchstens zwei passen nebeneinander.
+    private var laufwerke: some View {
+        let pfade = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: .skipHiddenVolumes)?
+            .map(\.path) ?? []
+        let gewaehlt = kachel.laufwerke ?? []
+        // Nicht angeschlossene bleiben wählbar, um sie abzuwählen.
+        return ForEach(pfade + gewaehlt.filter { !pfade.contains($0) }, id: \.self) { pfad in
+            Toggle(pfad, isOn: Binding {
+                gewaehlt.contains(pfad)
+            } set: { an in
+                kachel.laufwerke = gewaehlt.filter { $0 != pfad } + (an ? [pfad] : [])
+            })
+            .disabled(gewaehlt.count >= 2 && !gewaehlt.contains(pfad))
+        }
+    }
+
+    @ViewBuilder private var kalender: some View {
+        let quelle = messwerte.kalender
+        if quelle.zugriff != .erlaubt {
+            Text("TouchDeck braucht die Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender.")
+        }
+        ForEach(quelle.kalender) { k in
+            Toggle(isOn: Binding {
+                kachel.kalender?.contains(k.id) ?? true
+            } set: { an in
+                var ids = kachel.kalender ?? quelle.kalender.map(\.id)
+                if an { ids.append(k.id) } else { ids.removeAll { $0 == k.id } }
+                kachel.kalender = ids
+            }) {
+                HStack {
+                    Circle().fill(k.farbe).frame(width: 10, height: 10)
+                    VStack(alignment: .leading) {
+                        Text(k.name)
+                        Text(k.konto).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .onAppear { quelle.starten() }
+    }
+
+    @ViewBuilder private func kanal(hauptweg: String) -> some View {
+        KanalFelder(art: regler.art, nummer: regler.nummer, zweiter: regler.zweiter, aux: regler.aux, hauptweg: hauptweg,
+                    gewaehlt: Binding { regler.wrappedValue.gewaehlt == true } set: { regler.wrappedValue.gewaehlt = $0 ? true : nil })
+    }
+
+    @ViewBuilder private var anzeigen: some View {
+        if kachel.typ == .sqFader { Toggle("EQ-Bild, Gate und Comp", isOn: regler.eq) } else { Toggle("EQ", isOn: regler.eq) }
+        Toggle("Gain-Regler", isOn: regler.gain)
+        Toggle("Pan-Regler", isOn: regler.pan)
+        Toggle("Pegelanzeige", isOn: regler.meter)
+        Toggle("Mute-Taste", isOn: regler.mute)
+    }
+
+    @ViewBuilder private var bereiche: some View {
+        // Wer hier Bereiche wählt, ersetzt die einzeln zugewiesenen Plätze.
+        let r = Binding { kachel.sq ?? SQRegler() } set: {
+            var neu = $0
+            if neu.bereiche != (kachel.sq ?? SQRegler()).bereiche { neu.plaetze = nil }
+            kachel.sq = neu
+        }
+        ForEach(r.wrappedValue.bereiche.indices, id: \.self) { i in
+            VStack(alignment: .leading) { bereich(r, i) }
+        }
+        Button("Bereich hinzufügen") { r.wrappedValue.bereiche.append(SQBereich()) }
+    }
+
+    @ViewBuilder private func bereich(_ regler: Binding<SQRegler>, _ i: Int) -> some View {
+        let b = Binding { i < regler.wrappedValue.bereiche.count ? regler.wrappedValue.bereiche[i] : SQBereich() }
+            set: { if i < regler.wrappedValue.bereiche.count { regler.wrappedValue.bereiche[i] = $0 } }
+        HStack {
+            Text("Abschnitt \(i + 1)").font(.headline)
+            Spacer()
+            Button("Entfernen", systemImage: "trash") { regler.wrappedValue.bereiche.remove(at: i) }.labelStyle(.iconOnly)
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), alignment: .leading)], alignment: .leading) {
+            ForEach(0..<SQLayer.namen.count, id: \.self) { n in
+                knopf("Layer " + SQLayer.namen[n], an: b.wrappedValue.ebene == n) { b.wrappedValue = SQBereich(ebene: n) }
+            }
+            knopf("Einzeln", an: b.wrappedValue.ebene == nil && b.wrappedValue.wahl != nil) {
+                if b.wrappedValue.wahl == nil {
+                    b.wrappedValue.wahl = b.wrappedValue.kanaele(sq).filter(\.hatSignal).map { SQPlatz($0) }
+                }
+                b.wrappedValue.ebene = nil
+            }
+            ForEach([(SQArt.input, "Eingänge"), (.fxreturn, "FX"), (.group, "Gruppen"), (.aux, "Aux"), (.lr, "LR"), (.matrix, "Matrix")], id: \.0) { art, name in
+                knopf(name, an: b.wrappedValue.ebene == nil && b.wrappedValue.wahl == nil && b.wrappedValue.art == art) {
+                    b.wrappedValue = SQBereich(art: art, von: 1, bis: min(art.anzahl, 12))
+                }
+            }
+        }
+        if b.wrappedValue.ebene == nil && b.wrappedValue.wahl != nil {
+            Text("\(b.wrappedValue.wahl?.count ?? 0) Kanäle – an der Meterbridge auf den Kopf des Abschnitts tippen, dann „Einzeln“.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        if b.wrappedValue.ebene == nil && b.wrappedValue.wahl == nil && b.wrappedValue.art != .lr {
+            Stepper("von \(b.wrappedValue.von)", value: b.von, in: 1...b.wrappedValue.art.anzahl)
+            Stepper("bis \(b.wrappedValue.bis)", value: b.bis, in: 1...b.wrappedValue.art.anzahl)
+        }
+    }
+
+    private func knopf(_ titel: String, an: Bool, _ aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            Text(titel).lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 30)
+                .background(RoundedRectangle(cornerRadius: 6).fill(an ? Color.accentColor : .gray.opacity(0.25)))
+                .foregroundStyle(an ? .white : .primary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var ansichten: some View {
+        let r = regler
+        Section("Inhalt") {
+            Stepper("Monitorwege: \(r.wrappedValue.mon)", value: r.mon, in: 0...12)
+            Stepper("FX-Sends: \(r.wrappedValue.fx)", value: r.fx, in: 0...4)
+            Toggle("FX-Geräte: alle belegten", isOn: Binding {
+                r.wrappedValue.geraete == nil
+            } set: { alle in
+                r.wrappedValue.geraete = alle ? nil : (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 }
+            })
+            if r.wrappedValue.geraete != nil {
+                ForEach(0..<SQFX.plaetze, id: \.self) { slot in
+                    Toggle("FX \(slot + 1)" + (sq.fxTyp(slot).map { "  " + SQFX.typName($0) } ?? ""), isOn: Binding {
+                        r.wrappedValue.geraete?.contains(slot) == true
+                    } set: { an in
+                        var liste = (r.wrappedValue.geraete ?? []).filter { $0 != slot }
+                        if an { liste.append(slot) }
+                        r.wrappedValue.geraete = liste.sorted()
+                    })
+                }
+            }
+        }
+        Section("Aussehen") {
+            Stepper("Tasten je Reihe: höchstens \(r.wrappedValue.proZeile)", value: r.proZeile, in: 3...12)
+            Toggle("Zweite Zeile mit Namen", isOn: r.namen)
+        }
+    }
+
+    @ViewBuilder private var tastenfeld: some View {
+        let spalten = Binding { kachel.tastenSpalten ?? 5 } set: { kachel.tastenSpalten = $0 }
+        let zeilen = Binding { kachel.tastenZeilen ?? 5 } set: { kachel.tastenZeilen = $0 }
+        let ab = Binding { (kachel.tastenAb ?? 0) + 1 } set: { kachel.tastenAb = $0 - 1 }
+        Section("Inhalt") {
+            Stepper("Beginnt bei Tastenzeile \(ab.wrappedValue)", value: ab, in: 1...20)
+            Text("Die Belegung bleibt je Platz erhalten; ein kleineres Feld blendet nur aus.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Aussehen") {
+            Stepper("Spalten: \(spalten.wrappedValue)", value: spalten, in: 1...10)
+            Stepper("Zeilen: \(zeilen.wrappedValue)", value: zeilen, in: 1...10)
+            // Kantenlänge auf dem 10″-Display: ein Rasterfeld ist etwa 6,4 × 4,6 mm groß.
+            let kante = min(Double(maasse.w) * 0.64 / Double(spalten.wrappedValue), Double(maasse.h) * 0.46 / Double(zeilen.wrappedValue))
+            if kante < 1.5 {
+                Text("Auf dem 10″-Display wären die Tasten nur etwa \(kante.formatted(.number.precision(.fractionLength(1)))) cm groß.")
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+}

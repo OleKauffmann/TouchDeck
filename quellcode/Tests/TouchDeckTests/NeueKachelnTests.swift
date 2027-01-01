@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+@testable import TouchDeck
+
+@Test func countdownUndTimer() throws {
+    var k = Calendar(identifier: .gregorian)
+    k.timeZone = .current
+    let heute = try #require(Countdown.datum("2027-01-01"))
+    let geburtstag = try #require(Countdown.datum("1990-03-01"))
+    let naechster = Countdown.naechstes(geburtstag, jaehrlich: true, heute: heute, kalender: k)
+    #expect(Countdown.text(naechster) == "2027-03-01")
+    #expect(Countdown.tage(naechster, heute: heute, kalender: k) == 59)
+    #expect(Countdown.naechstes(geburtstag, jaehrlich: false, heute: heute, kalender: k) == geburtstag)
+    #expect(Countdown.naechstes(heute, jaehrlich: true, heute: heute + 3600, kalender: k) == heute)
+    #expect(Zeitnehmer.text(299.2) == "5:00")
+    #expect(Zeitnehmer.text(3725) == "1:02:05")
+    #expect(Zeitnehmer.minuten(pause: true, runden: 4) == 15)
+    #expect(Zeitnehmer.minuten(pause: true, runden: 1) == 5)
+}
+
+@Test func zwischenablageOhneVertrauliches() {
+    var liste = Zwischenablage.aufnehmen("a", typen: [], in: [])
+    liste = Zwischenablage.aufnehmen("b", typen: [], in: liste)
+    liste = Zwischenablage.aufnehmen("a", typen: [], in: liste)
+    #expect(liste.map(\.text) == ["a", "b"])
+    #expect(Zwischenablage.aufnehmen("geheim", typen: ["org.nspasteboard.ConcealedType"], in: liste) == liste)
+    #expect(Zwischenablage.aufnehmen("  \n", typen: [], in: liste) == liste)
+}
+
+@Test func verbraucherFassenHilfsprozesseZusammen() {
+    let v = Verbraucher.lesen("""
+      2.0   1000 /Applications/Safari.app/Contents/MacOS/Safari
+      3.5   2000 /Applications/Safari.app/Contents/XPCServices/x.xpc/Contents/MacOS/Web Inhalt
+      1.0    500 /usr/libexec/dienst
+    """).sorted { $0.cpu > $1.cpu }
+    #expect(v.map(\.name) == ["Safari", "dienst"])
+    #expect(v[0].cpu == 5.5 && v[0].ram == 3000 * 1024)
+}
+
+@Test func timeMachineNimmtDasNeuesteZiel() {
+    let alt = Date(timeIntervalSince1970: 1000), neu = Date(timeIntervalSince1970: 2000)
+    let s = TimeMachineStand.lesen(["Destinations": [["SnapshotDates": [alt]],
+                                                     ["LastKnownVolumeName": "TM", "SnapshotDates": [neu, alt]]]])
+    #expect(s == TimeMachineStand(ziel: "TM", letzte: neu))
+    #expect(TimeMachineStand.lesen([:]) == nil)
+}
+
+@Test func radarUndLuft() throws {
+    let jetzt = try #require(ISO8601DateFormatter().date(from: "2027-01-01T08:00:00Z"))
+    let antwort: [String: Any] = ["radar": [
+        ["timestamp": "2027-01-01T07:00:00+00:00", "precipitation_5": [[NSNumber(value: 9)]]],
+        ["timestamp": "2027-01-01T08:00:00+00:00", "precipitation_5": [[NSNumber(value: 0)]]],
+        ["timestamp": "2027-01-01T08:05:00+00:00", "precipitation_5": [[NSNumber(value: 50)]]],
+    ]]
+    let werte = try #require(Regenwert.lesen(antwort, jetzt: jetzt))
+    #expect(werte.map(\.staerke) == [0, 6])
+    #expect(Regenwert.satz(werte).hasPrefix("Regen ab"))
+    let luft = try #require(Luft.lesen(["current": ["european_aqi": NSNumber(value: 22), "grass_pollen": NSNumber(value: 60),
+                                                    "birch_pollen": NSNumber(value: 0)]]))
+    #expect(luft.index == 22 && luft.mitPollen)
+    #expect(luft.pollen == [Luft.Pollen(name: "Gräser", menge: 60)])
+    #expect(Luft.pollenstufe(60) == "hoch")
+}
+
+@Test func backupStatus() throws {
+    let s = try #require(Sicherungsstatus.lesen(Data(#"{"zustand":"ok","letzterErfolg":"2027-01-01T09:00:00+01:00","gueltigTage":8}"#.utf8)))
+    let erfolg = try #require(s.letzterErfolg)
+    #expect(s.lage(erfolg + 86400) == .gut)
+    #expect(s.lage(erfolg + 9 * 86400) == .ueberfaellig)
+    var l = s
+    (l.zustand, l.beginn) = ("laeuft", erfolg)
+    #expect(l.lage(erfolg + 3600) == .laeuft && l.lage(erfolg + 13 * 3600) == .abgebrochen)
+    #expect(Sicherungsstatus.lesen(Data("{}".utf8)) == nil)
+}
+
+@Test func abfahrtenLesen() throws {
+    let a = try #require(Abfahrt.lesen(["stopTimes": [[
+        "displayName": "U5", "headsign": "Ziel", "routeColor": "7e5330",
+        "place": ["departure": "2027-01-01T08:57:00Z", "scheduledDeparture": "2027-01-01T08:55:00Z"],
+    ]]]))
+    #expect(a.count == 1 && a[0].linie == "U5" && a[0].zeit.timeIntervalSince(a[0].plan) == 120)
+    #expect(Abfahrt.haltestellen([["type": "STOP", "id": "x", "name": "Markt", "country": "DE"], ["type": "ADDRESS"]]).map(\.id) == ["x"])
+}
+
+@Test func spotifyAnmeldungUndListen() {
+    // Sollwert mit Python (hashlib, base64) berechnet.
+    #expect(SpotifyWeb.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1r_wW1gFWFOEjXk") == "Ky8332pnMcxOtU8BbGwGcPXBrakkfCNuM6OSn-iKuBY")
+    let a = SpotifyWeb.antwort("GET /callback?code=abc&state=z HTTP/1.1\r\nHost: x")
+    #expect(a?.code == "abc" && a?.zustand == "z")
+    #expect(SpotifyWeb.antwort("GET /favicon.ico HTTP/1.1") == nil)
+    let liste = SpotifyWeb.eintraege([["album": ["uri": "spotify:album:1", "name": "A", "artists": [["name": "K"]]]],
+                                      NSNull(), ["item": ["uri": "spotify:track:2", "name": "T"]]])
+    #expect(liste.map(\.art) == ["album", "track"] && liste[0].unter == "K")
+}

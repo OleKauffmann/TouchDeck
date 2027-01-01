@@ -1,0 +1,128 @@
+## Erste Schritte {#start}
+TouchDeck ist ein Dashboard mit Tastenfeld: links Kacheln mit Werten, rechts Tasten, die Programme starten oder Aktionen auslösen.
+
+- **Bearbeiten** (oben rechts) ändert die Anordnung und die Tasten.
+- **Menü** (oben rechts oder das Symbol in der Menüleiste) wechselt das Layout und öffnet Einstellungen und Hilfe.
+- Neue Installationen beginnen mit dem Layout „Standard“: Prozessor, Arbeitsspeicher, Netzwerk, Speicher, Wetter und zwölf Tasten für Programme, die jeder Mac mitbringt. Wer TouchDeck schon länger nutzt, fügt es unter **Einstellungen → Bibliothek und Layouts** hinzu.
+
+## Einrichtung und Bildschirm {#einrichtung}
+Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über **Menü → Einrichtung** oder **Einstellungen**.
+
+- **Bildschirm:** TouchDeck öffnet auf dem gewählten Bildschirm, auch wenn er erst nach dem Start bereit ist. Im Format „hochkant“ füllt das Fenster ihn aus.
+- **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
+- **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
+- **Vollbild:** Der Knopf „Vollbild“ in der Titelleiste (oder im Menü) füllt den ganzen Bildschirm, ohne Titel- und Menüleiste. Mit **Im Vollbild starten** bleibt das so. Im Vollbild stehen oben rechts im Deck drei kleine Zeichen: **Bearbeiten** (Stift), **Vollbild beenden** (Pfeile, nur jetzt oder dauerhaft) und **Menü** (Zahnrad).
+
+## Touch-Bedienung {#touch}
+Wähle unter **Einstellungen → Bildschirm** den Touch-Monitor. TouchDeck liest den Touchscreen dann selbst und legt Berührungen auf diesen Bildschirm, solange es läuft.
+
+Dafür braucht TouchDeck zwei Freigaben von macOS: **Eingabeüberwachung** und **Bedienungshilfen**. Fehlt eine, zeigt der Abschnitt „Bildschirm“ sie mit einem Knopf zum Öffnen. Danach TouchDeck neu starten.
+
+**Der Schalter steht auf „an“, aber es geht nicht:** Dann ist der Eintrag veraltet. Wähle „Freigaben zurücksetzen und neu starten“ und erteile beide Freigaben neu.
+
+Erprobt ist die Touch-Bedienung mit einem 10″-Display mit WingCool-Touch („T16PB“), dort auch mit mehreren Fingern. Andere USB-Touchscreens werden erkannt, sind aber noch nicht an echten Geräten geprüft.
+
+## Bearbeiten {#bearbeiten}
+Die Einstellungen der App (oben links „App“) sind in Seiten gegliedert: Bildschirm, Allgemein, Wetter, Module, Bibliothek und Layouts, Sicherung. **+ Neu** ordnet die Kacheln in Gruppen.
+
+Im Bearbeiten-Modus sind alle Geräte gesperrt, es wird nichts geschaltet.
+
+- **Antippen** wählt einen Baustein oder eine Taste; rechts (hochkant: links) erscheinen die Einstellungen.
+- **Ziehen** verschiebt, der Griff unten rechts ändert die Größe.
+- **+ Neu** fügt eine Kachel hinzu. Die Pfeile nehmen Schritte zurück.
+- Die Taste **Entfernen** (oder Rücktaste) löscht das gewählte Modul, bei gewählter Taste deren Belegung. Rückgängig holt es zurück.
+- **Fertig** übernimmt, **Verwerfen** stellt den Stand vor dem Bearbeiten wieder her.
+
+## Tasten {#tasten}
+Im Bearbeiten-Modus eine Taste antippen und eine Art wählen: Programm, Datei oder Ordner, Webseite, Tastenkürzel, Text, Medien, Layout wechseln, Tastenordner, Seiten oder eine Sequenz aus mehreren Schritten.
+
+- Tasten lassen sich kopieren und in der **Bibliothek** speichern.
+- Ordner enthalten oben links die Taste „Zurück“.
+- Für Medientasten, Kürzel und Text fragt macOS nach den Bedienungshilfen.
+
+**Symbole:** Unter „Aussehen → Symbol wählen“ stehen über 15.000 Zeichen bereit: SF Symbols, Material Design Icons und Markenlogos. Sie sind gegliedert (Smart Home, Medien, Technik, Büro …), die Suche versteht deutsche und englische Wörter, und die Farbe wählst Du je Taste. Bei Home-Assistant-Tasten lässt sich das dort vergebene Symbol übernehmen. „Eigenes Bild wählen“ nimmt weiterhin eine Bilddatei.
+
+## Seiten {#seiten}
+Ein Layout kann mehrere Seiten haben. Jede Seite ist die ganze Fläche mit eigenen Modulen und eigenen Tasten, etwa vorn das Dashboard und dahinter das Mischpult.
+
+- **Wechseln:** waagrecht wischen (Finger oder Maus), die Punktleiste unten antippen oder eine Taste „Seite vor“ bzw. „Seite zurück“ belegen. Auf Fadern, Reglern und Schaltern wechselt Wischen die Seite nicht; dort nimmst Du die Leiste.
+- **Neue Seite** (beim Bearbeiten unter „+ Neu“ oder ohne Auswahl unter „Seiten“): leer, Kopie dieser Seite oder SQ Mischen.
+- **Seite importieren** (an denselben Stellen): aus einem anderen Layout, einer Vorlage oder einer Sicherungsdatei. Hat die Quelle mehrere Seiten, wählst Du aus, welche.
+- Dort lassen sich Seiten auch umsortieren und löschen.
+- **Für alle Seiten:** beim Bearbeiten ein Modul wählen und „Auf allen Seiten zeigen“ einschalten. Es steht dann überall an derselben Stelle; ein solches Tastenfeld hat auch überall dieselben Tasten.
+- Frühere Tastenseiten sind jetzt ganze Seiten mit denselben Modulen. Die alte Einrichtung bleibt als `config-v3.json` neben der neuen liegen.
+
+## Layouts und Sicherung {#layouts}
+Mehrere Anordnungen nebeneinander, jede mit eigenen Tasten. Wechseln über das Menü oder eine Taste.
+
+- Beim Bearbeiten ohne Auswahl: Name, Format (8:3, 16:9, 16:10, frei, hochkant), neues Layout, Vorlagen.
+- **Einstellungen → Sicherung** schreibt alles in eine Datei. Zugangsdaten stehen nicht darin; Texttasten stehen im Klartext darin.
+
+Das Format **hochkant** passt ein Layout an ein gedrehtes Display an: Die Kacheln bleiben oben, Tasten und Fader rücken darunter.
+
+## Kacheln {#kacheln}
+Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwerke; Wetter mit Vorhersage, Sonnenverlauf und Mondphase; Uhr, Kalender und Termine, Akku und Ton.
+
+## Timer und Countdown {#timer}
+**Timer:** Zeit mit 5, 10, 25 oder ±1 Minute wählen, dann ▶. Am Ende läutet er eine halbe Minute und blinkt, bis Du ihn antippst. Er läuft auch auf anderen Seiten weiter, aber nicht über das Beenden von TouchDeck hinaus. Das Zeichen oben rechts wechselt zur Stoppuhr. Beim Bearbeiten lässt sich **Pomodoro** wählen.
+
+**Countdown:** Beim Bearbeiten den Zieltag wählen, auf Wunsch jedes Jahr.
+
+## Mac-Kacheln {#mac}
+- **Zwischenablage:** die letzten 20 kopierten Texte; Antippen kopiert erneut, dann wie gewohnt einfügen. Nichts wird gespeichert, als vertraulich markierte Passwörter fehlen. Fragt macOS nach dem Zugriff auf die Zwischenablage, erlaube ihn.
+- **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage.
+- **Time Machine:** letzte Sicherung; ab drei Tagen rot. Antippen öffnet die Einstellungen.
+- **Downloads:** die neuesten Dateien; Antippen öffnet, gedrückt halten zeigt sie im Finder.
+
+## Quellcode {#quellcode}
+TouchDeck ist quelloffen (MIT-Lizenz): [github.com/dressler-apps/TouchDeck](https://github.com/dressler-apps/TouchDeck).
+
+## Abfahrten {#abfahrten}
+Beim Bearbeiten die Haltestelle suchen. Die Kachel zeigt die nächsten Abfahrten, mit Verspätung, soweit der Verkehrsbetrieb sie meldet. Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetMap.
+
+## Spotify-Bibliothek {#spotify}
+Braucht Spotify Premium und die Spotify-App auf dem Mac. Einmal unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, Client-ID in TouchDeck übernehmen und anmelden.
+
+Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Für die Suche braucht es eine Tastatur. Spotify liefert je Art höchstens 10 Treffer.
+
+## Backup-Status {#backup}
+Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung` und `gueltigTage`.
+
+## Regenradar, Luft und Pollen {#draussen}
+Beide gelten für den Wetterort. Das **Regenradar** zeigt als Balken den Niederschlag der nächsten zwei Stunden (Radar des DWD, nur Deutschland und Umgebung). **Luft und Pollen** zeigt den europäischen Luftqualitätsindex (kleiner ist besser) und, in Europa, den Pollenflug. Es sind Modellwerte, keine Messung vor Deiner Tür.
+
+## Wetter und Drohnenwetter {#wetter}
+Ort und Vorhersagetage gelten für alle Wetterkacheln.
+
+**Tagesverlauf:** Unter den Tagen steht Stunde für Stunde, wie das Wetter wird: Lage, Temperatur, Sonnenschein (gelber Balken, ab einer Viertelstunde auch eine Sonne im Symbol), Regenrisiko und -menge, Wind und Böen in km/h. Ohne Auswahl ist es der heutige Tag; tippe auf einen anderen Tag, um dessen Verlauf zu sehen. Nach zwei Minuten zeigt die Kachel wieder heute. Vergangene Stunden sind abgeblendet, die laufende ist hervorgehoben. Mit dem Modul Drohnenwetter zeigt ein Strich unter jeder Stunde die Flugampel. In schmalen Kacheln fasst eine Spalte zwei oder drei Stunden zusammen; in sehr kleinen entfällt der Verlauf. Jede Wetterkachel lässt sich beim Bearbeiten auf **Allgemeines Wetter** stellen.
+
+Mit dem Modul **Drohnenwetter** zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Grenzwerte stehen unter „Wetter → Flugampel“. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
+
+## Module {#module}
+Unter **Einstellungen → Module** schaltest Du Home Assistant, Mischpult, Claude, Spotify, Teams und Drohnenwetter ein oder aus. Ein ausgeschaltetes Modul erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
+
+## Home Assistant {#homeassistant}
+Modul einschalten, Adresse eintragen und mit Benutzername und Passwort anmelden, bei Bedarf mit Zwei-Faktor-Code. Das Passwort wird nicht gespeichert, nur das Anmelde-Token. Alternativ geht ein langlebiges Zugriffstoken.
+
+Das Token liegt in einer eigenen Datei der App, die nur Dein Benutzerkonto lesen darf. Bei einer Adresse mit http:// gehen die Anmeldedaten unverschlüsselt durchs Netzwerk.
+
+Licht, Steckdosen, Schalter, Ventilatoren, Szenen, Skripte und Knöpfe lassen sich schalten, alles andere wird nur angezeigt.
+
+- **Token abgelehnt** oder **Anmeldung abgelaufen:** neu anmelden.
+- **keine Verbindung:** Adresse und Netzwerk prüfen.
+
+## Mischpult Allen & Heath SQ {#sq}
+Modul einschalten und die IP-Adresse des Pults eintragen oder **Im Netz suchen**. Eine Anmeldung ist nicht nötig.
+
+Fader mit Pegelanzeige, Mutes, Szenen, SoftKeys, EQ und Player. Befehle werden nur an Pulte mit Firmware 1.6.3 bis 1.6.5 gesendet (Player-Befehle nicht an 1.6.5).
+
+## Claude-Verbrauch {#claude}
+Zeigt die Auslastung eines Claude-Abos. Dazu liest TouchDeck, nur wenn die Kachel verwendet wird, das Anmelde-Token von Claude Code aus dem Schlüsselbund und fragt damit api.anthropic.com ab.
+
+## Berechtigungen {#rechte}
+Je nach Funktion fragt macOS nach: Bedienungshilfen (Tastenkürzel, Text, Medientasten, Touch), Eingabeüberwachung (Touch), Automation (Spotify), Kalender (nur lesend) und lokales Netzwerk.
+
+## Updates und Support {#updates}
+TouchDeck sucht beim Start und alle sechs Stunden nach Updates. Lehnst Du eine Version ab, wird sie nicht erneut angeboten; installieren kannst Du sie über **Menü → Nach Updates suchen**.
+
+Fragen, Fehler und Wünsche: die Knöpfe unten in diesem Fenster.

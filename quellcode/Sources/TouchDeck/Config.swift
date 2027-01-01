@@ -1,0 +1,266 @@
+import Foundation
+
+/// Inhalt von config.json. Schlüssel sind bewusst deutsch, weil die Datei von Hand bearbeitet werden kann.
+struct Config: Codable, Equatable {
+    static let aktuelleVersion = 4
+
+    var version = aktuelleVersion
+    var animationen = true
+    /// Fenster über anderen Programmen halten, wie das virtuelle Deck.
+    var immerImVordergrund = true
+    /// Beim Start den ganzen Bildschirm füllen, ohne Titel- und Menüleiste.
+    var vollbild = false
+    /// Anordnungen der linken Seite und welche gerade gezeigt wird.
+    var layouts: [Layout]
+    var aktivesLayout = "" {
+        didSet { if aktivesLayout != oldValue { aktiveSeite = 0 } }
+    }
+    /// Gezeigte Seite des Layouts, ab 0.
+    var aktiveSeite = 0
+    /// Selbst gesicherte Vorlagen.
+    var vorlagen: [Layout] = []
+    var wetterOrt = ""
+    /// Bildschirm für Fenster und Touch; `nil`: noch nie gewählt, leer: beliebig.
+    var bildschirm: String?
+    /// Adresse von Home Assistant; das Token liegt daneben in einer eigenen Datei.
+    var haAdresse = ""
+    /// IP-Adresse des Mischpults Allen & Heath SQ.
+    var sqAdresse = ""
+    /// Client-ID der eigenen Spotify-App (kein Geheimnis); das Token liegt daneben.
+    var spotifyClientID = ""
+    /// 3, 5 oder 7 Tage Vorhersage.
+    var wetterTage = 7
+    var flug = Fluggrenzen()
+    /// Flugampel und Kp-Wert in der Wetterkachel.
+    var drohnenwetter = true
+    /// Ausgeschaltete Module (`Modul`); leer: alle an.
+    var ohneModule: [String] = []
+    /// Frühere gemeinsame Tastenbelegung; gilt nur für Layouts ohne eigene.
+    var seiten = Tastenplan.standard
+    /// Gespeicherte Tasten und Module.
+    var bibliothek: [Bibliothekseintrag] = []
+    /// Auswahl: Sterne und zuletzt Gewähltes.
+    var favoriten: [Zielverweis] = []
+    var zuletzt: [Zielverweis] = []
+
+    /// Die Tasten des gezeigten Layouts, eine oder mehrere Seiten.
+    var tasten: [Tastenfeld] {
+        get { layout.tasten ?? seiten }
+        set { layoutAendern { $0.tasten = newValue } }
+    }
+
+    /// Die gezeigte Seite des Layouts: seine Module und Tasten sind die dieser Seite.
+    var layout: Layout { grundLayout.blatt(aktiveSeite) }
+
+    /// Das Layout mit allen Seiten.
+    var grundLayout: Layout {
+        layouts.first { $0.id == aktivesLayout } ?? layouts.first ?? Layout(name: "Leer")
+    }
+
+    /// Alle Kacheln des gezeigten Layouts.
+    var kacheln: [Kachel] { layout.bausteine.map(\.kachel) }
+
+    /// Was zu sehen sein kann: auch Ersatzmodule und das Ersatzlayout, damit deren Werte gelesen werden.
+    var moeglicheKacheln: [Kachel] {
+        (grundLayout.alleSeiten.flatMap(\.bausteine) + (grundLayout.gemeinsam ?? []) + (ersatzLayout?.blatt(0).bausteine ?? [])).flatMap { [$0.kachel] + [$0.ersatz].compactMap { $0 } }
+    }
+
+    private var ersatzLayout: Layout? { layouts.first { $0.id == layout.ohnePult && $0.id != layout.id } }
+
+    /// Die Anordnung, die bei fehlendem Mischpult zu sehen ist.
+    var ohneMischpult: Layout { ((aktiveSeite == 0 ? ersatzLayout?.blatt(0) : nil) ?? layout).ohneMischpult() }
+
+    /// Ändert die gezeigte Seite (samt Name und Einstellungen des Layouts).
+    mutating func layoutAendern(_ aendern: (inout Layout) -> Void) {
+        let seite = aktiveSeite
+        grundAendern { l in
+            var blatt = l.blatt(seite)
+            aendern(&blatt)
+            l.blattSetzen(seite, blatt)
+        }
+    }
+
+    /// Ändert das Layout als Ganzes, mit allen Seiten.
+    mutating func grundAendern(_ aendern: (inout Layout) -> Void) {
+        if let i = layouts.firstIndex(where: { $0.id == grundLayout.id }) { aendern(&layouts[i]) }
+    }
+
+    /// Frühere Fassung (Version 1): Profile mit drei Zeilen.
+    struct Profil: Codable, Equatable {
+        var name: String
+        var zeilen: [[Kachel]]
+    }
+
+    static let standard = mitEigenenTasten(Config(layouts: ausProfilen([Profil(name: "Übersicht", zeilen: [
+        [
+            Kachel(typ: .sensor, titel: "CPU", haupt: "cpu.last", zweit: "cpu.temperatur", farbe: "cyan"),
+            Kachel(typ: .sensor, titel: "GPU", haupt: "gpu.last", zweit: "gpu.temperatur", farbe: "violett"),
+            Kachel(typ: .sensor, titel: "RAM", haupt: "ram.belegt", zweit: "ram.druck", farbe: "orange"),
+            Kachel(typ: .sensor, titel: "Mac Strom", haupt: "mac.leistung", zweit: "mac.luefter", farbe: "pink"),
+            Kachel(typ: .sensor, titel: "Netzwerk", haupt: "netz.empfang", zweit: "netz.senden", farbe: "gruen"),
+            Kachel(typ: .laufwerke, titel: "Speicher", laufwerke: ["/"]),
+        ],
+        [Kachel(typ: .wetter)],
+        [
+            Kachel(typ: .uhr, titel: "Uhr"),
+            Kachel(typ: .akku),
+        ],
+    ])])))
+
+    /// Was eine neue Installation bekommt: nur das Standard-Layout, ohne Drohnenwetter.
+    static var erststart: Config {
+        var c = Config(layouts: [Layout.standardProfil()])
+        c.seiten = c.layouts[0].tasten ?? c.seiten
+        for modul in Modul.allCases { c.schalten(modul, false) }
+        c.wetterOrt = ortDerZeitzone(TimeZone.current.identifier)
+        return c
+    }
+
+    /// „Europe/Berlin“ → „Berlin“: ein brauchbarer Anfang für das Wetter, ohne nach dem Standort zu fragen.
+    static func ortDerZeitzone(_ zone: String) -> String {
+        let teile = zone.split(separator: "/")
+        guard teile.count > 1, teile[0] != "Etc" else { return "" }
+        return teile.last!.replacingOccurrences(of: "_", with: " ")
+    }
+
+    private static func mitEigenenTasten(_ config: Config) -> Config {
+        var c = config
+        for i in c.layouts.indices {
+            c.layouts[i].tasten = c.seiten
+            c.layouts[i] = c.layouts[i].mitGanzenSeiten()
+        }
+        return c
+    }
+
+    /// Feste Kennungen, damit die Standardanordnung bei jedem Start gleich ist.
+    static func ausProfilen(_ profile: [Profil]) -> [Layout] {
+        var layouts = profile.map { Layout(name: $0.name, bausteine: Raster.ausZeilen($0.zeilen) + [Raster.tastenfeld()]) }
+        layouts.append(Raster.mischen())
+        for i in layouts.indices {
+            layouts[i].id = "layout-\(i + 1)"
+            for j in layouts[i].bausteine.indices { layouts[i].bausteine[j].id = "baustein-\(i + 1)-\(j + 1)" }
+        }
+        return layouts
+    }
+}
+
+extension Config {
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        guard version <= Self.aktuelleVersion else {
+            throw DecodingError.dataCorruptedError(forKey: .version, in: c,
+                debugDescription: "Version \(version) ist neuer als diese App (\(Self.aktuelleVersion))")
+        }
+        animationen = try c.decodeIfPresent(Bool.self, forKey: .animationen) ?? true
+        immerImVordergrund = try c.decodeIfPresent(Bool.self, forKey: .immerImVordergrund) ?? true
+
+        vollbild = try c.decodeIfPresent(Bool.self, forKey: .vollbild) ?? false
+        aktivesLayout = try c.decodeIfPresent(String.self, forKey: .aktivesLayout) ?? ""
+        vorlagen = try c.decodeIfPresent([Layout].self, forKey: .vorlagen) ?? []
+        if let l = try c.decodeIfPresent([Layout].self, forKey: .layouts), !l.isEmpty {
+            layouts = l
+        } else {
+            let alt = try decoder.container(keyedBy: AlteSchluessel.self)
+            let profile = try alt.decode([Profil].self, forKey: .profile)
+            let aktiv = try alt.decodeIfPresent(String.self, forKey: .aktivesProfil)
+            layouts = Self.ausProfilen(profile)
+            if let i = profile.firstIndex(where: { $0.name == aktiv }) { aktivesLayout = layouts[i].id }
+        }
+        version = Self.aktuelleVersion
+        wetterOrt = try c.decodeIfPresent(String.self, forKey: .wetterOrt) ?? ""
+        bildschirm = try c.decodeIfPresent(String.self, forKey: .bildschirm)
+        haAdresse = try c.decodeIfPresent(String.self, forKey: .haAdresse) ?? ""
+        wetterTage = try c.decodeIfPresent(Int.self, forKey: .wetterTage) ?? 7
+        sqAdresse = try c.decodeIfPresent(String.self, forKey: .sqAdresse) ?? ""
+        spotifyClientID = try c.decodeIfPresent(String.self, forKey: .spotifyClientID) ?? ""
+        flug = try c.decodeIfPresent(Fluggrenzen.self, forKey: .flug) ?? Fluggrenzen()
+        drohnenwetter = try c.decodeIfPresent(Bool.self, forKey: .drohnenwetter) ?? true
+        ohneModule = try c.decodeIfPresent([String].self, forKey: .ohneModule) ?? []
+        seiten = try c.decodeIfPresent([Tastenfeld].self, forKey: .seiten) ?? Tastenplan.standard
+        if seiten.isEmpty { seiten = [[:]] }
+        // Bisher galten die Tasten für alle: Jedes Layout bekommt davon seine eigene Kopie.
+        for i in layouts.indices where layouts[i].tasten == nil { layouts[i].tasten = seiten }
+        layouts = layouts.map { $0.mitGanzenSeiten() }
+        vorlagen = vorlagen.map { $0.mitGanzenSeiten() }
+        aktiveSeite = try c.decodeIfPresent(Int.self, forKey: .aktiveSeite) ?? 0
+        bibliothek = try c.decodeIfPresent([Bibliothekseintrag].self, forKey: .bibliothek) ?? []
+        favoriten = try c.decodeIfPresent([Zielverweis].self, forKey: .favoriten) ?? []
+        zuletzt = try c.decodeIfPresent([Zielverweis].self, forKey: .zuletzt) ?? []
+    }
+}
+
+struct Kachel: Codable, Equatable {
+    enum Typ: String, Codable {
+        case sensor, laufwerke, wetter, termin, haWert, uhr, claude, sqFader, sqBridge, sqAnsicht, sqBank, sqKachel, sqFXWahl, sqFX, sqSoftKeys, sqPlayer, sqMehrspur, sqSzenen, kalender, tasten, akku, ton,
+             timer, countdown, zwischenablage, programme, timemachine, downloads, regenradar, luft,
+             sicherungsstatus, abfahrten, spotify
+
+        var brauchtPult: Bool { rawValue.hasPrefix("sq") }
+    }
+
+    var typ: Typ
+    /// Kachelbreite 1×, 2× oder 3×.
+    var breite: Int = 1
+    var titel: String?
+    var haupt: String?
+    var zweit: String?
+    var farbe: String?
+    var laufwerke: [String]?
+    var entitaet: String?
+    /// Countdown: Zieltag als JJJJ-MM-TT.
+    var datum: String?
+    /// Backup-Status: Pfad der Statusdatei; ohne Angabe die von DTBackup.
+    var datei: String?
+    /// Abfahrten: Kennung der Haltestelle bei Transitous.
+    var haltestelle: String?
+    /// HA-Wert: ring, zahl, status oder schalter; leer = automatisch.
+    /// Wetter: „allgemein“ zeigt nie Flugampel, Kp-Wert und goldene Stunde.
+    /// Timer: „pomodoro“. Countdown: „jaehrlich“.
+    var darstellung: String?
+    var sq: SQRegler?
+    /// Termine und Monatsblatt: gewählte Kalender; ohne Angabe alle.
+    var kalender: [String]?
+    /// Tastenfeld: Spalten, Zeilen und erste gezeigte Zeile (0 = oben).
+    var tastenSpalten: Int?
+    var tastenZeilen: Int?
+    var tastenAb: Int?
+    /// Herkunft aus der Bibliothek.
+    var vorlage: String?
+
+    /// Relative Breite in der Zeile. Termin und Laufwerke sind wie im Entwurf etwas breiter.
+    var gewicht: Double {
+        let basis: Double = switch typ {
+        case .laufwerke: 1.15
+        case .termin, .claude: 1.7
+        default: 1
+        }
+        return basis * Double(min(max(breite, 1), 3))
+    }
+}
+
+extension Kachel {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        typ = try c.decode(Typ.self, forKey: .typ)
+        breite = try c.decodeIfPresent(Int.self, forKey: .breite) ?? 1
+        titel = try c.decodeIfPresent(String.self, forKey: .titel)
+        haupt = try c.decodeIfPresent(String.self, forKey: .haupt)
+        zweit = try c.decodeIfPresent(String.self, forKey: .zweit)
+        farbe = try c.decodeIfPresent(String.self, forKey: .farbe)
+        laufwerke = try c.decodeIfPresent([String].self, forKey: .laufwerke)
+        entitaet = try c.decodeIfPresent(String.self, forKey: .entitaet)
+        datum = try c.decodeIfPresent(String.self, forKey: .datum)
+        datei = try c.decodeIfPresent(String.self, forKey: .datei)
+        haltestelle = try c.decodeIfPresent(String.self, forKey: .haltestelle)
+        darstellung = try c.decodeIfPresent(String.self, forKey: .darstellung)
+        sq = try c.decodeIfPresent(SQRegler.self, forKey: .sq)
+        kalender = try c.decodeIfPresent([String].self, forKey: .kalender)
+        tastenSpalten = try c.decodeIfPresent(Int.self, forKey: .tastenSpalten)
+        tastenZeilen = try c.decodeIfPresent(Int.self, forKey: .tastenZeilen)
+        tastenAb = try c.decodeIfPresent(Int.self, forKey: .tastenAb)
+        vorlage = try c.decodeIfPresent(String.self, forKey: .vorlage)
+    }
+}

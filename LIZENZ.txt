@@ -1,29 +1,13 @@
 TouchDeck – Lizenz
 
-Copyright (c) 2026 dressler-apps. Alle Rechte vorbehalten.
-https://dressler-apps.github.io/TouchDeck/
-
-TouchDeck wird kostenlos zur Verfügung gestellt.
-
-Erlaubt ist:
-  - die Nutzung, privat wie beruflich, auf beliebig vielen eigenen Rechnern;
-  - die Weitergabe an andere, sofern sie kostenlos und unverändert erfolgt
-    (vollständiges Programmpaket).
-
-Nicht erlaubt ist:
-  - TouchDeck zu verkaufen, zu vermieten oder gegen Entgelt weiterzugeben;
-  - das Programm zu verändern, zu dekompilieren oder zurückzuentwickeln, soweit
-    das Gesetz oder die Lizenzen der Fremdbestandteile dies nicht gestatten.
-
-Haftung
-TouchDeck wird unentgeltlich überlassen. Gehaftet wird nur für Vorsatz und grobe
-Fahrlässigkeit, nach dem Produkthaftungsgesetz sowie bei Verletzung von Leben,
-Körper oder Gesundheit. Eine darüber hinausgehende Gewährleistung oder Haftung,
-insbesondere für Datenverlust, besteht nicht.
+TouchDeck ist quelloffen und steht unter der MIT-Lizenz (Datei LICENSE).
+Quellcode: https://github.com/dressler-apps/TouchDeck/tree/main/quellcode
 
 Datenschutz
-TouchDeck hat kein eigenes Konto und keine Statistik. Abgerufen werden Wetterdaten (Bright Sky, Open-Meteo, NOAA; dafür werden die Koordinaten des Wetterorts übertragen), die Ortssuche von Apple sowie die Dienste, die Du selbst einrichtest.
+TouchDeck hat kein eigenes Konto und keine Statistik. Abgerufen werden Wetter-, Radar- und Luftdaten (Bright Sky,
+Open-Meteo, NOAA; dafür werden die Koordinaten des Wetterorts übertragen), die Ortssuche von Apple, Abfahrten und
+Haltestellensuche (Transitous; übertragen werden Suchtext bzw. Haltestelle) sowie die Dienste, die Du selbst
+einrichtest, etwa Home Assistant, Spotify oder Claude.
 
 Software anderer Hersteller
-Bestandteile anderer Hersteller stehen unter ihren eigenen Lizenzen
-(THIRD-PARTY-LICENSES.txt). Diese gehen den Regelungen oben vor.
+Bestandteile anderer Hersteller stehen unter ihren eigenen Lizenzen (THIRD-PARTY-LICENSES.txt).
