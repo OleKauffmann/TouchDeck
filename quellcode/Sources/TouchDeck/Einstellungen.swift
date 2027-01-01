@@ -421,9 +421,13 @@ private struct SQVerbindung: View {
 /// Anmeldung für die Spotify-Kachel. Die Tasten zur Steuerung brauchen sie nicht.
 private struct SpotifyVerbindung: View {
     var store: ConfigStore
+    @AppStorage(Spotify.ausblendenSchluessel) private var ausblenden = false
 
     var body: some View {
         let web = SpotifyWeb.aktuell
+        Section("Fenster") {
+            Toggle("Spotify beim Anmelden und beim Start von TouchDeck ausblenden", isOn: $ausblenden)
+        }
         Section("Einmal einrichten") {
             Text("Nur für die Kachel „Spotify-Bibliothek“, mit Spotify Premium. Lege im Developer Dashboard eine App an (Web API), trage als Redirect URI die Adresse unten ein und kopiere die Client-ID hierher.")
             Button("Developer Dashboard öffnen") { NSWorkspace.shared.open(URL(string: "https://developer.spotify.com/dashboard")!) }

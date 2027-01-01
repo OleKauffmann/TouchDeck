@@ -316,7 +316,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.contentAspectRatio = NSSize(width: 8, height: 3)
         fenster.contentMinSize = NSSize(width: 960, height: 360)
         let tastatur = Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq)
-        if store.config.aktiv(.spotify) { tastatur.spotify.starten() }
+        if store.config.aktiv(.spotify) {
+            tastatur.spotify.starten()
+            tastatur.spotify.beimStartAusblenden()
+        }
         self.tastatur = tastatur
         editor.tastatur = tastatur
         editor.gewechselt = { [weak self] an in self?.bearbeiten(an) }

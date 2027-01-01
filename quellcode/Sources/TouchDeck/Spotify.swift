@@ -192,6 +192,39 @@ final class Spotify {
 
     // MARK: Fenster
 
+    nonisolated static let ausblendenSchluessel = "spotifyAusblenden"
+    @ObservationIgnored private var startMeldung: NSObjectProtocol?
+
+    /// Einmal beim Start von TouchDeck: ein offenes Spotify ausblenden. Kurz nach dem Anmelden auch eines,
+    /// das erst noch startet. Später selbst geöffnet bleibt es sichtbar.
+    func beimStartAusblenden() {
+        guard UserDefaults.standard.bool(forKey: Self.ausblendenSchluessel) else { return }
+        verbergen()
+        guard ProcessInfo.processInfo.systemUptime < 600 else { return }
+        startMeldung = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+        ) { [weak self] meldung in
+            let app = meldung.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app?.bundleIdentifier == Self.kennung else { return }
+            MainActor.assumeIsolated { self?.verbergen() }
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(300))
+            startMeldung.map(NSWorkspace.shared.notificationCenter.removeObserver)
+            startMeldung = nil
+        }
+    }
+
+    /// Das Fenster erscheint oft erst nach dem Start, darum mehrmals.
+    private func verbergen() {
+        Task {
+            for pause in [0, 1, 3, 6] {
+                try? await Task.sleep(for: .seconds(pause))
+                NSRunningApplication.runningApplications(withBundleIdentifier: Self.kennung).first?.hide()
+            }
+        }
+    }
+
     private struct Fensterstand {
         var vorn: Bool
         var sichtbar: Bool

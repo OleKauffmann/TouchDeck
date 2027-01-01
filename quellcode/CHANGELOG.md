@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.60 – 01.01.2027
+### Neu
+- Schalter unter „App → Module → Spotify“: Spotify beim Anmelden und beim Start von TouchDeck ausblenden
+
 ## 2.51 – 01.01.2027
 ### Behoben
 - Nach dem Starten eines Titels, Albums oder Künstlers springt die Spotify-Kachel zurück zu den Pegeln
