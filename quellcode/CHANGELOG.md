@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.01 – 01.01.2027
+### Behoben
+- Bei Regen bleibt der Tagesverlauf sichtbar; der Regen steht jetzt neben der Temperatur
+
 ## 2.00 – 01.01.2027
 ### Neu
 - Wetter: Regenzeile aus dem Radar, sobald in den nächsten zwei Stunden Regen kommt

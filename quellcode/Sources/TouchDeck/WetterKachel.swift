@@ -21,19 +21,16 @@ struct WetterKachel: View {
                 let ku = u * min(max(min(g.size.width / (110 * u), g.size.height / (45 * u)), 0.6), 1.3)
                 TimelineView(.everyMinute) { t in
                     // Der Stundenverlauf erscheint nur, wenn er neben Kopf und Tagen noch Platz hat.
-                    // Die Radarzeile erscheint nur, wenn in den nächsten zwei Stunden Regen kommt.
                     let radar = regen.filter { $0.zeit > t.date - 300 }
-                    let nass = radar.contains { $0.staerke > 0 }
-                    let zeile: CGFloat = nass ? 6 : 0
-                    let verlauf = g.size.height / ku - zeile >= 40 && g.size.width / ku >= 60 && !wetter.stunden.isEmpty
+                    let verlauf = g.size.height / ku >= 40 && g.size.width / ku >= 60 && !wetter.stunden.isEmpty
                     let tag = gewaehlt.map { max($0, Calendar.current.startOfDay(for: t.date)) }
                         ?? Calendar.current.startOfDay(for: t.date)
                     // Die Tage bleiben flach; was die Kachel an Höhe mehr hat, bekommt vor allem der Stundenverlauf.
-                    let rest = g.size.height / ku - 12.4 - zeile
+                    let rest = g.size.height / ku - 12.4
                     let tageshoehe = min(max(rest - 17, 0), 15.6 + max(rest - 32.6, 0) * 0.25, 21)
                     VStack(spacing: 1.2 * ku) {
-                        kopf(t.date, breite: g.size.width / ku, ku)
-                        if nass { regenzeile(radar, ku) }
+                        // Regen steht nur da, wenn in den nächsten zwei Stunden welcher kommt.
+                        kopf(t.date, breite: g.size.width / ku, regen: radar.contains { $0.staerke > 0 } ? radar : [], ku)
                         tage(t.date, breite: g.size.width / ku, markiert: verlauf ? tag : nil, ku)
                             .frame(height: verlauf ? tageshoehe * ku : nil)
                         if verlauf {
@@ -62,18 +59,8 @@ struct WetterKachel: View {
         }
     }
 
-    private func regenzeile(_ werte: [Regenwert], _ u: CGFloat) -> some View {
-        HStack(spacing: 1.4 * u) {
-            Image(systemName: "cloud.rain.fill").schrift(u, 2.4).foregroundStyle(Theme.blau)
-            Text(Regenwert.satz(werte)).schrift(u, 2.2, .bold).lineLimit(1).fixedSize()
-            Regenbalken(werte: werte)
-            Text("2 h").schrift(u, 1.5).foregroundStyle(Theme.gedimmt)
-        }
-        .frame(height: 4.8 * u)
-    }
-
     /// `breite`: verfügbare Breite in `u`.
-    private func kopf(_ zeit: Date, breite: CGFloat, _ u: CGFloat) -> some View {
+    private func kopf(_ zeit: Date, breite: CGFloat, regen: [Regenwert], _ u: CGFloat) -> some View {
         let j = wetter.jetzt
         let lage = Wetterlage.jetzt(j?.symbol)
         let zeile1 = [lage?.text, j?.wolken.map { "Wolken \(Int($0.rounded())) %" }].compactMap { $0 }.joined(separator: " · ")
@@ -85,9 +72,20 @@ struct WetterKachel: View {
                 Wettersymbol(lage: lage.lage).frame(width: 10 * u, height: 10 * u)
             }
             Text(j?.temperatur.map { "\(Int($0.rounded()))°" } ?? "–").schrift(u, 8, .bold)
-            Text(j == nil ? (wetter.ohneOrt ? "Ort in den\nEinstellungen wählen" : "Wetter\nnicht verbunden") : zeile1 + "\n" + zeile2)
-                .schrift(u, 2.1).foregroundStyle(Theme.gedimmt).lineSpacing(0.6 * u)
-                .lineLimit(2).minimumScaleFactor(0.6)
+            // Der Regen kommt als dritte Zeile neben die Temperatur; so kostet er keine Höhe.
+            VStack(alignment: .leading, spacing: 0.4 * u) {
+                Text(j == nil ? (wetter.ohneOrt ? "Ort in den\nEinstellungen wählen" : "Wetter\nnicht verbunden") : zeile1 + "\n" + zeile2)
+                    .schrift(u, 2.1).foregroundStyle(Theme.gedimmt).lineSpacing(0.4 * u)
+                    .lineLimit(2).minimumScaleFactor(0.6)
+                if !regen.isEmpty {
+                    HStack(spacing: 0.8 * u) {
+                        Image(systemName: "cloud.rain.fill").schrift(u, 1.9)
+                        Text(Regenwert.satz(regen)).schrift(u, 2.1, .bold).lineLimit(1).fixedSize()
+                        Regenbalken(werte: regen).frame(width: 14 * u, height: 2.4 * u)
+                    }
+                    .foregroundStyle(Theme.blau)
+                }
+            }
             Spacer(minLength: 0)
             if let ort = wetter.ort, verlauf >= 40 {
                 Lichtverlauf(ort: ort, zeit: zeit, kp: wetter.kp, kpGrenze: grenzen.kpGelb, drohne: drohne, gold: !allgemein)
