@@ -1,5 +1,9 @@
 # Release Log
 
+## 1.81 – 01.01.2027
+### Neu
+- Time Machine blinkt ebenso, wenn eines der Ziele zu lange nicht gesichert wurde
+
 ## 1.80 – 01.01.2027
 ### Neu
 - Backup-Status blinkt rot, wenn die letzte Sicherung zu lange zurückliegt (Tage einstellbar, Vorgabe 14)

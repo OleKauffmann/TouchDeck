@@ -93,7 +93,7 @@ struct SicherungsstatusKachel: View {
 }
 
 /// Rot, das im Sekundentakt an- und ausgeht.
-private struct Blinken: View {
+struct Blinken: View {
     @Environment(\.u) private var u
 
     var body: some View {

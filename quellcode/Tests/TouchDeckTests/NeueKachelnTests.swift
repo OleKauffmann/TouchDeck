@@ -107,3 +107,15 @@ import Testing
     #expect(!s.alarm(jetzt, nach: 14))
     #expect(!Sicherungsstatus(zustand: "fehler").alarm(jetzt, nach: 14))
 }
+
+@Test func timeMachineAlarmJeZiel() {
+    let jetzt = Date(timeIntervalSince1970: 100 * 86400)
+    var s = TimeMachineStand(ziele: [.init(id: "A", name: "NAS", letzte: jetzt),
+                                     .init(id: "B", name: "TM", letzte: jetzt.addingTimeInterval(-20 * 86400)),
+                                     .init(id: "C", name: "neu", letzte: nil)])
+    #expect(s.alarm(jetzt, nach: 14))
+    #expect(!s.alarm(jetzt, nach: 30))
+    #expect(!s.alarm(jetzt, nach: 0))
+    s.laeuft = true
+    #expect(!s.alarm(jetzt, nach: 14))
+}

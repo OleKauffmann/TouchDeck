@@ -83,18 +83,16 @@ struct ModulFelder: View {
         case .downloads:
             Section("Verhalten") { Text("Antippen öffnet, gedrückt halten zeigt die Datei im Finder.").foregroundStyle(.secondary) }
             Section("Aussehen") { titel }
+        case .timemachine:
+            warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
+            Section("Aussehen") { titel }
         case .sicherungsstatus:
             Section("Inhalt") {
                 LabeledContent("Statusdatei") { Text(kachel.datei ?? "DTBackup").lineLimit(1).truncationMode(.middle) }
                 Button("Andere Datei wählen …") { Dialog.nachher { statusdatei() } }
                 if kachel.datei != nil { Button("Wieder DTBackup") { kachel.datei = nil } }
             }
-            Section("Warnung") {
-                let tage = Binding { kachel.warnTage ?? Sicherungsstatus.warnTage } set: { kachel.warnTage = $0 }
-                Stepper(tage.wrappedValue == 0 ? "Nicht blinken" : "Rot blinken nach \(tage.wrappedValue) Tagen",
-                        value: tage, in: 0...90)
-                Text("Gezählt ab der letzten erfolgreichen Sicherung.").font(.caption).foregroundStyle(.secondary)
-            }
+            warnung("Gezählt ab der letzten erfolgreichen Sicherung.")
             Section("Aussehen") { titel }
         case .abfahrten:
             Section("Inhalt") { HaltestellenWahl(kachel: $kachel) }
@@ -121,7 +119,7 @@ struct ModulFelder: View {
         case .ton:
             Section("Inhalt") { Toggle("Nur regelbare Geräte zeigen", isOn: schalter("regelbar")) }
             Section("Aussehen") { titel }
-        case .akku, .claude, .timemachine:
+        case .akku, .claude:
             Section("Aussehen") { titel }
         case .sqKachel:
             Section("Inhalt") { kanal(hauptweg: "Hauptfader") }
@@ -159,6 +157,15 @@ struct ModulFelder: View {
 
     private func text(_ pfad: WritableKeyPath<Kachel, String?> & Sendable) -> Binding<String> {
         Binding { kachel[keyPath: pfad] ?? "" } set: { kachel[keyPath: pfad] = $0.isEmpty ? nil : $0 }
+    }
+
+    private func warnung(_ hinweis: String) -> some View {
+        Section("Warnung") {
+            let tage = Binding { kachel.warnTage ?? Sicherungsstatus.warnTage } set: { kachel.warnTage = $0 }
+            Stepper(tage.wrappedValue == 0 ? "Nicht blinken" : "Rot blinken nach \(tage.wrappedValue) Tagen",
+                    value: tage, in: 0...90)
+            Text(hinweis).font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func statusdatei() {

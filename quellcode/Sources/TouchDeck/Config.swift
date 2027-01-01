@@ -221,7 +221,7 @@ struct Kachel: Codable, Equatable {
     var haltestelle: String?
     /// Spotify: gezeigte Reiter der Bibliothek; ohne Angabe alle, leer nur der Player.
     var reiter: [String]?
-    /// Backup-Status: ab so vielen Tagen ohne Sicherung blinkt die Kachel; ohne Angabe 14, 0 nie.
+    /// Backup-Status und Time Machine: ab so vielen Tagen ohne Sicherung blinkt die Kachel; ohne Angabe 14, 0 nie.
     var warnTage: Int?
     /// HA-Wert: ring, zahl, status oder schalter; leer = automatisch.
     /// Wetter: „allgemein“ zeigt nie Flugampel, Kp-Wert und goldene Stunde.

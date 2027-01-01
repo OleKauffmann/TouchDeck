@@ -73,7 +73,7 @@ Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwer
 - **Lautstärke:** Antippen eines Namens wählt das Gerät. Beim Bearbeiten lässt sich „Nur regelbare Geräte zeigen“ einschalten.
 - **Zwischenablage:** die letzten 20 kopierten Texte; Antippen kopiert erneut, dann wie gewohnt einfügen. Nichts wird gespeichert, als vertraulich markierte Passwörter fehlen. Fragt macOS nach dem Zugriff auf die Zwischenablage, erlaube ihn.
 - **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage.
-- **Time Machine:** alle Ziele mit letzter Sicherung (ab drei Tagen rot), ▶ sichert auf dieses Ziel, ■ bricht nach Rückfrage ab. Dazu „Durchsuchen“ und „Einstellungen“.
+- **Time Machine:** alle Ziele mit letzter Sicherung (ab drei Tagen rot), ▶ sichert auf dieses Ziel, ■ bricht nach Rückfrage ab. Dazu „Durchsuchen“ und „Einstellungen“. Liegt bei einem Ziel die letzte Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot** (Tage beim Bearbeiten unter „Warnung“, 0 = nie).
 - **Downloads:** die neuesten Dateien; Antippen öffnet, gedrückt halten zeigt sie im Finder.
 
 ## Quellcode {#quellcode}

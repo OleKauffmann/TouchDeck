@@ -16,6 +16,11 @@ struct TimeMachineStand: Equatable, Sendable {
     /// Ziel der laufenden Sicherung.
     var aktiv: String?
 
+    /// Eines der Ziele wurde länger als `tage` nicht gesichert; 0 schaltet das ab, während einer Sicherung nie.
+    func alarm(_ jetzt: Date, nach tage: Int) -> Bool {
+        tage > 0 && !laeuft && ziele.contains { z in z.letzte.map { jetzt.timeIntervalSince($0) > Double(tage) * 86400 } ?? false }
+    }
+
     /// Namen aus `tmutil destinationinfo -X`, Zeitpunkte aus com.apple.TimeMachine.plist.
     static func ziele(_ info: [String: Any]?, _ plist: [String: Any]?) -> [Ziel] {
         let gemerkt = plist?["Destinations"] as? [[String: Any]] ?? []
@@ -110,6 +115,8 @@ struct TimeMachineKachel: View {
                 }
             }
         }
+        // Der Stand wird regelmäßig neu gelesen; damit wird auch die Frist neu geprüft.
+        .overlay { if stand?.alarm(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true { Blinken() } }
         .task {
             while !Task.isCancelled {
                 await lesen()
