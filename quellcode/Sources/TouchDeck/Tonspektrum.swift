@@ -1,4 +1,5 @@
 import Accelerate
+import AVFoundation
 import CoreAudio
 import Observation
 import os
@@ -16,7 +17,15 @@ final class Tonspektrum {
     private var naechsterVersuch = Date.distantPast
 
     /// Letzter Stand je Band, 0…1.
-    var werte: [Float] { abgriff?.werte.withLock { $0.werte } ?? Array(repeating: 0, count: Self.baender) }
+    var werte: [Float] {
+        guard let s = abgriff?.werte.withLock({ ($0.werte, $0.gehoert) }) else { return Array(repeating: 0, count: Self.baender) }
+        if s.1 && !bestaetigt {
+            bestaetigt = true
+            UserDefaults.standard.set(true, forKey: Freigaben.tonSchluessel)
+        }
+        return s.0
+    }
+    private var bestaetigt = false
 
     /// Seit dem Start kam noch nie etwas anderes als Stille: fehlt vermutlich die Erlaubnis.
     var nurStille: Bool {
@@ -33,6 +42,9 @@ final class Tonspektrum {
         zuschauer = max(zuschauer - 1, 0)
         if zuschauer == 0 { abgriff = nil }
     }
+
+    /// Gibt Spotify auf diesem Mac gerade überhaupt Ton aus? Spielt es auf einem anderen Gerät, nicht.
+    var spotifyGibtTonAus: Bool { Abgriff.spotifySpielt() }
 
     /// Baut den Abgriff auf; nach Stille neu, weil ein neu gestartetes Spotify ein anderer Prozess ist.
     func pruefen() {
@@ -77,11 +89,13 @@ final class Tonspektrum {
 }
 
 /// Ein laufender Abgriff; beim Freigeben wird alles wieder abgebaut.
-private final class Abgriff: @unchecked Sendable {
+fileprivate final class Abgriff: @unchecked Sendable {
     struct Stand {
         var werte = [Float](repeating: 0, count: Tonspektrum.baender)
         var proben: [Float] = []
         var gehoert = false
+        var aufrufe = 0
+        var spitze: Float = 0
     }
 
     let seit = Date()
@@ -92,6 +106,25 @@ private final class Abgriff: @unchecked Sendable {
 
     private static func adresse(_ s: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: s, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    static func prozess(_ pid: pid_t) -> AudioObjectID? {
+        var a = adresse(kAudioHardwarePropertyTranslatePIDToProcessObject)
+        var nummer = pid, objekt = AudioObjectID(kAudioObjectUnknown), g = UInt32(MemoryLayout<AudioObjectID>.size)
+        let ok = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, UInt32(MemoryLayout<pid_t>.size), &nummer, &g, &objekt)
+        return ok == noErr && objekt != kAudioObjectUnknown ? objekt : nil
+    }
+
+    var beschreibungText: String { "Rate \(rate), Kanäle \(kanalzahl)" }
+    private var rate = 0.0
+    private var kanalzahl: UInt32 = 0
+
+    static func spotifySpielt() -> Bool {
+        spotifyProzesse().contains { objekt in
+            var a = adresse(kAudioProcessPropertyIsRunningOutput)
+            var an: UInt32 = 0, g = UInt32(MemoryLayout<UInt32>.size)
+            return AudioObjectGetPropertyData(objekt, &a, 0, nil, &g, &an) == noErr && an != 0
+        }
     }
 
     private static func spotifyProzesse() -> [AudioObjectID] {
@@ -109,8 +142,14 @@ private final class Abgriff: @unchecked Sendable {
         }
     }
 
-    init?() {
-        let prozesse = Self.spotifyProzesse()
+    /// Woran der Aufbau gescheitert ist; leer, wenn er läuft.
+    private(set) var fehler = ""
+
+    convenience init?() {
+        self.init(prozesse: Self.spotifyProzesse())
+    }
+
+    init?(prozesse: [AudioObjectID]) {
         guard !prozesse.isEmpty else { return nil }
         let beschreibung = CATapDescription(stereoMixdownOfProcesses: prozesse)
         beschreibung.uuid = UUID()
@@ -123,6 +162,7 @@ private final class Abgriff: @unchecked Sendable {
         var groesse = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         AudioObjectGetPropertyData(abgriff, &a, 0, nil, &groesse, &format)
         let rate = format.mSampleRate > 0 ? format.mSampleRate : 48_000
+        (self.rate, kanalzahl) = (rate, format.mChannelsPerFrame)
 
         let sammel: [String: Any] = [
             kAudioAggregateDeviceNameKey: "TouchDeck Spektrum",
@@ -145,6 +185,8 @@ private final class Abgriff: @unchecked Sendable {
             let neu = stride(from: 0, to: anzahl - kanaele + 1, by: kanaele).map { zahlen[$0] }
             let block: [Float]? = stand.withLock { s in
                 s.proben += neu
+                s.aufrufe += 1
+                s.spitze = max(s.spitze, neu.max() ?? 0)
                 if !s.gehoert { s.gehoert = neu.contains { $0 != 0 } }
                 guard s.proben.count >= 2048 else { return nil }
                 let b = Array(s.proben.suffix(2048))
@@ -191,13 +233,54 @@ struct TonspektrumAnsicht: View {
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 // Auch hier, damit ein neu gestartetes Spotify wieder gefunden wird.
                 let _ = Tonspektrum.aktuell.pruefen()
-                if Tonspektrum.aktuell.nurStille {
-                    Text("Nichts zu hören? Erlaubnis: Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme")
-                        .schrift(u, 1.3).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center).lineLimit(2)
+                if !Tonspektrum.aktuell.spotifyGibtTonAus {
+                    Text("Spotify gibt auf diesem Mac gerade keinen Ton aus (läuft es auf einem anderen Gerät?)")
+                        .schrift(u, 1.4).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center).lineLimit(2)
+                } else if Tonspektrum.aktuell.nurStille {
+                    Text("Kein Signal. Freigaben prüfen ›").schrift(u, 1.5, .bold).foregroundStyle(Theme.orange)
+                        .onTapGesture { Freigaben.aktuell.zeigen() }
                 }
             }
         }
         .onAppear { Tonspektrum.aktuell.beginnen() }
         .onDisappear { Tonspektrum.aktuell.beenden() }
     }
+}
+
+extension Tonspektrum {
+    /// Prüft den Abgriff mit einem eigenen, sehr leisen Ton. `nil`: Er ließ sich nicht aufbauen.
+    /// Ohne die Erlaubnis für Systemaudio liefert macOS nur Stille.
+    static func probe() async -> (gehoert: Bool, bericht: String) {
+        let motor = AVAudioEngine()
+        let rate = motor.outputNode.outputFormat(forBus: 0).sampleRate
+        let quelle = testton(rate: rate)
+        motor.attach(quelle)
+        motor.connect(quelle, to: motor.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: max(rate, 44_100), channels: 2))
+        guard (try? motor.start()) != nil else { return (false, "Testton ließ sich nicht abspielen") }
+        defer { motor.stop() }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard let eigener = Abgriff.prozess(getpid()) else { return (false, "eigener Ton-Prozess nicht gefunden") }
+        guard let abgriff = Abgriff(prozesse: [eigener]) else { return (false, "Abgriff ließ sich nicht aufbauen") }
+        try? await Task.sleep(for: .milliseconds(1500))
+        let s = abgriff.werte.withLock { ($0.gehoert, $0.aufrufe, $0.spitze) }
+        return (s.0, "Aufrufe \(s.1), Spitze \(s.2), \(abgriff.beschreibungText)")
+    }
+
+    /// Läuft auf dem Tonfaden, darf also an keinen Actor gebunden sein.
+    private nonisolated static func testton(rate: Double) -> AVAudioSourceNode {
+        let phase = OSAllocatedUnfairLock(initialState: 0.0)
+        return AVAudioSourceNode { @Sendable _, _, anzahl, liste in
+            for f in 0..<Int(anzahl) {
+                let wert = phase.withLock { p in
+                    p += 2 * .pi * 880 / max(rate, 1)
+                    return Float(sin(p) * 0.004)
+                }
+                for puffer in UnsafeMutableAudioBufferListPointer(liste) {
+                    puffer.mData?.assumingMemoryBound(to: Float.self)[f] = wert
+                }
+            }
+            return noErr
+        }
+    }
+
 }

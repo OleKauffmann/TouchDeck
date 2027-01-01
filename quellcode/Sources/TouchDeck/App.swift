@@ -162,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         vollbild.menueZeigen = { [weak self] in self?.vollbildMenue() }
         vollbildBeobachten()
         menueleisteBeobachten()
+        freigabenEinrichten()
         if store.ersterStart { einrichtungZeigen() }
         freigabeFuehren()
         Updater.shared.starten()
@@ -244,6 +245,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func neuesZeigen() {
         Hilfe.aktuell.zeigen("neu")
+    }
+
+    @objc private func freigabenZeigen() {
+        zeigen()
+        Freigaben.aktuell.zeigen()
+    }
+
+    /// Sagt dem Assistenten, was gebraucht wird, und zeigt ihn von selbst, wenn die Touch-Bedienung blockiert ist.
+    private func freigabenEinrichten() {
+        let f = Freigaben.aktuell
+        f.gebraucht = { [store, touch] in
+            var art: Set<Freigaben.Art> = [.bedienung]
+            if touch.geraetName != nil { art.insert(.eingabe) }
+            if store.config.aktiv(.spotify) { art.formUnion([.spotify, .ton]) }
+            let typen = Set(store.config.moeglicheKacheln.map(\.typ))
+            if !typen.isDisjoint(with: [.kalender, .termin]) { art.insert(.kalender) }
+            if typen.contains(.downloads) { art.insert(.downloads) }
+            if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) { art.insert(.netz) }
+            return art
+        }
+        f.netzVerbunden = { [messwerte] in messwerte.ha.verbunden || messwerte.sq.verbunden }
+        // Beim ersten Start führt die Einrichtung; sonst nur, wenn ein Touchscreen da ist und nicht bedient werden kann.
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !store.ersterStart && touch.freigabeFehlt { Freigaben.aktuell.zeigen() }
+        }
     }
 
     @objc private func einrichtungZeigen() {
@@ -429,6 +456,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         eintrag("Mac-Menüleiste verdecken", #selector(menueleisteUmschalten), an: store.config.ohneMenueleiste)
         eintrag("Bearbeiten", #selector(layoutBearbeiten), an: editor.aktiv)
         eintrag("Einstellungen …", #selector(einstellungenZeigen))
+        Freigaben.aktuell.lesen()
+        let fehlen = Freigaben.aktuell.fehlende
+        eintrag(fehlen == 0 ? "Freigaben …" : "⚠︎ Freigaben … (\(fehlen) fehlen)", #selector(freigabenZeigen))
         eintrag("Einrichtung …", #selector(einrichtungZeigen))
         eintrag("Hilfe …", #selector(hilfeZeigen))
         eintrag("Nach Updates suchen …", #selector(updateSuchen))

@@ -132,6 +132,8 @@ Fader mit Pegelanzeige, Mutes, Szenen, SoftKeys, EQ und Player. Befehle werden n
 Zeigt die Auslastung eines Claude-Abos. Dazu liest TouchDeck, nur wenn die Kachel verwendet wird, das Anmelde-Token von Claude Code aus dem Schlüsselbund und fragt damit api.anthropic.com ab.
 
 ## Berechtigungen {#rechte}
+**Menü → Freigaben …** zeigt alle Erlaubnisse, die Deine eingeschalteten Funktionen brauchen, mit ihrem Stand. „Erlauben“ bzw. „Prüfen“ fragt macOS oder öffnet die passende Liste. Fehlt etwas, steht die Zahl schon im Menü; ist die Touch-Bedienung blockiert, öffnet sich das Fenster beim Start von selbst. Wirkt ein Eintrag trotz Schalter nicht, hilft „Alle zurücksetzen und neu fragen“.
+
 Je nach Funktion fragt macOS nach: Bedienungshilfen (Tastenkürzel, Text, Medientasten, Touch), Eingabeüberwachung (Touch), Automation (Spotify), Kalender (nur lesend) und lokales Netzwerk.
 
 ## Updates und Support {#updates}

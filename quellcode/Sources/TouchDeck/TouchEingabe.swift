@@ -252,8 +252,8 @@ final class TouchEingabe {
 
     /// Veraltete Einträge (etwa von einer anders signierten Version) wirken eingeschaltet, gelten aber nicht.
     /// Entfernt nur die eigenen Einträge; nach dem Neustart fragt macOS neu.
-    func freigabenZuruecksetzen() {
-        for dienst in ["ListenEvent", "PostEvent", "Accessibility"] {
+    func freigabenZuruecksetzen(alle: Bool = false) {
+        for dienst in alle ? ["All"] : ["ListenEvent", "PostEvent", "Accessibility"] {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
             p.arguments = ["reset", dienst, Bundle.main.bundleIdentifier ?? "com.haukedressler.touchdeck"]

@@ -1,5 +1,11 @@
 # Release Log
 
+## 2.30 – 01.01.2027
+### Neu
+- „Freigaben …“ im Menü: alle Erlaubnisse mit Stand, Zweck und Knopf an einer Stelle
+### Behoben
+- Spektrum: klare Meldung, wenn Spotify auf diesem Mac keinen Ton ausgibt, statt auf die Erlaubnis zu verweisen
+
 ## 2.20 – 01.01.2027
 ### Neu
 - Spotify: Spektrum der laufenden Musik als Standardansicht; Listen erst nach Antippen eines Bereichs

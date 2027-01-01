@@ -250,6 +250,7 @@ private struct BildschirmWahl: View {
                 ForEach(namen + (gewaehlt.isEmpty || namen.contains(gewaehlt) ? [] : [gewaehlt]), id: \.self) { Text($0).tag($0) }
             }
             LabeledContent("Touch", value: touch.hindernis?.text ?? touch.geraetName ?? "kein Touchscreen gefunden")
+            Button("Alle Freigaben prüfen …") { Freigaben.aktuell.zeigen() }
             if touch.freigabeFehlt {
                 Text("Für die Touch-Bedienung braucht TouchDeck zwei Freigaben. Jeweils „Öffnen“ wählen, TouchDeck einschalten und danach neu starten.")
                     .font(.callout)
