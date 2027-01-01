@@ -137,13 +137,10 @@ struct AppPanel: View {
                 Text("aus").tag(Bildschirmrand?.none)
                 ForEach(Bildschirmrand.allCases, id: \.self) { Text($0.name).tag(Bildschirmrand?.some($0)) }
             }
-            Text("Nur eine kleine Lasche bleibt sichtbar; mit der Maus darauf fährt das Deck herein. Gilt nicht im Vollbild und bei verdeckter Menüleiste.")
+            Text("Nur eine kleine Lasche bleibt sichtbar; mit der Maus darauf fährt das Deck herein. Gilt nicht bei verdeckter Menüleiste.")
                 .font(.caption).foregroundStyle(.secondary)
             Toggle("Mac-Menüleiste verdecken", isOn: wert(\.ohneMenueleiste))
             Text("Das Fenster füllt den Bildschirm samt Menüleiste und behält seine Titelleiste.")
-                .font(.caption).foregroundStyle(.secondary)
-            Toggle("Im Vollbild starten", isOn: wert(\.vollbild))
-            Text("Ohne Titel- und Menüleiste. Zurück geht es über das Pfeil-Zeichen oben rechts im Deck, einmalig oder dauerhaft.")
                 .font(.caption).foregroundStyle(.secondary)
             Toggle("Animationen", isOn: wert(\.animationen))
         }

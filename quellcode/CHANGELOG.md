@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.09 – 01.01.2027
+### Besser
+- Der Vollbildmodus entfällt; „Mac-Menüleiste verdecken“ bleibt. Wer im Vollbild gestartet hat, startet jetzt mit verdeckter Menüleiste
+
 ## 4.08 – 01.01.2027
 ### Besser
 - „Version“ öffnet nur die Release Notes, ohne die Kapitelliste; in der Hilfe stehen sie nicht mehr zusätzlich

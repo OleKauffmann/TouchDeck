@@ -8,8 +8,6 @@ struct Config: Codable, Equatable {
     var animationen = true
     /// Fenster über anderen Programmen halten, wie das virtuelle Deck.
     var immerImVordergrund = true
-    /// Beim Start den ganzen Bildschirm füllen, ohne Titel- und Menüleiste.
-    var vollbild = false
     /// Das Fenster deckt die Menüleiste seines Bildschirms ab, mit Titelleiste.
     var ohneMenueleiste = false
     /// Das Deck fährt an diesem Rand ein, bis auf eine Lasche; `nil`: normales Fenster.
@@ -140,7 +138,7 @@ struct Config: Codable, Equatable {
 }
 
 extension Config {
-    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID, haAdresse, sqAdresse }
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID, haAdresse, sqAdresse, vollbild }
 
     /// Bis 3.96 standen die Wettereinstellungen direkt in der Konfiguration.
     private static func altesWetter(_ decoder: Decoder) throws -> [String: String] {
@@ -163,8 +161,9 @@ extension Config {
         animationen = try c.decodeIfPresent(Bool.self, forKey: .animationen) ?? true
         immerImVordergrund = try c.decodeIfPresent(Bool.self, forKey: .immerImVordergrund) ?? true
 
-        vollbild = try c.decodeIfPresent(Bool.self, forKey: .vollbild) ?? false
         ohneMenueleiste = try c.decodeIfPresent(Bool.self, forKey: .ohneMenueleiste) ?? false
+        // Bis 4.08 gab es zusätzlich ein Vollbild; wer es nutzte, bekommt die verdeckte Menüleiste.
+        if try decoder.container(keyedBy: AlteSchluessel.self).decodeIfPresent(Bool.self, forKey: .vollbild) == true { ohneMenueleiste = true }
         angeheftet = try c.decodeIfPresent(Bildschirmrand.self, forKey: .angeheftet)
         aktivesLayout = try c.decodeIfPresent(String.self, forKey: .aktivesLayout) ?? ""
         vorlagen = try c.decodeIfPresent([Layout].self, forKey: .vorlagen) ?? []

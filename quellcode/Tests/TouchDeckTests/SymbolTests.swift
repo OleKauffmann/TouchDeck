@@ -20,13 +20,12 @@ import Testing
     for g in Symbole.Gruppe.allCases { #expect(Symbole.katalog.contains { $0.gruppen.contains(g) }, "\(g.rawValue)") }
 }
 
-@Test func zeichenUndVollbildWerdenGespeichert() throws {
+@Test func zeichenWerdenGespeichertUndVollbildWirdZurVerdecktenLeiste() throws {
     let t = Taste(art: .programm, zeichen: "mdi:abacus", zeichenfarbe: 0xFF5A66)
     #expect(try JSONDecoder().decode(Taste.self, from: JSONEncoder().encode(t)) == t)
-    var c = Config.standard
-    #expect(!c.vollbild)
-    c.vollbild = true
-    #expect(try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c)).vollbild)
+    var alt = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Config.standard)) as? [String: Any])
+    alt["vollbild"] = true
+    #expect(try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: alt)).ohneMenueleiste)
 }
 
 /// Nur auf Wunsch: Bild des Auswahlfensters (TOUCHDECK_BILD=<Pfad>).

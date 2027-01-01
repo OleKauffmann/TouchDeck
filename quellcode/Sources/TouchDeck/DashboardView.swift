@@ -6,7 +6,6 @@ struct DashboardView: View {
     var verbindungen: Verbindungen
     var tastatur: Tastatur
     var editor: LayoutEditor
-    var vollbild = Vollbild()
     /// Für Standbilder ohne Animation.
     var standbild = false
     /// Meldet das Format des gezeigten Layouts, damit das Fenster passt.
@@ -74,10 +73,7 @@ struct DashboardView: View {
             }
             // Ein Hinweis für alles; er nimmt sich eigenen Platz und verdeckt nichts.
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    if vollbild.aktiv && !editor.aktiv { VollbildLeiste(vollbild: vollbild) }
-                    Verbindungshinweis(config: store.config)
-                }
+                Verbindungshinweis(config: store.config)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Radwischen { tastatur.blaettern($0) })
