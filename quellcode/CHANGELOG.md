@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.12 – 01.01.2027
+### Besser
+- Bearbeiten: Das ganze Tastenfeld lässt sich auch bei gewählter Taste entfernen
+
 ## 3.11 – 01.01.2027
 ### Behoben
 - Rückfragen erschienen auf dem Hauptbildschirm statt über dem Deck; die App wirkte dann wie eingefroren

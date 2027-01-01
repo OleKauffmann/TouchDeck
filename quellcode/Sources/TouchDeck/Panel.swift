@@ -11,6 +11,13 @@ struct Panel: View {
             if let b = editor.baustein {
                 if b.kachel.typ == .tasten, let platz = editor.platz {
                     TastenPanel(platz: platz).id(platz)
+                    Divider()
+                    // Beim Antippen ist immer eine Taste gewählt; das ganze Feld braucht deshalb einen eigenen Knopf.
+                    Button(b.alle == true ? "Ganzes Tastenfeld von allen Seiten entfernen" : "Ganzes Tastenfeld von dieser Seite entfernen", systemImage: "trash", role: .destructive) {
+                        editor.entfernen(b)
+                        editor.auswaehlen(nil)
+                    }
+                    .padding(12)
                 } else {
                     ModulPanel(baustein: b).id(b.id)
                 }
