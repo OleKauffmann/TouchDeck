@@ -11,6 +11,11 @@ struct TimeMachineStand: Equatable, Sendable {
         var ergebnis = 0
         var versuch: Date?
 
+        /// Rot: letzter Versuch gescheitert oder seit `tage` Tagen keine Sicherung (0 schaltet die Frist ab).
+        func schlecht(_ jetzt: Date, nach tage: Int) -> Bool {
+            fehler != nil || (tage > 0 && letzte.map { jetzt.timeIntervalSince($0) > Double(tage) * 86400 } ?? false)
+        }
+
         var fehler: String? {
             switch ergebnis {
             case 0: nil
@@ -155,6 +160,7 @@ struct TimeMachineKachel: View {
         // Älter als drei Tage fällt auf.
         let farbe = z.letzte.map { -$0.timeIntervalSinceNow > 3 * 86400 ? Theme.rot : Theme.gruen } ?? Theme.gedimmt
         let sichert = stand.laeuft && stand.aktiv == z.id
+        let rot = !sichert && z.schlecht(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage)
         return HStack(spacing: u) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(z.name).schrift(u, 1.7, .bold)
@@ -179,7 +185,8 @@ struct TimeMachineKachel: View {
             }
         }
         .padding(.horizontal, 0.8 * u).padding(.vertical, 0.3 * u).frame(minHeight: 4.8 * u)
-        .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: u).fill(rot ? Theme.rot.opacity(0.3) : .white.opacity(0.06)))
+        .overlay { if rot { RoundedRectangle(cornerRadius: u).strokeBorder(Theme.rot, lineWidth: 0.3 * u) } }
     }
 
     private func fortschritt(_ stand: TimeMachineStand) -> some View {

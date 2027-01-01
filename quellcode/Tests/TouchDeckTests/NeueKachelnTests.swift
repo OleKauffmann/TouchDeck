@@ -270,6 +270,10 @@ import Testing
     var stand = TimeMachineStand(ziele: TimeMachineStand.ziele(nil, plist))
     #expect(stand.ziele.map(\.fehler) == [nil, "Quell-Laufwerk wurde während der Sicherung getrennt"])
     #expect(stand.zuletztGescheitert)
+    #expect(stand.ziele.map { $0.schlecht(jetzt, nach: 14) } == [false, true])
+    var alt = stand.ziele[0]
+    alt.letzte = jetzt - 15 * 86400
+    #expect(alt.schlecht(jetzt, nach: 14) && !alt.schlecht(jetzt, nach: 0))
     stand.laeuft = true
     #expect(!stand.zuletztGescheitert)
 }

@@ -46,7 +46,7 @@ struct SynoStand: Equatable, Sendable {
                 : ergebnis.contains("fail") || ergebnis.contains("error") || ergebnis.contains("cancel") ? .fehler
                 : .offen
             let erfolg = zeit(status["last_bkp_success_time"])
-                ?? (lage == .gut ? zeit(status["last_bkp_end_time"]) ?? zeit(status["last_bkp_time"]) : nil)
+                ?? (lage == .gut || lage == .warnung ? zeit(status["last_bkp_end_time"]) ?? zeit(status["last_bkp_time"]) : nil)
             return Aufgabe(name: aufgabe["name"] as? String ?? "Aufgabe", lage: lage,
                            fortschritt: laeuft ? anteil.map { min(max($0 / 100, 0), 1) } : nil,
                            letzterErfolg: erfolg, naechste: zeit(status["next_bkp_time"]))
@@ -363,7 +363,9 @@ struct SynologyKachel: View {
                 Text(wann).schrift(u, 1.3).foregroundStyle(Theme.gedimmt).lineLimit(1)
             }
         }
-        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 0.6 * u).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: u).fill(a.lage == .fehler || alt ? Theme.rot.opacity(0.3) : .clear))
+        .overlay { if a.lage == .fehler || alt { RoundedRectangle(cornerRadius: u).strokeBorder(Theme.rot, lineWidth: 0.3 * u) } }
     }
 
     private func volume(_ v: SynoStand.Volume) -> some View {

@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.01 – 01.01.2027
+### Besser
+- Fehlgeschlagene oder überfällige Sicherungen stehen bei Time Machine und Synology rot hinterlegt
+
 ## 3.00 – 01.01.2027
 ### Neu
 - Antippen einer Kachel öffnet die passende App, Webseite oder Einstellung; je Kachel änderbar
