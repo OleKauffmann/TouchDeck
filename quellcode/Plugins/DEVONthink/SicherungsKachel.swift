@@ -1,106 +1,15 @@
-import AppKit
 import SwiftUI
-
-/// Ergebnis der letzten Sicherung aus einer kleinen Statusdatei, die das Backup-Programm schreibt
-/// (Format in der Hilfe). Ohne Angabe die von DTBackup.
-struct Sicherungsstatus: Equatable, Sendable {
-    var name = "Backup"
-    var zustand = ""
-    var beginn: Date?
-    var letzterErfolg: Date?
-    var meldung = ""
-    var gueltigTage = 8
-    /// 0…1, solange gesichert wird; `nil`, wenn das Programm nichts meldet.
-    var fortschritt: Double?
-    /// In der Reihenfolge der Verarbeitung; leer, wenn das Programm keine Liste schreibt.
-    var datenbanken: [Datenbank] = []
-
-    struct Datenbank: Equatable, Sendable {
-        var name: String
-        /// Größe im Verhältnis zu allen Datenbanken des Laufs.
-        var anteil: Double
-        var schritt: String
-    }
-
-    enum Stufe: Equatable { case gesichert, laeuft, wartet, offen }
-
-    /// Nach dem Lauf gilt alles, was nicht fertig wurde, als nicht gesichert.
-    func stufe(_ d: Datenbank, _ lage: Lage) -> Stufe {
-        if d.schritt == "fertig" { return .gesichert }
-        if d.schritt == "fehler" || d.schritt == "uebersprungen" || lage != .laeuft { return .offen }
-        return d.schritt == "wartet" ? .wartet : .laeuft
-    }
-
-    static func schrittName(_ schritt: String, _ stufe: Stufe) -> String {
-        switch schritt {
-        case "fertig": "gesichert"
-        case "fehler": "Fehler"
-        case "uebersprungen": "übersprungen"
-        case _ where stufe == .offen: "nicht gesichert"
-        case "wartet": "wartet"
-        case "pruefen": "wird geprüft"
-        case "archivieren": "wird archiviert"
-        case "export": "Dateiexport"
-        default: schritt
-        }
-    }
-
-    /// Gesamtstand 0…1: während des Laufs die Meldung des Programms, sonst der Anteil der gesicherten.
-    func gesamt(_ lage: Lage) -> Double {
-        if lage == .laeuft, let fortschritt { return fortschritt }
-        let alle = datenbanken.reduce(0) { $0 + $1.anteil }
-        guard alle > 0 else { return 0 }
-        return datenbanken.filter { $0.schritt == "fertig" }.reduce(0) { $0 + $1.anteil } / alle
-    }
-
-    enum Lage: Equatable { case nie, laeuft, gut, warnung, fehler, abgebrochen, ueberfaellig, unlesbar }
-
-    static let vorgabe = "~/Library/Application Support/DTBackup/status.json"
-
-    static func lesen(_ daten: Data) -> Sicherungsstatus? {
-        guard let w = (try? JSONSerialization.jsonObject(with: daten)) as? [String: Any],
-              let zustand = w["zustand"] as? String else { return nil }
-        let format = ISO8601DateFormatter()
-        func zeit(_ k: String) -> Date? { (w[k] as? String).flatMap(format.date) }
-        return Sicherungsstatus(name: w["name"] as? String ?? "Backup", zustand: zustand, beginn: zeit("beginn"),
-                                letzterErfolg: zeit("letzterErfolg"), meldung: w["meldung"] as? String ?? "",
-                                gueltigTage: (w["gueltigTage"] as? NSNumber)?.intValue ?? 8,
-                                fortschritt: (w["fortschritt"] as? NSNumber).map { min(max($0.doubleValue, 0), 1) },
-                                datenbanken: (w["datenbanken"] as? [[String: Any]] ?? []).compactMap { d in
-                                    (d["name"] as? String).map {
-                                        Datenbank(name: $0, anteil: max((d["anteil"] as? NSNumber)?.doubleValue ?? 0, 0),
-                                                  schritt: d["schritt"] as? String ?? "wartet")
-                                    }
-                                })
-    }
-
-    /// Die letzte erfolgreiche Sicherung ist älter als `tage`; 0 schaltet das ab. Ohne je eine Sicherung: nein.
-    func alarm(_ jetzt: Date, nach tage: Int) -> Bool {
-        guard tage > 0, zustand != "laeuft", let letzterErfolg else { return false }
-        return jetzt.timeIntervalSince(letzterErfolg) > Double(tage) * 86400
-    }
-
-    static let warnTage = 14
-
-    func lage(_ jetzt: Date) -> Lage {
-        if zustand == "laeuft" {
-            return jetzt.timeIntervalSince(beginn ?? .distantPast) > 12 * 3600 ? .abgebrochen : .laeuft
-        }
-        if zustand == "fehler" { return .fehler }
-        guard let letzterErfolg else { return .nie }
-        if jetzt.timeIntervalSince(letzterErfolg) > Double(gueltigTage) * 86400 { return .ueberfaellig }
-        return zustand == "warnung" ? .warnung : .gut
-    }
-}
+import TouchDeckKit
 
 struct SicherungsstatusKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
-    @State private var status: Sicherungsstatus?
-    @State private var vorhanden = false
+    var daten: KachelDaten
+    let kanal: Kanal
 
     var body: some View {
-        TimelineView(.everyMinute) { t in
+        let zustand = kanal.lesen(SicherungsZustand.self) ?? SicherungsZustand()
+        let (status, vorhanden) = (zustand.status, zustand.vorhanden)
+        return TimelineView(.everyMinute) { t in
             let lage = status?.lage(t.date) ?? (vorhanden ? .unlesbar : .nie)
             let (text, zeichen, farbe): (String, String, Color) = switch lage {
             case .nie: ("noch nie gesichert", "questionmark.circle", Theme.gedimmt)
@@ -112,14 +21,14 @@ struct SicherungsstatusKachel: View {
             case .ueberfaellig: ("überfällig", "clock.badge.exclamationmark.fill", Theme.rot)
             case .unlesbar: ("Datei unlesbar", "questionmark.circle", Theme.orange)
             }
-            let alarm = status?.alarm(t.date, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true
+            let alarm = status?.alarm(t.date, nach: daten.warnTage) == true
             Glas(ausrichtung: .center) {
                 if let status, !status.datenbanken.isEmpty {
-                    DatenbankAnsicht(status: status, titel: kachel.titel ?? status.name, lage: lage,
+                    DatenbankAnsicht(status: status, titel: daten.titel ?? status.name, lage: lage,
                                      text: text, zeichen: zeichen, farbe: farbe)
                 } else {
                 VStack(spacing: 0.6 * u) {
-                    Ueberschrift(text: kachel.titel ?? status?.name ?? "DEVONthink-Backup")
+                    Ueberschrift(text: daten.titel ?? status?.name ?? "DEVONthink-Backup")
                     Image(systemName: zeichen).schrift(u, 4, .bold).foregroundStyle(farbe)
                     Text(text).schrift(u, 2.2, .bold).foregroundStyle(farbe)
                     if lage == .laeuft, let anteil = status?.fortschritt {
@@ -146,15 +55,7 @@ struct SicherungsstatusKachel: View {
             }
             .overlay { if alarm { Blinken() } }
         }
-        .task(id: kachel.datei) {
-            let pfad = ((kachel.datei ?? Sicherungsstatus.vorgabe) as NSString).expandingTildeInPath
-            while !Task.isCancelled {
-                let daten = FileManager.default.contents(atPath: pfad)
-                vorhanden = daten != nil
-                status = daten.flatMap(Sicherungsstatus.lesen)
-                try? await Task.sleep(for: .seconds(status?.zustand == "laeuft" ? 3 : 15))
-            }
-        }
+        .task(id: ObjectIdentifier(kanal)) { await kanal.zuschauen() }
     }
 }
 
@@ -240,20 +141,5 @@ private struct DatenbankAnsicht: View {
         }
         .schrift(u, 1.6, s == .laeuft ? .heavy : .regular)
         .frame(maxHeight: .infinity)
-    }
-}
-
-/// Rot, das im Sekundentakt an- und ausgeht.
-struct Blinken: View {
-    @Environment(\.u) private var u
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.8)) { t in
-            let an = Int(t.date.timeIntervalSinceReferenceDate / 0.8) % 2 == 0
-            RoundedRectangle(cornerRadius: 2.4 * u)
-                .fill(Theme.rot.opacity(an ? 0.35 : 0))
-                .strokeBorder(Theme.rot.opacity(an ? 1 : 0.25), lineWidth: 0.6 * u)
-        }
-        .allowsHitTesting(false)
     }
 }

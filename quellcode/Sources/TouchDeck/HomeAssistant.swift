@@ -15,16 +15,11 @@ enum Zugang {
     }
 
     static func lesen(_ datei: URL) -> String? {
-        guard let text = try? String(contentsOf: datei, encoding: .utf8), !text.isEmpty else { return nil }
-        return text
+        Geheimdatei.lesen(datei)
     }
 
     static func speichern(_ token: String, in datei: URL = datei) -> Bool {
-        let ordner = datei.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
-        try? FileManager.default.removeItem(at: datei)
-        return FileManager.default.createFile(atPath: datei.path, contents: Data(token.utf8),
-                                              attributes: [.posixPermissions: 0o600])
+        Geheimdatei.speichern(token, in: datei)
     }
 
     /// Einmalig das Token früherer Versionen aus dem Schlüsselbund holen. Wird das abgelehnt, bleibt die Datei leer,

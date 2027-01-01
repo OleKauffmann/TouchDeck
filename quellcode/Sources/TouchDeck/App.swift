@@ -5,6 +5,13 @@ import SwiftUI
 struct TouchDeckApp {
     @MainActor static func main() {
         let argumente = CommandLine.arguments
+        // Prüft beim Bauen, ob jedes mitgelieferte Plugin lädt.
+        if argumente.contains("--plugins") {
+            let (plugins, fehler) = Plugins.laden(aus: Bundle.main.builtInPlugInsURL ?? URL(filePath: "/"))
+            print("Plugins: " + plugins.keys.sorted().joined(separator: " "))
+            fehler.forEach { print($0) }
+            exit(fehler.isEmpty && !plugins.isEmpty ? 0 : 1)
+        }
         if let i = argumente.firstIndex(of: "--standbild"), i + 1 < argumente.count {
             exit(standbild(nach: argumente[i + 1]) ? 0 : 1)
         }
@@ -30,8 +37,7 @@ struct TouchDeckApp {
         }
         let store = ConfigStore(datei: datei)
         let messwerte = gemessen(store, sekunden: 5)
-        let renderer = ImageRenderer(content: DashboardView(store: store, messwerte: messwerte, claude: messwerte.claude,
-                                                             tastatur: Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq),
+        let renderer = ImageRenderer(content: DashboardView(store: store, messwerte: messwerte, tastatur: Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq),
                                                              editor: LayoutEditor(store: store), standbild: true)
             .frame(width: store.config.layout.istHochkant ? 1200 : 1920, height: store.config.layout.istHochkant ? 1860 : 720))
         guard let bild = renderer.cgImage,
@@ -42,9 +48,9 @@ struct TouchDeckApp {
 
     @MainActor private static func gemessen(_ store: ConfigStore, sekunden: Int) -> Messwerte {
         let messwerte = Messwerte(store: store)
-        messwerte.claude.uebernehmen(claudeAbrufen())
         var geladen = false
         Task {
+            for p in Plugins.geladen.values { await p.einmalLaden() }
             await messwerte.wetter.laden(ortsname: store.config.wetterOrt)
             geladen = true
         }
@@ -58,30 +64,12 @@ struct TouchDeckApp {
         return messwerte
     }
 
-    private static func claudeAbrufen() -> ClaudeVerbrauch.Ergebnis {
-        final class Ablage: @unchecked Sendable { var wert = ClaudeVerbrauch.Ergebnis.fehler("Zeitüberschreitung", warten: 60) }
-        let ablage = Ablage(), fertig = DispatchSemaphore(value: 0)
-        Task.detached {
-            ablage.wert = await ClaudeVerbrauch.abrufen()
-            fertig.signal()
-        }
-        _ = fertig.wait(timeout: .now() + 15)
-        return ablage.wert
-    }
-
     /// Gibt die gemessenen Werte aus, zum Vergleich mit Stats.
     @MainActor private static func messen() {
         let datei = FileManager.default.temporaryDirectory.appending(path: "touchdeck-messen-\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: datei) }
         let m = gemessen(ConfigStore(datei: datei), sekunden: 2)
-        if let s = m.claude.stand {
-            for (name, g) in [("claude.session", s.session), ("claude.woche", s.woche)] {
-                print(name, g.map { "\(Int($0.prozent.rounded())) %" } ?? "–",
-                      g?.zuruecksetzen.map { ClaudeStand.restzeit(bis: $0, ab: Date()) } ?? "–")
-            }
-        } else {
-            print("claude", m.claude.meldung)
-        }
+        for (kennung, p) in Plugins.geladen.sorted(by: { $0.key < $1.key }) { print(kennung, p.status) }
         let w = m.wetter
         print("wetter", w.ort?.name ?? "–", w.jetzt?.temperatur.map { "\($0) °C" } ?? "–", "Stunden:", w.stunden.count,
               "Kp", w.kp.map { "\($0)" } ?? "–")
@@ -149,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var gewaehlterBildschirm: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
         store.ueberwachen()
         messwerte.starten()
         hauptmenueAnlegen()
@@ -363,7 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return verbraucht ? nil : e
         }
-        let inhalt = Deckansicht(rootView: DashboardView(store: store, messwerte: messwerte, claude: messwerte.claude,
+        let inhalt = Deckansicht(rootView: DashboardView(store: store, messwerte: messwerte, 
                                                          tastatur: tastatur, editor: editor, zuweisung: zuweisung,
                                                          vollbild: vollbild,
                                                          format: { [weak self] f in self?.formatSetzen(f) }))

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import NachrichtenPlugin
 @testable import TouchDeck
 
 private func datenbank(_ sql: String) throws -> String {

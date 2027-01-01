@@ -2,16 +2,21 @@ import SwiftUI
 
 /// Liste, die sich mit dem Finger schieben lässt. Der Touchscreen liefert Mausziehen, und damit scrollt
 /// eine `ScrollView` unter macOS nicht. Gebaut wird nur, was sichtbar ist.
-struct Schiebeliste<Element, Zeile: View>: View {
+public struct Schiebeliste<Element, Zeile: View>: View {
     @Environment(\.u) private var u
-    var elemente: [Element]
-    var abstand: CGFloat
-    var hoehe: (Element) -> CGFloat
-    @ViewBuilder var zeile: (Element) -> Zeile
+    public var elemente: [Element]
+    public var abstand: CGFloat
+    public var hoehe: (Element) -> CGFloat
+    @ViewBuilder public var zeile: (Element) -> Zeile
     @State private var versatz: CGFloat = 0
     @State private var beginn: CGFloat?
 
-    var body: some View {
+    public init(elemente: [Element], abstand: CGFloat, hoehe: @escaping (Element) -> CGFloat,
+                @ViewBuilder zeile: @escaping (Element) -> Zeile) {
+        (self.elemente, self.abstand, self.hoehe, self.zeile) = (elemente, abstand, hoehe, zeile)
+    }
+
+    public var body: some View {
         GeometryReader { g in
             var y: CGFloat = 0
             let oben = elemente.map { e in

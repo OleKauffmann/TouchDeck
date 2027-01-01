@@ -68,7 +68,7 @@ struct AppPanel: View {
         case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
         case .sq: SQVerbindung(store: store, sq: messwerte.sq)
         case .spotify: SpotifyVerbindung(store: store)
-        case .synology: SynologyVerbindung()
+        case .synology: Plugins["synology"]?.einstellungen()
         case .bibliothek: bibliothek
         case .sicherung: sicherung
         }
@@ -151,7 +151,7 @@ struct AppPanel: View {
                     case .homeAssistant: zeile(.homeAssistant, "house", messwerte.ha.meldung)
                     case .sq: zeile(.sq, "slider.vertical.3", messwerte.sq.meldung)
                     case .spotify: zeile(.spotify, "music.note", SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten")
-                    case .synology: zeile(.synology, "externaldrive.connected.to.line.below", Synology.aktuell.eingerichtet ? "eingerichtet" : "nicht verbunden")
+                    case .synology: zeile(.synology, "externaldrive.connected.to.line.below", Plugins["synology"]?.status ?? "Plugin fehlt")
                     default: EmptyView()
                     }
                 }

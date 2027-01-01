@@ -1,12 +1,21 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+let kit = Target.Dependency.product(name: "TouchDeckKit", package: "Kit")
+
+/// Zielname und Ordner unter „Plugins“.
+let plugins = [(ziel: "SynologyPlugin", ordner: "Synology"), (ziel: "ClaudePlugin", ordner: "Claude"),
+               (ziel: "DevonthinkPlugin", ordner: "DEVONthink"), (ziel: "NachrichtenPlugin", ordner: "Nachrichten")]
+
 let package = Package(
     name: "TouchDeck",
     defaultLocalization: "de",
     platforms: [.macOS(.v15)],
+    // Jedes Plugin ist eine eigene Bibliothek, die die App beim Start lädt.
+    products: plugins.map { .library(name: $0.ziel, type: .dynamic, targets: [$0.ziel]) },
+    dependencies: [.package(path: "Kit")],
     targets: [
-        .executableTarget(name: "TouchDeck"),
-        .testTarget(name: "TouchDeckTests", dependencies: ["TouchDeck"]),
-    ]
+        .executableTarget(name: "TouchDeck", dependencies: [kit]),
+        .testTarget(name: "TouchDeckTests", dependencies: ["TouchDeck", kit] + plugins.map { .target(name: $0.ziel) }),
+    ] + plugins.map { .target(name: $0.ziel, dependencies: [kit], path: "Plugins/" + $0.ordner) }
 )

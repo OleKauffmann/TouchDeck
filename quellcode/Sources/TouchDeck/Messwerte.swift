@@ -46,7 +46,6 @@ final class Messwerte {
     private(set) var verlaeufe: [String: [Double]] = [:]
     private(set) var laufwerke: [String: Laufwerk] = [:]
 
-    let claude = ClaudeVerbrauch()
     let wetter = Wetterdienst()
     let ha = HomeAssistant()
     let kalender = Kalender()
@@ -115,7 +114,6 @@ final class Messwerte {
 
     /// Nur abfragen, wenn eine Claude-Kachel angezeigt wird.
     private func claudePruefen() {
-        if store.config.aktiv(.claude), store.config.moeglicheKacheln.contains(where: { $0.typ == .claude }) { claude.pruefen() }
     }
 
     private func wetterPruefen() {

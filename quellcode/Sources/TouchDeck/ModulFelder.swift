@@ -252,7 +252,7 @@ struct ModulFelder: View {
 
     private func warnung(_ hinweis: String) -> some View {
         Section("Warnung") {
-            let tage = Binding { kachel.warnTage ?? Sicherungsstatus.warnTage } set: { kachel.warnTage = $0 }
+            let tage = Binding { kachel.warnTage ?? KachelDaten.warnTageVorgabe } set: { kachel.warnTage = $0 }
             Stepper(tage.wrappedValue == 0 ? "Nicht blinken" : "Rot blinken nach \(tage.wrappedValue) Tagen",
                     value: tage, in: 0...90)
             Text(hinweis).font(.caption).foregroundStyle(.secondary)

@@ -121,7 +121,7 @@ final class Freigaben {
                 let s = AVCaptureDevice.authorizationStatus(for: .audio)
                 return Eintrag(id: art, stand: s == .authorized ? .erteilt : s == .notDetermined ? .offen : .fehlt)
             case .vollzugriff:
-                let da = Chatquellen.vollzugriff
+                let da = Self.vollzugriff
                 return Eintrag(id: art, stand: da ? .erteilt : .fehlt,
                                hinweis: da ? "" : "In der Liste TouchDeck einschalten (ggf. mit „+“ hinzufügen), dann neu starten.")
             case .kontakte:
@@ -137,6 +137,14 @@ final class Freigaben {
                                hinweis: netzVerbunden() ? "" : "macOS fragt beim ersten Verbinden.")
             }
         }
+    }
+
+    /// Ohne Vollzugriff verweigert macOS schon das Öffnen.
+    static var vollzugriff: Bool {
+        let datei = NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db"
+        guard let offen = FileHandle(forReadingAtPath: datei) else { return false }
+        try? offen.close()
+        return true
     }
 
     private nonisolated static func automation(fragen: Bool) -> (Stand, String) {

@@ -1,12 +1,11 @@
-import AppKit
 import Contacts
+import Foundation
 import SQLite3
-import SwiftUI
 
 /// Die neuesten Chats aus „Nachrichten“ und WhatsApp. Gelesen wird direkt aus den Datenbanken der beiden Apps,
 /// nur lesend; nichts wird gespeichert oder verschickt. Dafür braucht TouchDeck den Festplattenvollzugriff.
-struct Chat: Equatable, Sendable, Identifiable {
-    enum Quelle: String, Sendable { case nachrichten, whatsapp }
+struct Chat: Equatable, Codable, Sendable, Identifiable {
+    enum Quelle: String, Codable, Sendable { case nachrichten, whatsapp }
 
     var quelle: Quelle
     var id: String
@@ -158,14 +157,6 @@ enum Chatquellen {
         return (chats.sorted { $0.zeit > $1.zeit }, hinweise.joined(separator: " · "), gesperrt)
     }
 
-    /// Ohne Vollzugriff verweigert macOS schon das Öffnen.
-    static var vollzugriff: Bool {
-        let datei = NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db"
-        guard let offen = FileHandle(forReadingAtPath: datei) else { return false }
-        try? offen.close()
-        return true
-    }
-
     /// Nummern vergleichen sich über die letzten neun Ziffern, Adressen ohne Groß und Klein.
     static func schluessel(_ wer: String) -> String {
         wer.contains("@") ? wer.lowercased() : String(wer.filter(\.isNumber).suffix(9))
@@ -188,100 +179,10 @@ enum Chatquellen {
     }
 }
 
-struct NachrichtenKachel: View {
-    @Environment(\.u) private var u
-    var kachel: Kachel
-    @State private var chats: [Chat] = []
-    @State private var namen: [String: String] = [:]
-    @State private var hinweis = ""
-    @State private var gesperrt = false
-    @State private var geladen = false
-    @State private var offen: String?
-
-    private var immerText: Bool { kachel.darstellung == "text" }
-
-    var body: some View {
-        Glas {
-            VStack(spacing: 0.7 * u) {
-                let neu = chats.reduce(0) { $0 + $1.ungelesen }
-                Ueberschrift(text: (kachel.titel ?? "Nachrichten") + (neu > 0 ? " · \(neu) neu" : ""))
-                if gesperrt {
-                    Text("Festplattenvollzugriff fehlt. Freigaben öffnen ›").schrift(u, 1.7, .bold).foregroundStyle(Theme.orange)
-                        .multilineTextAlignment(.center).contentShape(Rectangle())
-                        .onTapGesture { if !Sperre.aktiv { Freigaben.aktuell.zeigen() } }
-                }
-                if !hinweis.isEmpty { Text(hinweis).schrift(u, 1.4).foregroundStyle(Theme.orange) }
-                if chats.isEmpty {
-                    Text(geladen ? "keine Chats" : "lädt …").schrift(u, 1.6).foregroundStyle(Theme.gedimmt)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Schiebeliste(elemente: chats, abstand: 0.4 * u) { c in
-                        immerText || offen == c.id ? 7.4 * u : 4.6 * u
-                    } zeile: { c in
-                        zeile(c).padding(.trailing, u)
-                    }
-                }
-            }
-        }
-        .task {
-            namen = await Task.detached { Chatquellen.kontakte() }.value
-            while !Task.isCancelled {
-                let neu = await Task.detached { Chatquellen.alle() }.value
-                (chats, hinweis, gesperrt, geladen) = (neu.chats, neu.hinweis, neu.gesperrt, true)
-                try? await Task.sleep(for: .seconds(5))
-            }
-        }
-        // Aufgedeckter Text verschwindet wieder, weil das Display offen daliegt.
-        .task(id: offen) {
-            guard offen != nil else { return }
-            try? await Task.sleep(for: .seconds(15))
-            if !Task.isCancelled { offen = nil }
-        }
-    }
-
-    private func name(_ c: Chat) -> String {
-        if !c.name.isEmpty { return c.name }
-        return c.teilnehmer.map { namen[Chatquellen.schluessel($0)] ?? $0 }.joined(separator: ", ")
-    }
-
-    private func zeile(_ c: Chat) -> some View {
-        let farbe = c.quelle == .whatsapp ? Color(hex: 0x25D366) : Color(hex: 0x3B9BFF)
-        let mitText = immerText || offen == c.id
-        return HStack(spacing: u) {
-            Image(systemName: c.quelle == .whatsapp ? "phone.bubble.fill" : "message.fill").schrift(u, 2).foregroundStyle(farbe)
-                .frame(width: 3 * u)
-            VStack(alignment: .leading, spacing: 0.2 * u) {
-                HStack(spacing: 0.6 * u) {
-                    Text(name(c)).schrift(u, 1.7, c.ungelesen > 0 ? .heavy : .bold).lineLimit(1)
-                    Spacer(minLength: 0.4 * u)
-                    if c.ungelesen > 0 {
-                        Text("\(c.ungelesen)").schrift(u, 1.4, .heavy).foregroundStyle(.black)
-                            .padding(.horizontal, 0.8 * u).background(Capsule().fill(farbe))
-                    }
-                    Text(Calendar.current.isDateInToday(c.zeit) ? c.zeit.formatted(.dateTime.hour().minute())
-                         : c.zeit.formatted(.dateTime.day().month(.twoDigits)))
-                        .schrift(u, 1.4).monospacedDigit().foregroundStyle(Theme.gedimmt).fixedSize()
-                }
-                if mitText {
-                    Text((c.vonMir ? "Du: " : "") + c.text).schrift(u, 1.5).foregroundStyle(Theme.gedimmt)
-                        .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-        .padding(.horizontal, 0.8 * u).frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(c.ungelesen > 0 ? 0.12 : 0.05)))
-        .contentShape(Rectangle())
-        // Erst Antippen zeigt den Text, nochmal öffnet den Chat.
-        .onTapGesture {
-            guard !Sperre.aktiv else { return }
-            if mitText { oeffnen(c) } else { offen = c.id }
-        }
-    }
-
-    private func oeffnen(_ c: Chat) {
-        if let url = c.adresse, NSWorkspace.shared.open(url) { return }
-        let kennung = c.quelle == .whatsapp ? "net.whatsapp.WhatsApp" : "com.apple.MobileSMS"
-        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: kennung) else { return }
-        NSWorkspace.shared.openApplication(at: app, configuration: .init())
-    }
+/// Alles, was das Frontend vom Backend erfährt. Namen sind schon aufgelöst.
+struct NachrichtenZustand: Codable, Equatable, Sendable {
+    var chats: [Chat] = []
+    var hinweis = ""
+    var gesperrt = false
+    var geladen = false
 }

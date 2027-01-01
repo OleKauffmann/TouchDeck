@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import ClaudePlugin
 @testable import TouchDeck
 
 @Test func liestSessionUndWoche() throws {

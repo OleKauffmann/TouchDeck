@@ -4,7 +4,6 @@ import SwiftUI
 struct DashboardView: View {
     var store: ConfigStore
     var messwerte: Messwerte
-    var claude: ClaudeVerbrauch
     var tastatur: Tastatur
     var editor: LayoutEditor
     var zuweisung = SQZuweisung()
@@ -54,8 +53,7 @@ struct DashboardView: View {
             .environment(\.u, u)
             .environment(store)
             .environment(messwerte)
-            .environment(claude)
-            .environment(tastatur)
+                .environment(tastatur)
             .environment(editor)
             .environment(tastatur.fenster)
             .environment(messwerte.sq.ansicht)

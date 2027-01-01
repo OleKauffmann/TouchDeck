@@ -8,7 +8,13 @@ swift build -c release
 APP=build/TouchDeck.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/TouchDeck" "$APP/Contents/MacOS/"
+BIN=$(swift build -c release --show-bin-path)
+cp "$BIN/TouchDeck" "$APP/Contents/MacOS/"
+# TouchDeckKit teilen sich App und Plugins; die Plugins liegen einzeln in PlugIns.
+mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/PlugIns"
+cp "$BIN/libTouchDeckKit.dylib" "$APP/Contents/Frameworks/"
+for P in "$BIN"/lib*Plugin.dylib; do cp "$P" "$APP/Contents/PlugIns/"; done
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/TouchDeck"
 # Lizenzen der übernommenen Fremdbestandteile; fehlt eine Datei, bricht der Bau ab.
 mkdir -p "$APP/Contents/Resources"
 {
@@ -42,8 +48,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.50</string>
-  <key>CFBundleVersion</key><string>350</string>
+  <key>CFBundleShortVersionString</key><string>3.60</string>
+  <key>CFBundleVersion</key><string>360</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
@@ -61,7 +67,9 @@ PLIST
 # gelten Eingabeüberwachung, Bedienungshilfen und Automation nach Updates weiter (Wechsel = neu freigeben).
 ID=$(security find-identity -p codesigning | awk -F'"' '/TouchDeck Signatur/ {print $2; exit}')
 [[ -n "$ID" ]] || { echo "❌ Zertifikat „TouchDeck Signatur“ fehlt."; exit 1; }
+codesign --force --sign "$ID" "$APP"/Contents/Frameworks/*.dylib "$APP"/Contents/PlugIns/*.dylib
 codesign --force --sign "$ID" "$APP"
+"$APP/Contents/MacOS/TouchDeck" --plugins || { echo "❌ Ein Plugin lädt nicht."; exit 1; }
 if [[ "${1:-}" == "--dist" ]]; then
   rm -f build/TouchDeck-Mac.zip
   ditto -c -k --keepParent "$APP" build/TouchDeck-Mac.zip

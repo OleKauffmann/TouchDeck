@@ -4,7 +4,7 @@ import SwiftUI
 /// Was ein Antippen öffnet, wenn eine Kachel selbst nichts damit anfängt. Ein Ziel ist eine Web- oder
 /// Systemadresse, „app:<Kennung>“ oder der Pfad zu einer App, einer Datei oder einem Ordner.
 enum Oeffnen {
-    static func standard(_ kachel: Kachel, haAdresse: String) -> String? {
+    @MainActor static func standard(_ kachel: Kachel, haAdresse: String) -> String? {
         switch kachel.typ {
         case .sensor, .programme: "app:com.apple.ActivityMonitor"
         case .laufwerke: "app:com.apple.DiskUtility"
@@ -20,7 +20,7 @@ enum Oeffnen {
         case .abfahrten: "https://www.bahn.de"
         case .claude: "app:com.anthropic.claudefordesktop"
         case .sicherungsstatus: "app:com.DTBackup.devonthink.backup.manager"
-        case .synology: Synology.basis(UserDefaults.standard.string(forKey: Synology.adressSchluessel) ?? "")?.absoluteString
+        case .synology: Plugins["synology"]?.ziel
         case .haWert: haSeite(haAdresse)
         // Diese reagieren selbst auf Antippen.
         case .tasten, .einzeltaste, .spotify, .nachrichten, .zwischenablage,
@@ -35,7 +35,7 @@ enum Oeffnen {
     }
 
     /// Eigene Wahl der Kachel vor dem Standard; leer heißt: nichts öffnen.
-    static func ziel(_ kachel: Kachel, haAdresse: String) -> String? {
+    @MainActor static func ziel(_ kachel: Kachel, haAdresse: String) -> String? {
         guard let eigenes = kachel.oeffnet else { return standard(kachel, haAdresse: haAdresse) }
         return eigenes.isEmpty ? nil : eigenes
     }

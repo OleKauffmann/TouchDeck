@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.60 – 01.01.2027
+### Besser
+- Synology, Claude-Verbrauch, DEVONthink-Backup und Nachrichten sind jetzt eigene Plugins in der App. Bedienung und Einstellungen bleiben gleich; es ist der erste Schritt zu Plugins für alle Module
+
 ## 3.50 – 01.01.2027
 ### Neu
 - Das Deck lässt sich an einen Bildschirmrand heften; nur eine Lasche bleibt sichtbar (Menü oder Einstellungen → Allgemein). Beitrag von Ole Kauffmann

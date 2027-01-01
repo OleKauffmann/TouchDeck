@@ -141,7 +141,7 @@ struct TimeMachineKachel: View {
             }
         }
         // Der Stand wird regelmäßig neu gelesen; damit wird auch die Frist neu geprüft.
-        .overlay { if stand?.zuletztGescheitert == true || stand?.alarm(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true { Blinken() } }
+        .overlay { if stand?.zuletztGescheitert == true || stand?.alarm(.now, nach: kachel.warnTage ?? KachelDaten.warnTageVorgabe) == true { Blinken() } }
         .task {
             while !Task.isCancelled {
                 await lesen()
@@ -160,7 +160,7 @@ struct TimeMachineKachel: View {
         // Älter als drei Tage fällt auf.
         let farbe = z.letzte.map { -$0.timeIntervalSinceNow > 3 * 86400 ? Theme.rot : Theme.gruen } ?? Theme.gedimmt
         let sichert = stand.laeuft && stand.aktiv == z.id
-        let rot = !sichert && z.schlecht(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage)
+        let rot = !sichert && z.schlecht(.now, nach: kachel.warnTage ?? KachelDaten.warnTageVorgabe)
         return HStack(spacing: u) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(z.name).schrift(u, 1.7, .bold)
