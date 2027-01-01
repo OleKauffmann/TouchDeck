@@ -11,6 +11,37 @@ struct ModulFelder: View {
     var maasse: (w: Int, h: Int)
 
     var body: some View {
+        felder
+        antippen
+    }
+
+    /// Für Kacheln, die sonst nichts mit dem Antippen anfangen.
+    @ViewBuilder private var antippen: some View {
+        if let standard = Oeffnen.standard(kachel, haAdresse: store.config.haAdresse) ?? kachel.oeffnet {
+            Section("Beim Antippen") {
+                LabeledContent("Öffnet") {
+                    Text(Oeffnen.ziel(kachel, haAdresse: store.config.haAdresse).map(Oeffnen.name) ?? "nichts").lineLimit(1)
+                }
+                Button("Andere App oder Datei …") { Dialog.nachher { zielWaehlen() } }
+                Uebernahmefeld(titel: "Webadresse", hinweis: "https://…", wert: kachel.oeffnet?.contains("://") == true ? kachel.oeffnet ?? "" : "") { text in
+                    let t = text.trimmingCharacters(in: .whitespaces)
+                    if !t.isEmpty { kachel.oeffnet = t.contains("://") ? t : "https://" + t }
+                }
+                if kachel.oeffnet != "" { Button("Nichts öffnen") { kachel.oeffnet = "" } }
+                if kachel.oeffnet != nil { Button("Wieder Standard (\(Oeffnen.name(standard)))") { kachel.oeffnet = nil } }
+            }
+        }
+    }
+
+    private func zielWaehlen() {
+        let wahl = NSOpenPanel()
+        wahl.directoryURL = URL(fileURLWithPath: "/Applications")
+        wahl.canChooseDirectories = true
+        Dialog.vorn(wahl)
+        if wahl.runModal() == .OK, let url = wahl.url { kachel.oeffnet = url.path }
+    }
+
+    @ViewBuilder private var felder: some View {
         switch kachel.typ {
         case .sensor:
             Section("Inhalt") {

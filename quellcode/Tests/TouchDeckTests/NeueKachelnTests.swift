@@ -249,3 +249,27 @@ import Testing
     #expect(Kachel.Typ.timemachine.gruppe == .mac && Kachel.Typ.wetter.gruppe == .draussen)
     #expect(Kachelgruppe.alle.count == Kachelgruppe.allgemein.count + Modul.allCases.count)
 }
+
+@Test func antippenOeffnetPassendes() throws {
+    #expect(Oeffnen.ziel(Kachel(typ: .claude), haAdresse: "") == "app:com.anthropic.claudefordesktop")
+    #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "ha.local:8123") == "http://ha.local:8123")
+    #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "") == nil && Oeffnen.ziel(Kachel(typ: .tasten), haAdresse: "x") == nil)
+    var k = Kachel(typ: .wetter)
+    k.oeffnet = ""
+    #expect(Oeffnen.ziel(k, haAdresse: "") == nil)
+    k.oeffnet = "https://example.org"
+    let gelesen = try JSONDecoder().decode(Kachel.self, from: JSONEncoder().encode(k))
+    #expect(Oeffnen.ziel(gelesen, haAdresse: "") == "https://example.org" && Oeffnen.name("https://example.org/a") == "example.org")
+}
+
+@Test func timeMachineFehler() {
+    let jetzt = Date()
+    let plist: [String: Any] = ["Destinations": [
+        ["DestinationID": "A", "RESULT": 0, "AttemptDates": [jetzt - 7200]],
+        ["DestinationID": "B", "RESULT": 37, "AttemptDates": [jetzt - 60]]]]
+    var stand = TimeMachineStand(ziele: TimeMachineStand.ziele(nil, plist))
+    #expect(stand.ziele.map(\.fehler) == [nil, "Quell-Laufwerk wurde während der Sicherung getrennt"])
+    #expect(stand.zuletztGescheitert)
+    stand.laeuft = true
+    #expect(!stand.zuletztGescheitert)
+}

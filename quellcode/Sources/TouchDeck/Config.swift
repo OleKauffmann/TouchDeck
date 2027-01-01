@@ -241,6 +241,8 @@ struct Kachel: Codable, Equatable {
     var tastenAb: Int?
     /// Herkunft aus der Bibliothek.
     var vorlage: String?
+    /// Ziel beim Antippen; ohne Angabe das zur Art passende, leer nichts.
+    var oeffnet: String?
 
     /// Relative Breite in der Zeile. Termin und Laufwerke sind wie im Entwurf etwas breiter.
     var gewicht: Double {
@@ -279,5 +281,6 @@ extension Kachel {
         tastenZeilen = try c.decodeIfPresent(Int.self, forKey: .tastenZeilen)
         tastenAb = try c.decodeIfPresent(Int.self, forKey: .tastenAb)
         vorlage = try c.decodeIfPresent(String.self, forKey: .vorlage)
+        oeffnet = try c.decodeIfPresent(String.self, forKey: .oeffnet)
     }
 }

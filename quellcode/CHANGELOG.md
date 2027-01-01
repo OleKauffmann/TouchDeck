@@ -1,5 +1,10 @@
 # Release Log
 
+## 3.00 – 01.01.2027
+### Neu
+- Antippen einer Kachel öffnet die passende App, Webseite oder Einstellung; je Kachel änderbar
+- Time Machine zeigt je Ziel, wenn die letzte Sicherung fehlgeschlagen ist, und blinkt dann
+
 ## 2.95 – 01.01.2027
 ### Besser
 - Synology sagt bei zweistufiger Anmeldung, was zu tun ist; Anfragen stehen mit Dauer und Ergebnis im Systemprotokoll

@@ -83,7 +83,7 @@ struct SynoStand: Equatable, Sendable {
 final class Synology {
     static let aktuell = Synology()
 
-    static let adressSchluessel = "synologyAdresse"
+    nonisolated static let adressSchluessel = "synologyAdresse"
     static let nutzerSchluessel = "synologyNutzer"
     private static let zertifikatSchluessel = "synologyZertifikat"
     private static let ordner = URL.applicationSupportDirectory.appending(path: "TouchDeck")

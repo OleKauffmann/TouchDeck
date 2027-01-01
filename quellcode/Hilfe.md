@@ -101,6 +101,10 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**. Spiel
 
 Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Zeit sortiert, mit Zahl der ungelesenen. Antippen zeigt den Text für 15 Sekunden, ein zweites Antippen öffnet den Chat. Nötig ist der **Festplattenvollzugriff** (Menü → Freigaben); TouchDeck darf damit alle Dateien lesen, liest für diese Kachel aber nur die beiden Chat-Datenbanken, speichert und verschickt nichts. Mit der Erlaubnis für **Kontakte** stehen Namen statt Nummern. WhatsApp hat dafür keine offizielle Schnittstelle; nach einem Update kann die Anzeige dort ausfallen.
 
+## Antippen öffnet die passende App
+
+Kacheln ohne eigene Tasten öffnen beim Antippen, was zu ihnen gehört: Messwerte und Programme die Aktivitätsanzeige, Speicher das Festplattendienstprogramm, Wetter, Regenradar und Pollen WetterOnline, Kalender, Termine und Countdown den Kalender, Uhr und Timer die Uhr, Home-Assistant-Werte Home Assistant, Claude die Claude-App, die Backups DTBackup bzw. die NAS, Akku, Ton und Time Machine die passende Systemeinstellung, Abfahrten bahn.de, Downloads den Ordner. Schalter und Tasten in einer Kachel behalten ihre Aufgabe. Beim Bearbeiten lässt sich je Kachel unter **Beim Antippen** etwas anderes oder nichts wählen.
+
 ## Synology NAS
 
 Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Module → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.

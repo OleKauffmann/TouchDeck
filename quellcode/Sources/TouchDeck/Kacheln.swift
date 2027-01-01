@@ -13,7 +13,7 @@ struct KachelView: View {
         if let modul = Modul(kachel.typ), aus.contains(modul) {
             ModulAus(modul: modul)
         } else {
-            inhalt
+            inhalt.modifier(Antippen(kachel: kachel))
         }
     }
 

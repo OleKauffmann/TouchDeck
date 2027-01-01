@@ -7,6 +7,23 @@ struct TimeMachineStand: Equatable, Sendable {
         var id: String
         var name: String
         var letzte: Date?
+        /// Ergebnis und Zeit des letzten Versuchs; 0 heißt gelungen.
+        var ergebnis = 0
+        var versuch: Date?
+
+        var fehler: String? {
+            switch ergebnis {
+            case 0: nil
+            // Im Protokoll nachgesehen: BACKUP_FAILED_DISCONNECTED_SOURCE.
+            case 37: "Quell-Laufwerk wurde während der Sicherung getrennt"
+            default: "letzte Sicherung fehlgeschlagen (Code \(ergebnis))"
+            }
+        }
+    }
+
+    /// Der jüngste Versuch über alle Ziele ist gescheitert.
+    var zuletztGescheitert: Bool {
+        !laeuft && ziele.max { ($0.versuch ?? .distantPast) < ($1.versuch ?? .distantPast) }?.fehler != nil
     }
 
     var ziele: [Ziel] = []
@@ -26,16 +43,19 @@ struct TimeMachineStand: Equatable, Sendable {
         let gemerkt = plist?["Destinations"] as? [[String: Any]] ?? []
         func letzte(_ z: [String: Any]) -> Date? { (z["SnapshotDates"] as? [Date])?.max() }
         let eingerichtet = info?["Destinations"] as? [[String: Any]] ?? []
+        func ziel(_ id: String, _ name: String, _ z: [String: Any]?) -> Ziel {
+            Ziel(id: id, name: name, letzte: z.flatMap(letzte), ergebnis: (z?["RESULT"] as? NSNumber)?.intValue ?? 0,
+                 versuch: (z?["AttemptDates"] as? [Date])?.max())
+        }
         if eingerichtet.isEmpty {
             return gemerkt.map { z in
-                Ziel(id: z["DestinationID"] as? String ?? "", name: z["LastKnownVolumeName"] as? String ?? "Netzlaufwerk", letzte: letzte(z))
+                ziel(z["DestinationID"] as? String ?? "", z["LastKnownVolumeName"] as? String ?? "Netzlaufwerk", z)
             }
         }
         return eingerichtet.compactMap { e in
             guard let id = e["ID"] as? String else { return nil }
             let z = gemerkt.first { $0["DestinationID"] as? String == id }
-            return Ziel(id: id, name: e["Name"] as? String ?? z?["LastKnownVolumeName"] as? String ?? "Ziel",
-                        letzte: z.flatMap(letzte))
+            return ziel(id, e["Name"] as? String ?? z?["LastKnownVolumeName"] as? String ?? "Ziel", z)
         }
     }
 
@@ -116,7 +136,7 @@ struct TimeMachineKachel: View {
             }
         }
         // Der Stand wird regelmäßig neu gelesen; damit wird auch die Frist neu geprüft.
-        .overlay { if stand?.alarm(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true { Blinken() } }
+        .overlay { if stand?.zuletztGescheitert == true || stand?.alarm(.now, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true { Blinken() } }
         .task {
             while !Task.isCancelled {
                 await lesen()
@@ -142,6 +162,10 @@ struct TimeMachineKachel: View {
                      : z.letzte.map { "\($0.formatted(.relative(presentation: .named))), \($0.formatted(.dateTime.day().month().hour().minute()))" }
                      ?? "noch keine Sicherung")
                     .schrift(u, 1.4).foregroundStyle(sichert ? Theme.cyan : farbe)
+                if !sichert, let fehler = z.fehler {
+                    Text(fehler + (z.versuch.map { " · " + $0.formatted(.dateTime.day().month(.twoDigits).hour().minute()) } ?? ""))
+                        .schrift(u, 1.3, .bold).foregroundStyle(Theme.rot).lineLimit(2)
+                }
             }
             .lineLimit(1).minimumScaleFactor(0.6)
             Spacer(minLength: 0)
@@ -154,7 +178,7 @@ struct TimeMachineKachel: View {
                     .accessibilityLabel("Auf \(z.name) sichern")
             }
         }
-        .padding(.horizontal, 0.8 * u).frame(height: 4.8 * u)
+        .padding(.horizontal, 0.8 * u).padding(.vertical, 0.3 * u).frame(minHeight: 4.8 * u)
         .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(0.06)))
     }
 

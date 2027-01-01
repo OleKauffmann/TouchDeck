@@ -93,6 +93,7 @@ struct HAAnzeige: Equatable {
 struct HAKachel: View {
     @Environment(\.u) private var u
     @Environment(HomeAssistant.self) private var ha
+    @Environment(ConfigStore.self) private var store
     var kachel: Kachel
 
     var body: some View {
@@ -126,7 +127,10 @@ struct HAKachel: View {
         }
         .task(id: ha.verbunden ? id : "") { if !ausloeser(id) { ha.verlaufHolen(id) } }
         .contentShape(Rectangle())
-        .onTapGesture { if d?.form == .schalter || ausloeser(id) { ha.ausloesen(id) } }
+        .onTapGesture {
+            if d?.form == .schalter || ausloeser(id) { ha.ausloesen(id) }
+            else if let ziel = Oeffnen.ziel(kachel, haAdresse: store.config.haAdresse) { Oeffnen.ausfuehren(ziel) }
+        }
     }
 
     private func ausloeser(_ id: String) -> Bool {
