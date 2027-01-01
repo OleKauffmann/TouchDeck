@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.03 – 01.01.2027
+### Behoben
+- Synology: Die Volumes stehen jetzt fest unten, nur die Backup-Aufgaben werden geschoben
+
 ## 3.02 – 01.01.2027
 ### Behoben
 - Speicher: In niedrigen Kacheln ragten die Ringe oben heraus; sie richten sich jetzt nach dem Platz

@@ -278,11 +278,6 @@ struct SynologyKachel: View {
     var kachel: Kachel
     private let nas = Synology.aktuell
 
-    private enum Zeile {
-        case aufgabe(SynoStand.Aufgabe)
-        case volume(SynoStand.Volume)
-    }
-
     var body: some View {
         TimelineView(.everyMinute) { t in
             let tage = kachel.warnTage ?? Sicherungsstatus.warnTage
@@ -296,19 +291,12 @@ struct SynologyKachel: View {
                     Ueberschrift(text: kachel.titel ?? "Synology")
                     if let stand {
                         kopf(stand, t.date, tage)
-                        let zeilen = stand.aufgaben.map(Zeile.aufgabe) + stand.volumes.map(Zeile.volume)
-                        Schiebeliste(elemente: zeilen, abstand: 0.5 * u) { z in
-                            if case .volume = z { 3.6 * u } else { 5 * u }
-                        } zeile: { z in
-                            Group {
-                                switch z {
-                                case let .aufgabe(a): aufgabe(a, t.date, tage)
-                                case let .volume(v): volume(v)
-                                }
-                            }
+                        Schiebeliste(elemente: stand.aufgaben, abstand: 0.5 * u, hoehe: { _ in 5 * u }) { a in
                             // Rechts bleibt Platz für den Rollbalken.
-                            .padding(.trailing, u)
+                            aufgabe(a, t.date, tage).padding(.trailing, u)
                         }
+                        // Die Volumes stehen fest unten, damit der Füllstand ohne Schieben zu sehen ist.
+                        ForEach(stand.volumes, id: \.name) { v in volume(v).frame(height: 3.6 * u).padding(.trailing, u) }
                     } else {
                         Text(nas.eingerichtet ? nas.meldung : "Verbinden unter „App → Module → Synology“")
                             .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
