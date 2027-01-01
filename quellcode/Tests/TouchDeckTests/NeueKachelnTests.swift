@@ -29,11 +29,14 @@ import Testing
 
 @Test func verbraucherFassenHilfsprozesseZusammen() {
     let v = Verbraucher.lesen("""
-      2.0   1000 /Applications/Safari.app/Contents/MacOS/Safari
-      3.5   2000 /Applications/Safari.app/Contents/XPCServices/x.xpc/Contents/MacOS/Web Inhalt
-      1.0    500 /usr/libexec/dienst
+      10     1   2.0   1000 /Applications/Safari.app/Contents/MacOS/Safari
+      11    10   3.5   2000 /Applications/Safari.app/Contents/XPCServices/x.xpc/Contents/MacOS/Web Inhalt
+      12     1   1.0    500 /usr/libexec/dienst
+      20     1   0.0      0 /Applications/Sicherer.app/Contents/MacOS/Sicherer
+      21    20   0.0      0 /usr/bin/osascript
+      22    21   0.5    100 /usr/bin/ditto
     """).sorted { $0.cpu > $1.cpu }
-    #expect(v.map(\.name) == ["Safari", "dienst"])
+    #expect(v.map(\.name).prefix(3) == ["Safari", "dienst", "ditto (Sicherer)"])
     #expect(v[0].cpu == 5.5 && v[0].ram == 3000 * 1024)
 }
 

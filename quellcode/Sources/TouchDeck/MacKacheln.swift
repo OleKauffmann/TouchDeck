@@ -106,20 +106,40 @@ struct Verbraucher: Identifiable, Equatable, Sendable {
     /// Bytes.
     var ram: Double
 
-    /// Ausgabe von `ps -Axo pcpu=,rss=,comm=`; Hilfsprozesse zählen zu ihrer App.
+    /// Ausgabe von `ps -Axo pid=,ppid=,pcpu=,rss=,comm=`. Hilfsprozesse in einer App zählen zu ihr; Werkzeuge,
+    /// die eine App gestartet hat, nennen sie in Klammern, etwa „ditto (DTBackupManager)“.
     static func lesen(_ ausgabe: String) -> [Verbraucher] {
-        var summe: [String: Verbraucher] = [:]
+        struct Prozess { var eltern: Int, cpu: Double, kb: Double, pfad: String }
+        var alle: [Int: Prozess] = [:]
         for zeile in ausgabe.split(separator: "\n") {
-            let teile = zeile.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
-            guard teile.count == 3, let cpu = Double(teile[0].replacingOccurrences(of: ",", with: ".")),
-                  let kb = Double(teile[1]) else { continue }
-            let pfad = String(teile[2])
-            let app = pfad.range(of: ".app/").map { String(pfad[..<$0.lowerBound]) + ".app" }
-            let id = app ?? pfad
-            let name = ((id as NSString).lastPathComponent as NSString)
-            var v = summe[id] ?? Verbraucher(id: id, name: app != nil ? name.deletingPathExtension : name as String, cpu: 0, ram: 0)
-            v.cpu += cpu
-            v.ram += kb * 1024
+            let teile = zeile.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
+            guard teile.count == 5, let pid = Int(teile[0]), let eltern = Int(teile[1]),
+                  let cpu = Double(teile[2].replacingOccurrences(of: ",", with: ".")), let kb = Double(teile[3]) else { continue }
+            alle[pid] = Prozess(eltern: eltern, cpu: cpu, kb: kb, pfad: String(teile[4]))
+        }
+        func app(_ pfad: String) -> String? { pfad.range(of: ".app/").map { String(pfad[..<$0.lowerBound]) + ".app" } }
+        func kurz(_ pfad: String) -> String {
+            let name = (pfad as NSString).lastPathComponent as NSString
+            return pfad.hasSuffix(".app") ? name.deletingPathExtension : name as String
+        }
+        /// Die nächste App in der Kette der Eltern.
+        func starter(_ p: Prozess) -> String? {
+            var pid = p.eltern
+            for _ in 0..<12 {
+                guard pid > 1, let e = alle[pid] else { return nil }
+                if let a = app(e.pfad) { return a }
+                pid = e.eltern
+            }
+            return nil
+        }
+        var summe: [String: Verbraucher] = [:]
+        for p in alle.values {
+            let eigene = app(p.pfad)
+            let von = eigene == nil ? starter(p) : nil
+            let id = eigene ?? p.pfad + (von.map { " · " + $0 } ?? "")
+            var v = summe[id] ?? Verbraucher(id: id, name: kurz(eigene ?? p.pfad) + (von.map { " (\(kurz($0)))" } ?? ""), cpu: 0, ram: 0)
+            v.cpu += p.cpu
+            v.ram += p.kb * 1024
             summe[id] = v
         }
         return Array(summe.values)
@@ -129,7 +149,7 @@ struct Verbraucher: Identifiable, Equatable, Sendable {
         await Task.detached {
             let p = Process(), rohr = Pipe()
             p.executableURL = URL(fileURLWithPath: "/bin/ps")
-            p.arguments = ["-Axo", "pcpu=,rss=,comm="]
+            p.arguments = ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]
             p.environment = ["LC_ALL": "C.UTF-8"]
             p.standardOutput = rohr
             guard (try? p.run()) != nil else { return [] }

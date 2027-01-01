@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.03 – 01.01.2027
+### Besser
+- Programme: Werkzeuge nennen die App, die sie gestartet hat
+
 ## 2.02 – 01.01.2027
 ### Besser
 - Spotify: kurze Listen nutzen die volle Höhe, lange werden vollständig geladen
