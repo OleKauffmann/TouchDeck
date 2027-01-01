@@ -125,13 +125,15 @@ final class SpotifyWeb {
 
     // MARK: Abfragen
 
+    private static let basis = "https://api.spotify.com/v1/"
+
     private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], clientID: String) async -> Any? {
         if (zugriff?.bis ?? .distantPast) < Date() {
             guard let dauer = Zugang.lesen(Self.datei) else { angemeldet = false; return nil }
             await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
         }
         guard let zugriff else { return nil }
-        var teile = URLComponents(string: "https://api.spotify.com/v1/" + pfad)!
+        var teile = URLComponents(string: Self.basis + pfad)!
         if !parameter.isEmpty { teile.queryItems = parameter.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var anfrage = URLRequest(url: teile.url!, timeoutInterval: 15)
         anfrage.httpMethod = methode
@@ -166,9 +168,21 @@ final class SpotifyWeb {
         (liste as? [Any] ?? []).compactMap(eintrag)
     }
 
+    /// Lange Listen kommen seitenweise; nach vier Seiten ist Schluss.
     private func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String) async -> [Eintrag]? {
-        guard let w = await anfragen("GET", pfad, parameter, clientID: clientID) as? [String: Any] else { return nil }
-        return Self.eintraege((w["items"] ?? (w["artists"] as? [String: Any])?["items"] ?? w["queue"]))
+        var (pfad, parameter) = (pfad, parameter)
+        var alle: [Eintrag] = []
+        for nummer in 0..<4 {
+            guard let w = await anfragen("GET", pfad, parameter, clientID: clientID) as? [String: Any] else {
+                return nummer == 0 ? nil : alle
+            }
+            // Gefolgte Künstler stecken eine Ebene tiefer.
+            let inhalt = w["artists"] as? [String: Any] ?? w
+            alle += Self.eintraege(inhalt["items"] ?? w["queue"])
+            guard let weiter = inhalt["next"] as? String, weiter.hasPrefix(Self.basis) else { break }
+            (pfad, parameter) = (String(weiter.dropFirst(Self.basis.count)), [:])
+        }
+        return alle
     }
 
     func playlists(_ id: String) async -> [Eintrag]? { await seite("me/playlists", ["limit": "50"], id) }

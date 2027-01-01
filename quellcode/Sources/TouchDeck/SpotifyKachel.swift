@@ -165,16 +165,23 @@ struct SpotifyKachel: View {
                 kopf
                 if jetzt == .suche && weg.isEmpty { suchfeld }
                 if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
-                ScrollView {
-                    LazyVStack(spacing: 0.4 * u) {
-                        ForEach(Array(liste.enumerated()), id: \.offset) { _, e in zeile(e) }
-                        if liste.isEmpty {
-                            Text(laedt ? "lädt …" : jetzt == .suche && suchwort.isEmpty ? "Suchwort eingeben" : "nichts gefunden")
-                                .schrift(u, 1.6).foregroundStyle(Theme.gedimmt)
+                GeometryReader { g in
+                    // Kurze Listen füllen die Höhe mit höheren Zeilen, die sich auch besser treffen.
+                    // Unter fünf Einträgen bleibt darunter Platz, sonst würden die Zeilen riesig.
+                    let anzahl = CGFloat(max(liste.count, 5))
+                    let hoehe = max(4.2 * u, (g.size.height - 0.4 * u * (anzahl - 1)) / anzahl)
+                    ScrollView {
+                        LazyVStack(spacing: 0.4 * u) {
+                            ForEach(Array(liste.enumerated()), id: \.offset) { _, e in zeile(e, hoehe) }
+                            if liste.isEmpty {
+                                Text(laedt ? "lädt …" : jetzt == .suche && suchwort.isEmpty ? "Suchwort eingeben" : "nichts gefunden")
+                                    .schrift(u, 1.6).foregroundStyle(Theme.gedimmt)
+                            }
                         }
+                        .frame(maxWidth: .infinity)
                     }
+                    .scrollIndicators(.never)
                 }
-                .scrollIndicators(.never)
                 if tasten && jetzt == .suche && weg.isEmpty { bildschirmtastatur }
             }
         }
@@ -276,7 +283,7 @@ struct SpotifyKachel: View {
 
     // MARK: Liste
 
-    private func zeile(_ e: SpotifyWeb.Eintrag) -> some View {
+    private func zeile(_ e: SpotifyWeb.Eintrag, _ hoehe: CGFloat) -> some View {
         HStack(spacing: u) {
             Image(systemName: e.art == "artist" ? "person.fill" : e.art == "album" ? "square.stack" : e.art == "playlist" ? "music.note.list" : "music.note")
                 .schrift(u, 1.6).foregroundStyle(Theme.gedimmt).frame(width: 2.4 * u)
@@ -287,7 +294,7 @@ struct SpotifyKachel: View {
             .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 0.8 * u).frame(height: 4.2 * u)
+        .padding(.horizontal, 0.8 * u).frame(height: hoehe)
         .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(0.06)))
         .contentShape(Rectangle())
         .onTapGesture {

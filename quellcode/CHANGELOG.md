@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.02 – 01.01.2027
+### Besser
+- Spotify: kurze Listen nutzen die volle Höhe, lange werden vollständig geladen
+
 ## 2.01 – 01.01.2027
 ### Behoben
 - Bei Regen bleibt der Tagesverlauf sichtbar; der Regen steht jetzt neben der Temperatur
