@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.93 – 01.01.2027
+### Besser
+- „+ Neu“ ist nach Modulen gegliedert
+
 ## 2.92 – 01.01.2027
 ### Besser
 - Pegel im Hintergrund deutlicher

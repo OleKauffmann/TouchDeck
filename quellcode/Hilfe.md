@@ -24,7 +24,7 @@ Dafür braucht TouchDeck zwei Freigaben von macOS: **Eingabeüberwachung** und *
 Erprobt ist die Touch-Bedienung mit einem 10″-Display mit WingCool-Touch („T16PB“), dort auch mit mehreren Fingern. Andere USB-Touchscreens werden erkannt, sind aber noch nicht an echten Geräten geprüft.
 
 ## Bearbeiten {#bearbeiten}
-Die Einstellungen der App (oben links „App“) sind in Seiten gegliedert: Bildschirm, Allgemein, Wetter, Module, Bibliothek und Layouts, Sicherung. **+ Neu** ordnet die Kacheln in Gruppen.
+Die Einstellungen der App (oben links „App“) sind in Seiten gegliedert: Bildschirm, Allgemein, Wetter, Module, Bibliothek und Layouts, Sicherung. **+ Neu** zeigt zuerst Tasten, Alltag, Mac sowie Wetter und draußen, darunter die Kacheln je eingeschaltetem Modul.
 
 Im Bearbeiten-Modus sind alle Geräte gesperrt, es wird nichts geschaltet.
 
@@ -106,7 +106,7 @@ Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Ze
 Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Module → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.
 
 ## DEVONthink-Backup {#backup}
-Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu → Smart Home und Dienste“.
+Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu“ als „DEVONthink-Backup“.
 
 Liegt die letzte erfolgreiche Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot**. Die Zahl der Tage stellst Du beim Bearbeiten unter „Warnung“ ein, 0 schaltet das Blinken ab.
 

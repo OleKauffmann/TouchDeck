@@ -424,21 +424,34 @@ final class LayoutEditor {
     }
 }
 
-/// Untermenüs von „+ Neu“, in dieser Reihenfolge.
-enum Kachelgruppe: String, CaseIterable {
-    case tasten = "Tasten", alltag = "Alltag", mac = "Mac", draussen = "Wetter und draußen",
-         dienste = "Smart Home und Dienste", pult = "Mischpult"
+/// Gliederung von „+ Neu“: erst das Allgemeine, dann je Modul in der Reihenfolge der Moduleinstellungen.
+enum Kachelgruppe: Hashable {
+    case tasten, alltag, mac, draussen
+    case modul(Modul)
+
+    static let allgemein: [Kachelgruppe] = [.tasten, .alltag, .mac, .draussen]
+    static let alle = allgemein + Modul.allCases.map(Kachelgruppe.modul)
+
+    var name: String {
+        switch self {
+        case .tasten: "Tasten"
+        case .alltag: "Alltag"
+        case .mac: "Mac"
+        case .draussen: "Wetter und draußen"
+        case .modul(.sq): "Mischpult"
+        case let .modul(m): m.name
+        }
+    }
 }
 
 extension Kachel.Typ {
     var gruppe: Kachelgruppe {
-        switch self {
+        if let modul = Modul(self) { return .modul(modul) }
+        return switch self {
         case .tasten: .tasten
         case .uhr, .kalender, .termin, .timer, .countdown: .alltag
-        case .sensor, .laufwerke, .akku, .ton, .zwischenablage, .programme, .timemachine, .downloads: .mac
         case .wetter, .regenradar, .luft, .abfahrten: .draussen
-        case .haWert, .claude, .spotify, .sicherungsstatus, .synology, .nachrichten: .dienste
-        case .sqFader, .sqBridge, .sqAnsicht, .sqBank, .sqKachel, .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen: .pult
+        default: .mac
         }
     }
 }
@@ -669,22 +682,29 @@ struct EditorLeiste: View {
     @Environment(\.u) private var u
     @Environment(LayoutEditor.self) private var editor
 
+    /// Ein einzelner Eintrag steht ohne Untermenü da.
+    @ViewBuilder private func gruppenmenue(_ gruppe: Kachelgruppe) -> some View {
+        let wahl = LayoutEditor.arten.indices.filter {
+            let typ = LayoutEditor.arten[$0].kachel.typ
+            return typ.gruppe == gruppe && editor.store.config.angebot(typ)
+        }
+        if wahl.count == 1, let i = wahl.first {
+            Button(LayoutEditor.arten[i].name) { editor.hinzufuegen(i) }
+        } else if !wahl.isEmpty {
+            Menu(gruppe.name) {
+                ForEach(wahl, id: \.self) { i in Button(LayoutEditor.arten[i].name) { editor.hinzufuegen(i) } }
+            }
+        }
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill").foregroundStyle(Theme.orange).help("Bearbeiten – Geräte gesperrt")
                 .accessibilityLabel("Geräte gesperrt")
                 Menu("+ Neu") {
-                    ForEach(Kachelgruppe.allCases, id: \.self) { gruppe in
-                        let wahl = LayoutEditor.arten.indices.filter {
-                            let typ = LayoutEditor.arten[$0].kachel.typ
-                            return typ.gruppe == gruppe && editor.store.config.angebot(typ)
-                        }
-                        if !wahl.isEmpty {
-                            Menu(gruppe.rawValue) {
-                                ForEach(wahl, id: \.self) { i in Button(LayoutEditor.arten[i].name) { editor.hinzufuegen(i) } }
-                            }
-                        }
-                    }
+                    ForEach(Kachelgruppe.allgemein, id: \.self, content: gruppenmenue)
+                    Divider()
+                    ForEach(Modul.allCases.map(Kachelgruppe.modul), id: \.self, content: gruppenmenue)
                     Divider()
                     SeiteAnlegen(editor: editor)
                     SeiteImportieren(editor: editor)

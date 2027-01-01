@@ -242,3 +242,9 @@ import Testing
     let v = SynoStand.Volume.lesen(["id": "volume_1", "status": "normal", "size": ["total": "4000", "used": "1000"]])
     #expect(v?.name == "Volume 1" && v?.anteil == 0.25)
 }
+
+@Test func neuFolgtDenModulen() {
+    #expect(Kachel.Typ.synology.gruppe == .modul(.synology) && Kachel.Typ.sqBank.gruppe == .modul(.sq))
+    #expect(Kachel.Typ.timemachine.gruppe == .mac && Kachel.Typ.wetter.gruppe == .draussen)
+    #expect(Kachelgruppe.alle.count == Kachelgruppe.allgemein.count + Modul.allCases.count)
+}
