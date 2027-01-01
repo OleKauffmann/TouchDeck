@@ -91,6 +91,8 @@ Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und 
 
 **Bibliothek** (Zuletzt, Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Module → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
 
+Läuft Musik, zeigt die Kachel rechts ein **Spektrum**. Eine Liste erscheint nach Antippen eines Bereichs; das Wellen-Zeichen, ein zweites Antippen oder zwei Minuten Ruhe führen zurück. Beim ersten Mal fragt macOS nach dem Zugriff auf Systemaudio: TouchDeck liest nur den Ton von Spotify und speichert nichts.
+
 **Zuletzt** zeigt die zuletzt gehörten Alben; auch Alben, Künstler und Playlists stehen nach dem letzten Hören geordnet. Die Liste schiebst Du mit dem Finger. **▶** rechts spielt das ganze Album, den Künstler oder die Playlist, Antippen daneben öffnet. Bei einem Titel spielt Antippen, gedrückt halten reiht ihn ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
 ## DEVONthink-Backup {#backup}

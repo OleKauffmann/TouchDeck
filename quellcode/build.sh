@@ -42,11 +42,12 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.10</string>
-  <key>CFBundleVersion</key><string>210</string>
+  <key>CFBundleShortVersionString</key><string>2.20</string>
+  <key>CFBundleVersion</key><string>220</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>TouchDeck zeigt das Spektrum der Musik, die Spotify gerade spielt. Nichts wird aufgenommen oder gespeichert.</string>
   <key>NSAppleEventsUsageDescription</key><string>TouchDeck steuert die Spotify-App und zeigt den laufenden Titel.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>TouchDeck zeigt die neuesten Dateien im Ordner „Downloads“ und öffnet sie beim Antippen.</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>TouchDeck zeigt deine Termine und ein Monatsblatt an. Es ändert nichts am Kalender.</string>

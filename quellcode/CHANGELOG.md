@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.20 – 01.01.2027
+### Neu
+- Spotify: Spektrum der laufenden Musik als Standardansicht; Listen erst nach Antippen eines Bereichs
+
 ## 2.10 – 01.01.2027
 ### Neu
 - Spotify: „Zuletzt“ mit den zuletzt gehörten Alben; Listen nach dem letzten Hören geordnet

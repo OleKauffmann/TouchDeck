@@ -157,3 +157,13 @@ import Testing
     #expect(SpotifyKachel.Reiter.gezeigt(SpotifyKachel.Reiter.wahl([.alben])) == [.alben])
     #expect(SpotifyKachel.Reiter.gezeigt([]).isEmpty)
 }
+
+@Test func spektrumFindetDenTon() {
+    let rate = 48_000.0
+    let proben = (0..<2048).map { Float(sin(2 * Double.pi * 1000 * Double($0) / rate)) }
+    let b = Tonspektrum.auswerten(proben, rate: rate)
+    // 1 kHz liegt in Band 15 von 28 (40 Hz bis 16 kHz).
+    #expect(b.count == 28 && b.firstIndex(of: b.max()!) == 15)
+    #expect(b[15] > 0.9 && b[2] < 0.3)
+    #expect(Tonspektrum.auswerten([Float](repeating: 0, count: 2048), rate: rate).allSatisfy { $0 == 0 })
+}

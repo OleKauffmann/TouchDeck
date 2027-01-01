@@ -75,7 +75,10 @@ struct SpotifyKachel: View {
     private var web: SpotifyWeb { SpotifyWeb.aktuell }
     private var id: String { store.config.spotifyClientID }
     private var reiter: [Reiter] { Reiter.gezeigt(kachel.reiter) }
-    private var jetzt: Reiter? { gewaehlt.flatMap { reiter.contains($0) ? $0 : nil } ?? reiter.first }
+    private var angetippt: Reiter? { gewaehlt.flatMap { reiter.contains($0) ? $0 : nil } }
+    /// Läuft Musik und ist kein Bereich gewählt, steht dort das Spektrum.
+    private var anzeige: Bool { angetippt == nil && weg.isEmpty && tastatur.spotify.spielt }
+    private var jetzt: Reiter? { anzeige ? nil : angetippt ?? reiter.first }
 
     private struct Stand: Equatable {
         var reiter: Reiter?
@@ -105,6 +108,12 @@ struct SpotifyKachel: View {
             }
         }
         .task(id: Stand(reiter: jetzt, weg: weg, suchwort: suchwort, angemeldet: web.angemeldet)) { await laden() }
+        // Eine Weile ohne Bedienung: zurück zum Spektrum.
+        .task(id: Stand(reiter: gewaehlt, weg: weg, suchwort: suchwort, angemeldet: tasten)) {
+            guard gewaehlt != nil || !weg.isEmpty, !tasten else { return }
+            try? await Task.sleep(for: .seconds(120))
+            if !Task.isCancelled && tastatur.spotify.spielt { zurueck() }
+        }
         .onDisappear { tastaturZeigen(false) }
     }
 
@@ -175,7 +184,10 @@ struct SpotifyKachel: View {
 
     @ViewBuilder private var bibliothek: some View {
         VStack(spacing: 0.6 * u) {
-            if !web.angemeldet {
+            if anzeige {
+                kopf
+                TonspektrumAnsicht()
+            } else if !web.angemeldet {
                 Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Module → Spotify“" : web.meldung)
                     .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -233,17 +245,28 @@ struct SpotifyKachel: View {
                     .background(Capsule().fill(Color(hex: 0x1ED760))).contentShape(Capsule())
                     .onTapGesture { spielen(offen) }
             } else {
+                Image(systemName: "waveform").schrift(u, 2, .bold).foregroundStyle(anzeige ? Theme.cyan : Theme.gedimmt)
+                    .frame(width: 5 * u, height: 3.4 * u).contentShape(Rectangle())
+                    .onTapGesture { zurueck() }
+                    .accessibilityLabel("Anzeige")
                 ForEach(reiter, id: \.self) { r in
                     Text(r.name).schrift(u, 1.5, .bold).lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(jetzt == r ? Theme.cyan : Theme.gedimmt)
                         .frame(maxWidth: .infinity).frame(height: 3.4 * u).contentShape(Rectangle())
                         .onTapGesture {
+                            // Noch einmal antippen führt zurück.
+                            if angetippt == r { return zurueck() }
                             gewaehlt = r
                             tastaturZeigen(r == .suche)
                         }
                 }
             }
         }
+    }
+
+    private func zurueck() {
+        tastaturZeigen(false)
+        (gewaehlt, weg) = (nil, [])
     }
 
     private func knopf(_ zeichen: String, _ aktion: @escaping () -> Void) -> some View {
