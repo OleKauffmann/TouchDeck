@@ -21,6 +21,11 @@ struct Hilfethema: Identifiable, Equatable {
         return themen
     }
 
+    /// Die Release Notes stehen für sich (Knopf „Version“); die Hilfe führt sie nicht in ihrer Liste.
+    static func sichtbar(_ themen: [Hilfethema], nurNeues: Bool) -> [Hilfethema] {
+        themen.filter { ($0.id == "neu") == nurNeues }
+    }
+
     /// Alle Wörter der Suche müssen im Kapitel vorkommen; Treffer in der Überschrift stehen vorn.
     static func suchen(_ themen: [Hilfethema], _ eingabe: String) -> [Hilfethema] {
         let woerter = eingabe.lowercased().split(separator: " ")
@@ -49,9 +54,9 @@ final class Hilfe {
     /// Öffnet die Hilfe beim passenden Kapitel.
     func zeigen(_ thema: String) {
         (self.thema, suche) = (thema, "")
+        defer { fenster?.title = thema == "neu" ? "TouchDeck – Was ist neu" : "TouchDeck Hilfe" }
         if fenster == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: HilfeAnsicht(hilfe: self)))
-            w.title = "TouchDeck Hilfe"
             w.styleMask = [.titled, .closable, .resizable, .miniaturizable]
             w.setContentSize(NSSize(width: 820, height: 560))
             w.isReleasedWhenClosed = false
@@ -85,19 +90,22 @@ private struct HilfeAnsicht: View {
     private let themen = Hilfethema.alle
 
     var body: some View {
-        let treffer = Hilfethema.suchen(themen, hilfe.suche)
+        let nurNeues = hilfe.thema == "neu"
+        let treffer = Hilfethema.suchen(Hilfethema.sichtbar(themen, nurNeues: nurNeues), hilfe.suche)
         let gezeigt = treffer.first { $0.id == hilfe.thema } ?? treffer.first
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                VStack(spacing: 8) {
-                    TextField("Suchen", text: $hilfe.suche).textFieldStyle(.roundedBorder)
-                    List(treffer, selection: Binding { gezeigt?.id } set: { if let neu = $0 { hilfe.thema = neu } }) {
-                        Text($0.titel).tag($0.id)
+                if !nurNeues {
+                    VStack(spacing: 8) {
+                        TextField("Suchen", text: $hilfe.suche).textFieldStyle(.roundedBorder)
+                        List(treffer, selection: Binding { gezeigt?.id } set: { if let neu = $0 { hilfe.thema = neu } }) {
+                            Text($0.titel).tag($0.id)
+                        }
                     }
+                    .padding(8)
+                    .frame(width: 240)
+                    Divider()
                 }
-                .padding(8)
-                .frame(width: 240)
-                Divider()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if let gezeigt {

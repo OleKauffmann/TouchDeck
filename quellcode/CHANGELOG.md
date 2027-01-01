@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.08 – 01.01.2027
+### Besser
+- „Version“ öffnet nur die Release Notes, ohne die Kapitelliste; in der Hilfe stehen sie nicht mehr zusätzlich
+
 ## 4.07 – 01.01.2027
 ### Besser
 - Menü neu geordnet und ohne Doppeltes: Neben „Hilfe“, „Version“, „Bearbeiten“ und „Vollbild“ in der Titelleiste stehen diese Punkte nicht noch einmal im Menü
