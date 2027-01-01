@@ -97,6 +97,10 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**. Spiel
 
 **Zuletzt** zeigt die zuletzt gehörten Alben; auch Alben, Künstler und Playlists stehen nach dem letzten Hören geordnet. Die Liste schiebst Du mit dem Finger. **▶** rechts spielt das ganze Album, den Künstler oder die Playlist, Antippen daneben öffnet. Bei einem Titel spielt Antippen, gedrückt halten reiht ihn ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
+## Synology NAS
+
+Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Module → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.
+
 ## DEVONthink-Backup {#backup}
 Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu → Smart Home und Dienste“.
 

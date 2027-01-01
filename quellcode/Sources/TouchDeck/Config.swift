@@ -199,7 +199,7 @@ struct Kachel: Codable, Equatable {
     enum Typ: String, Codable {
         case sensor, laufwerke, wetter, termin, haWert, uhr, claude, sqFader, sqBridge, sqAnsicht, sqBank, sqKachel, sqFXWahl, sqFX, sqSoftKeys, sqPlayer, sqMehrspur, sqSzenen, kalender, tasten, akku, ton,
              timer, countdown, zwischenablage, programme, timemachine, downloads, regenradar, luft,
-             sicherungsstatus, abfahrten, spotify
+             sicherungsstatus, abfahrten, spotify, synology
 
         var brauchtPult: Bool { rawValue.hasPrefix("sq") }
     }

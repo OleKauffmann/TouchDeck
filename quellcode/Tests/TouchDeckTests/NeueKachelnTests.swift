@@ -225,3 +225,17 @@ import Testing
     #expect(s.stufe(s.datenbanken[2], .fehler) == .offen)
     #expect(Sicherungsstatus.schrittName("export", .offen) == "nicht gesichert")
 }
+
+@Test func synologyStand() {
+    #expect(Synology.basis("nas.local")?.absoluteString == "https://nas.local:5001")
+    #expect(Synology.basis("http://192.168.1.10/")?.absoluteString == "http://192.168.1.10:5000")
+    #expect(Synology.basis(" ") == nil)
+    let gut = SynoStand.Aufgabe.lesen(["name": "Foto"], ["last_bkp_result": "done", "last_bkp_time": "2027/01/01 02:00", "status": "none"])
+    #expect(gut.lage == .gut && gut.letzterErfolg != nil)
+    #expect(gut.ueberfaellig(gut.letzterErfolg! + 15 * 86400, nach: 14) && !gut.ueberfaellig(gut.letzterErfolg! + 86400, nach: 14))
+    let laeuft = SynoStand.Aufgabe.lesen(["name": "Foto"], ["last_bkp_result": "backingup", "progress": ["progress": 40]])
+    #expect(laeuft.lage == .laeuft && laeuft.fortschritt == 0.4)
+    #expect(SynoStand.Aufgabe.lesen([:], ["last_bkp_result": "failed"]).lage == .fehler)
+    let v = SynoStand.Volume.lesen(["id": "volume_1", "status": "normal", "size": ["total": "4000", "used": "1000"]])
+    #expect(v?.name == "Volume 1" && v?.anteil == 0.25)
+}

@@ -86,6 +86,9 @@ struct ModulFelder: View {
         case .timemachine:
             warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
             Section("Aussehen") { titel }
+        case .synology:
+            warnung("Gilt für jede Backup-Aufgabe einzeln.")
+            Section("Aussehen") { titel }
         case .sicherungsstatus:
             Section("Inhalt") {
                 LabeledContent("Statusdatei") { Text(kachel.datei ?? "DTBackup").lineLimit(1).truncationMode(.middle) }

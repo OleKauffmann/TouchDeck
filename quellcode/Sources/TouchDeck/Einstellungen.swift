@@ -13,7 +13,7 @@ struct AppPanel: View {
     @State var seite = Seite.uebersicht
 
     enum Seite: Equatable {
-        case uebersicht, bildschirm, allgemein, wetter, module, homeAssistant, sq, spotify, bibliothek, sicherung
+        case uebersicht, bildschirm, allgemein, wetter, module, homeAssistant, sq, spotify, synology, bibliothek, sicherung
 
         var titel: String {
             switch self {
@@ -25,12 +25,13 @@ struct AppPanel: View {
             case .homeAssistant: "Home Assistant"
             case .sq: "SQ-Mischpult"
             case .spotify: "Spotify"
+            case .synology: "Synology"
             case .bibliothek: "Bibliothek und Layouts"
             case .sicherung: "Sicherung"
             }
         }
 
-        var zurueck: Seite { self == .homeAssistant || self == .sq || self == .spotify ? .module : .uebersicht }
+        var zurueck: Seite { self == .homeAssistant || self == .sq || self == .spotify || self == .synology ? .module : .uebersicht }
     }
 
     var body: some View {
@@ -67,6 +68,7 @@ struct AppPanel: View {
         case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
         case .sq: SQVerbindung(store: store, sq: messwerte.sq)
         case .spotify: SpotifyVerbindung(store: store)
+        case .synology: SynologyVerbindung()
         case .bibliothek: bibliothek
         case .sicherung: sicherung
         }
@@ -143,6 +145,7 @@ struct AppPanel: View {
                     case .homeAssistant: zeile(.homeAssistant, "house", messwerte.ha.meldung)
                     case .sq: zeile(.sq, "slider.vertical.3", messwerte.sq.meldung)
                     case .spotify: zeile(.spotify, "music.note", SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten")
+                    case .synology: zeile(.synology, "externaldrive.connected.to.line.below", Synology.aktuell.eingerichtet ? "eingerichtet" : "nicht verbunden")
                     default: EmptyView()
                     }
                 }

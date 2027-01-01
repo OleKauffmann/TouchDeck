@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.80 – 01.01.2027
+### Neu
+- Kachel „Synology NAS“: Hyper-Backup-Aufgaben mit Stand und Fortschritt, Speicherplatz und Plattenzustand
+
 ## 2.70 – 01.01.2027
 ### Neu
 - DEVONthink-Backup: Stand jeder Datenbank mit Gesamtbalken und Anzahl gesicherter Datenbanken (ab DTBackup 1.80)
