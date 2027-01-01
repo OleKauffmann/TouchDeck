@@ -1,5 +1,10 @@
 # Release Log
 
+## 2.51 – 01.01.2027
+### Behoben
+- Nach dem Starten eines Titels, Albums oder Künstlers springt die Spotify-Kachel zurück zu den Pegeln
+- Spotify schiebt beim Abspielen nicht mehr sein Fenster nach vorn
+
 ## 2.50 – 01.01.2027
 ### Neu
 - Spotify auf anderen Geräten: auf Wunsch echte Pegel über das Mikrofon („Mithören“), Mikrofon wählbar

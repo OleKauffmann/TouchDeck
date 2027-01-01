@@ -174,7 +174,10 @@ struct SpotifyKachel: View {
                     .frame(maxWidth: hoehe * 1.5).frame(height: hoehe)
                     .background(Capsule().fill(.white.opacity(0.1)))
                     .contentShape(Capsule())
-                    .modifier(PlayerGeste(tippen: { sp.ausfuehren(a) }))
+                    .modifier(PlayerGeste(tippen: {
+                        if a == .playpause && !sp.spielt && !Sperre.aktiv { zurueck() }
+                        sp.ausfuehren(a)
+                    }))
                     .accessibilityLabel(a.name)
             }
         }
@@ -392,6 +395,8 @@ struct SpotifyKachel: View {
     private func spielen(_ e: SpotifyWeb.Eintrag) {
         let kontext = weg.last.flatMap { $0.art != "artist" && e.art == "track" ? $0.uri : nil }
         tastatur.spotify.abspielen(e.uri, in: kontext)
+        // Nach dem Start wieder zu den Pegeln.
+        if !Sperre.aktiv { zurueck() }
         switch e.art {
         case "album": web.merken(.init(alben: [e]))
         case "artist": web.merken(.init(kuenstler: [e.uri]))

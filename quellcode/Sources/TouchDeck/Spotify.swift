@@ -164,9 +164,11 @@ final class Spotify {
             guard let adresse = playlist.flatMap(Self.uri) else { return }
             befehl = "play track \"\(adresse)\""
         }
+        let fenster = aktion == .playlist ? fensterStand() : nil
         Task {
             let antwort = await Self.skript("tell application id \"\(Self.kennung)\"\n\(befehl)\nend tell")
             if case let .fehler(meldung) = antwort { fehler = meldung }
+            if let fenster { await imHintergrundHalten(fenster) }
             if aktion == .stumm, case let .text(alt) = antwort, let wert = Int(alt) { lautstaerkeVorStumm = wert }
             // Spotify braucht einen Moment, bis der neue Stand abfragbar ist.
             try? await Task.sleep(for: .milliseconds(400))
@@ -178,11 +180,48 @@ final class Spotify {
     func abspielen(_ uri: String, in kontext: String? = nil) {
         guard !Sperre.aktiv, let ziel = Self.uri(uri) else { return }
         let umgebung = kontext.flatMap(Self.uri).map { " in context \"\($0)\"" } ?? ""
+        let fenster = fensterStand()
         Task {
             let antwort = await Self.skript("tell application id \"\(Self.kennung)\" to play track \"\(ziel)\"\(umgebung)")
             if case let .fehler(meldung) = antwort { fehler = meldung }
+            await imHintergrundHalten(fenster)
             try? await Task.sleep(for: .milliseconds(400))
             lesen()
+        }
+    }
+
+    // MARK: Fenster
+
+    private struct Fensterstand {
+        var vorn: Bool
+        var sichtbar: Bool
+    }
+
+    private func fensterStand() -> Fensterstand {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.kennung).first else {
+            return Fensterstand(vorn: false, sichtbar: false)
+        }
+        let fenster = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        let sichtbar = fenster.contains {
+            $0[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier && $0[kCGWindowLayer as String] as? Int == 0
+        }
+        return Fensterstand(vorn: NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier,
+                            sichtbar: sichtbar)
+    }
+
+    /// Nur ausblenden, was der Befehl selbst nach vorn oder auf den Schirm geholt hat.
+    nonisolated static func ausblenden(warVorn: Bool, warSichtbar: Bool, istVorn: Bool, istSichtbar: Bool) -> Bool {
+        (!warVorn && istVorn) || (!warSichtbar && istSichtbar)
+    }
+
+    /// Beim Abspielen holt Spotify gern sein Fenster hervor, auch etwas verzögert.
+    private func imHintergrundHalten(_ davor: Fensterstand) async {
+        for pause in [200, 600, 1200] {
+            try? await Task.sleep(for: .milliseconds(pause))
+            let jetzt = fensterStand()
+            if Self.ausblenden(warVorn: davor.vorn, warSichtbar: davor.sichtbar, istVorn: jetzt.vorn, istSichtbar: jetzt.sichtbar) {
+                NSRunningApplication.runningApplications(withBundleIdentifier: Self.kennung).first?.hide()
+            }
         }
     }
 

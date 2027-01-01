@@ -193,3 +193,11 @@ import Testing
     // Stille wird nicht beliebig hochgezogen, Lautes nicht abgeschwächt.
     #expect(Mithoeren.verstaerkung(spitze: 0) == 30 && Mithoeren.verstaerkung(spitze: 1) == 1)
 }
+
+@Test func spotifyFensterNurAusblendenWennNeu() {
+    #expect(Spotify.ausblenden(warVorn: false, warSichtbar: false, istVorn: false, istSichtbar: true))
+    #expect(Spotify.ausblenden(warVorn: false, warSichtbar: true, istVorn: true, istSichtbar: true))
+    // Lag es schon offen im Hintergrund oder vorn, bleibt es.
+    #expect(!Spotify.ausblenden(warVorn: false, warSichtbar: true, istVorn: false, istSichtbar: true))
+    #expect(!Spotify.ausblenden(warVorn: true, warSichtbar: true, istVorn: true, istSichtbar: true))
+}
