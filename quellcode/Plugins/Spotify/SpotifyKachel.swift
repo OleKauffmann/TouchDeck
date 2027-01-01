@@ -100,16 +100,18 @@ struct SpotifyKachel: View {
                 cover(sp, g.height)
                 VStack(spacing: 0.4 * u) {
                     titel(sp)
-                    knoepfe(sp, min(g.height * 0.45, 7 * u))
+                    knoepfe(sp, min(g.height * 0.36, 6 * u))
+                    if sp.laeuft { LautstaerkeLeiste() }
                 }
                 .frame(maxWidth: .infinity)
             }
         } else {
             let taste = min(g.width / 4.2, g.height * 0.18)
             VStack(spacing: 0.8 * u) {
-                cover(sp, max(min(g.width, g.height - taste - 6 * u), 4 * u))
+                cover(sp, max(min(g.width, g.height - taste - 10 * u), 4 * u))
                 titel(sp)
                 knoepfe(sp, taste)
+                if sp.laeuft { LautstaerkeLeiste() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -423,6 +425,52 @@ struct SpotifyKachel: View {
             }
         }
         if !Task.isCancelled { liste = neu }
+    }
+}
+
+/// Leiser, Balken, lauter. Gezogen wird vom jetzigen Wert aus, damit ein Tipp nie auf volle Lautstärke springt.
+private struct LautstaerkeLeiste: View {
+    @Environment(\.u) private var u
+    @State private var beginn: Int?
+
+    var body: some View {
+        let sp = Spotify.aktuell
+        if let wert = sp.lautstaerke {
+            HStack(spacing: 0.8 * u) {
+                knopf("speaker.minus.fill", "Leiser") { sp.lautstaerkeSetzen(wert - 5) }
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.14))
+                        Capsule().fill(Color(hex: 0x1ED760)).frame(width: g.size.width * Double(wert) / 100)
+                    }
+                    .frame(height: 1.2 * u)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: u / 2)
+                        .onChanged { d in
+                            let start = beginn ?? wert
+                            beginn = start
+                            sp.lautstaerkeSetzen(start + Int((d.translation.width / max(g.size.width, 1) * 100).rounded()))
+                        }
+                        .onEnded { _ in beginn = nil })
+                }
+                knopf("speaker.plus.fill", "Lauter") { sp.lautstaerkeSetzen(wert + 5) }
+                Text("\(wert) %").schrift(u, 1.4, .bold).monospacedDigit().foregroundStyle(Theme.gedimmt)
+                    .frame(width: 5.5 * u, alignment: .trailing)
+            }
+            .frame(height: 3.4 * u)
+        } else if sp.fern {
+            Text("Lautstärke auf diesem Gerät nicht regelbar").schrift(u, 1.3).foregroundStyle(Theme.gedimmt).lineLimit(1)
+        }
+    }
+
+    private func knopf(_ symbol: String, _ name: String, _ tun: @escaping () -> Void) -> some View {
+        Image(systemName: symbol).schrift(u, 1.7, .bold)
+            .frame(width: 4.4 * u, height: 3.4 * u)
+            .background(Capsule().fill(.white.opacity(0.1)))
+            .contentShape(Capsule())
+            .onTapGesture { tun() }
+            .accessibilityLabel(name)
     }
 }
 

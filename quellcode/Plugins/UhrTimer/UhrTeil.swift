@@ -12,11 +12,3 @@ final class UhrErweiterung: TouchDeckPlugin {
     }
     override func ziel(_ typ: String) -> String? { "app:com.apple.clock" }
 }
-
-@_cdecl("touchDeckSchnittstelle_UhrPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_UhrPlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(UhrErweiterung()).toOpaque()
-}

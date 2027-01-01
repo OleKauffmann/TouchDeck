@@ -15,7 +15,8 @@ cp "$BIN/TouchDeck" "$APP/Contents/MacOS/"
 # TouchDeckKit teilen sich App und Plugins; die Plugins liegen einzeln in PlugIns.
 mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/PlugIns"
 cp "$BIN/libTouchDeckKit.dylib" "$APP/Contents/Frameworks/"
-for P in "$BIN"/lib*Plugin.dylib; do cp "$P" "$APP/Contents/PlugIns/"; done
+# Nur was es noch gibt: Im Bauordner bleiben Bibliotheken früherer Plugins liegen.
+for V in Plugins/*/lib*Plugin.version; do N=$(basename "$V" .version); cp "$BIN/$N.dylib" "$APP/Contents/PlugIns/" || { echo "❌ Plugin fehlt: $N"; exit 1; }; done
 # Die Versionen liegen in Resources: In PlugIns duldet die Signatur nur Programmteile.
 mkdir -p "$APP/Contents/Resources/Plugins"
 for P in "$APP"/Contents/PlugIns/lib*Plugin.dylib; do
@@ -56,8 +57,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>4.13</string>
-  <key>CFBundleVersion</key><string>413</string>
+  <key>CFBundleShortVersionString</key><string>4.14</string>
+  <key>CFBundleVersion</key><string>414</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und der FRITZ!Box, schaltet Geräte im Heimnetz und steuert das Mischpult.</string>

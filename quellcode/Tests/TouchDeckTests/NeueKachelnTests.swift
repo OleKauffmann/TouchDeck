@@ -5,16 +5,13 @@ import Testing
 @testable import DevonthinkPlugin
 @testable import SQPlugin
 @testable import TouchDeck
+@testable import ZeitPlugin
+@testable import MacPlugin
 @testable import HomeAssistantPlugin
 @testable import SpotifyPlugin
 @testable import WetterPlugin
-@testable import ZwischenablagePlugin
-@testable import ProgrammePlugin
-@testable import DownloadsPlugin
 @testable import TimeMachinePlugin
-@testable import AkkuPlugin
 @testable import AbfahrtenPlugin
-@testable import TimerPlugin
 
 @Test func countdownUndTimer() throws {
     var k = Calendar(identifier: .gregorian)
@@ -348,4 +345,14 @@ import Testing
     alt["haAdresse"] = "ha.local:8123"
     let c = try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: alt))
     #expect(c.pluginWerte["homeAssistant"]?["adresse"] == "ha.local:8123")
+}
+
+@Test func spotifyLautstaerkeDesGeraets() {
+    func lauf(_ geraet: [String: Any]) -> Wiedergabe? {
+        Wiedergabe.lesen(["item": ["name": "T"], "device": geraet] as [String: Any], mac: "MeinMac")
+    }
+    let alexa = lauf(["name": "Küche", "type": "Speaker", "volume_percent": 40, "supports_volume": true])
+    #expect(alexa?.fern == true && alexa?.lautstaerke == 40)
+    #expect(lauf(["name": "MeinMac", "type": "Computer", "volume_percent": 70])?.fern == false)
+    #expect(lauf(["name": "TV", "type": "TV", "volume_percent": 30, "supports_volume": false])?.lautstaerke == nil)
 }

@@ -20,11 +20,3 @@ final class SpeicherErweiterung: TouchDeckPlugin {
         Laufwerke.aktuell.messen()
     }
 }
-
-@_cdecl("touchDeckSchnittstelle_SpeicherPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_SpeicherPlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(SpeicherErweiterung()).toOpaque()
-}

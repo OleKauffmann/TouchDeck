@@ -12,11 +12,3 @@ final class ProgrammeErweiterung: TouchDeckPlugin {
     }
     override func ziel(_ typ: String) -> String? { "app:com.apple.ActivityMonitor" }
 }
-
-@_cdecl("touchDeckSchnittstelle_ProgrammePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_ProgrammePlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(ProgrammeErweiterung()).toOpaque()
-}

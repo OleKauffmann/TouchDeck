@@ -16,11 +16,3 @@ final class ZwischenablageErweiterung: TouchDeckPlugin {
     // Auch auf anderen Seiten mitschreiben.
     override func takt(_ typen: Set<String>) { if typen.contains("zwischenablage") { Zwischenablage.aktuell.pruefen() } }
 }
-
-@_cdecl("touchDeckSchnittstelle_ZwischenablagePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_ZwischenablagePlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(ZwischenablageErweiterung()).toOpaque()
-}

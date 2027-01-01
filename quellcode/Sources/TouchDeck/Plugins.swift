@@ -16,6 +16,8 @@ enum Plugins {
         var version: String?
         /// Kennung, wenn geladen.
         var kennung: String?
+        /// Kennungen dessen, was die Datei mitbringt.
+        var teile: [String] = []
         /// Liegt im eigenen Ordner, wartet aber noch auf die Zustimmung.
         var gesperrt = false
         var id: String { datei.path }
@@ -76,7 +78,10 @@ enum Plugins {
     }
 
     /// Version des geladenen Plugins mit dieser Kennung; `nil` bei fest eingebauten Funktionen.
-    static func version(kennung: String) -> String? { eintraege.first { $0.kennung == kennung }?.version }
+    static func version(kennung: String) -> String? { eintraege.first { $0.kennung == kennung || $0.teile.contains(kennung) }?.version }
+
+    /// Name des Sammel-Plugins, zu dem ein Teil gehört.
+    private(set) static var sammlung: [String: String] = [:]
 
     @discardableResult
     private static func aufnehmen(_ datei: URL, mitgeliefert: Bool) -> Bool {
@@ -84,12 +89,17 @@ enum Plugins {
         var geklappt = false
         do {
             let p = try laden(datei)
+            let teile = p.teile.isEmpty ? [p] : p.teile
             // Ein fremdes Plugin darf kein vorhandenes ersetzen.
-            if geladen[p.kennung] != nil || (!mitgeliefert && Modul.allCases.contains { $0.rawValue == p.kennung }) {
-                eintrag.hinweis = "nicht benutzt: Kennung „\(p.kennung)“ ist vergeben"
+            if let vergeben = teile.first(where: { t in geladen[t.kennung] != nil || (!mitgeliefert && Modul.allCases.contains { $0.rawValue == t.kennung }) }) {
+                eintrag.hinweis = "nicht benutzt: Kennung „\(vergeben.kennung)“ ist vergeben"
             } else {
-                anmelden(p)
+                for t in teile {
+                    anmelden(t)
+                    if !p.teile.isEmpty { sammlung[t.kennung] = p.name }
+                }
                 (eintrag.name, eintrag.hinweis, eintrag.kennung, geklappt) = (p.name, "geladen", p.kennung, true)
+                eintrag.teile = teile.map(\.kennung)
             }
         } catch {
             eintrag.hinweis = error.localizedDescription
@@ -287,7 +297,7 @@ enum Plugins {
         for datei in dateien(in: ordner) {
             do {
                 let p = try laden(datei)
-                plugins[p.kennung] = p
+                for t in p.teile.isEmpty ? [p] : p.teile { plugins[t.kennung] = t }
             } catch {
                 fehler.append("\(datei.lastPathComponent): \(error.localizedDescription)")
                 NSLog("TouchDeck Plugin: %@", fehler.last ?? "")

@@ -194,7 +194,7 @@ public struct VerbindungsHinweis {
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Bei jeder Ergänzung erhöhen. Ältere Plugins bis hinab zu `mindestens` laufen weiter.
-    public static var schnittstelle: Int32 { 7 }
+    public static var schnittstelle: Int32 { 8 }
     /// Erst nach einer unverträglichen Änderung anheben; dann müssen alle Plugins neu gebaut werden.
     public static var mindestens: Int32 { 6 }
 
@@ -296,4 +296,10 @@ public struct VerbindungsHinweis {
     /// Verhalten und Aussehen einer Vorlage aus der Bibliothek übernehmen; Ziel und Titel bleiben.
     open func kachelUebernehmen(_ typ: String, _ daten: KachelDaten, von vorlage: KachelDaten) -> KachelDaten { daten }
     open func tasteUebernehmen(_ typ: String, _ daten: TasteDaten, von vorlage: TasteDaten) -> TasteDaten { daten }
+
+    // Ab Schnittstelle 8.
+
+    /// Ein Sammel-Plugin bringt mehrere Teile mit. Die App behandelt jeden wie ein eigenes Plugin
+    /// (Schalter, Einstellungen, Kacheln); vom Sammel-Plugin selbst nutzt sie dann nur den Namen.
+    open var teile: [TouchDeckPlugin] { [] }
 }

@@ -1,5 +1,11 @@
 # Release Log
 
+## 4.14 – 01.01.2027
+### Neu
+- Spotify: Lautstärke direkt in der Kachel mit Balken und Leiser/Lauter; bei Wiedergabe auf anderen Geräten (z. B. Alexa) wird deren Lautstärke geregelt
+### Besser
+- Zwei Sammel-Plugins: „Mac“ (Messwerte, Akku, Speicher, Programme, Ton, Downloads, Zwischenablage) und „Uhr und Timer“; Kacheln, Schalter und Einstellungen bleiben, wie sie sind
+
 ## 4.13 – 01.01.2027
 ### Besser
 - Weniger Prozessorlast: Messwerte, Laufwerke, Ton, Mischpult und Home Assistant melden sich gemeinsam einmal je Sekunde, statt jedes für sich das Fenster neu anordnen zu lassen

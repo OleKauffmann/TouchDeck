@@ -3,10 +3,9 @@ import Network
 import Testing
 @testable import SQPlugin
 @testable import TouchDeck
+@testable import MacPlugin
 @testable import HomeAssistantPlugin
-@testable import MesswertePlugin
 @testable import SpotifyPlugin
-@testable import AkkuPlugin
 @testable import KalenderPlugin
 
 @Test func sqRahmen() {

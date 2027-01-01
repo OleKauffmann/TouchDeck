@@ -148,18 +148,30 @@ struct AppPanel: View {
 
     /// Eine eingeklappte Liste aller Plugins. Das aufgeklappte zeigt darunter seine Einstellungen;
     /// die Liste wird dafür an dieser Stelle geteilt, weil sich Abschnitte nicht schachteln lassen.
+    /// Die Teile eines Sammel-Plugins stehen unter seinem Namen, alle übrigen darunter.
     @ViewBuilder private var pluginSchalter: some View {
         let alle = Modul.allCases
-        let teilung = alle.firstIndex { $0.rawValue == offen }.map { $0 + 1 } ?? alle.count
-        Section {
-            ForEach(alle.prefix(teilung)) { pluginZeile($0) }
+        let sammlungen = Set(Plugins.sammlung.values).sorted()
+        ForEach(sammlungen, id: \.self) { name in
+            pluginGruppe(name, alle.filter { Plugins.sammlung[$0.rawValue] == name })
         }
-        if teilung > 0, let modul = alle.prefix(teilung).last, modul.rawValue == offen {
+        pluginGruppe(sammlungen.isEmpty ? nil : "Weitere", alle.filter { Plugins.sammlung[$0.rawValue] == nil })
+    }
+
+    /// Das aufgeklappte Plugin zeigt darunter seine Einstellungen.
+    @ViewBuilder private func pluginGruppe(_ titel: String?, _ module: [Modul]) -> some View {
+        let teilung = module.firstIndex { $0.rawValue == offen }.map { $0 + 1 } ?? module.count
+        Section {
+            ForEach(module.prefix(teilung)) { pluginZeile($0) }
+        } header: {
+            if let titel { Text(titel) }
+        }
+        if teilung > 0, let modul = module.prefix(teilung).last, modul.rawValue == offen {
             pluginEinstellungen(modul)
         }
-        if teilung < alle.count {
+        if teilung < module.count {
             Section {
-                ForEach(alle.dropFirst(teilung)) { pluginZeile($0) }
+                ForEach(module.dropFirst(teilung)) { pluginZeile($0) }
             }
         }
     }

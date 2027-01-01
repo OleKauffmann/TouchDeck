@@ -155,7 +155,7 @@ private struct SpotifyKachelEinstellungen: View {
             Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)
         }
         Section("Verhalten") {
-            Text("Player: Antippen wie die Spotify-Tasten, halten und ziehen regelt die Lautstärke. Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
+            Text("Player: Antippen wie die Spotify-Tasten. Die Lautstärke stellst Du mit dem Balken darunter, auch auf einer Alexa (mit Anmeldung). Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
                 .foregroundStyle(.secondary)
         }
     }

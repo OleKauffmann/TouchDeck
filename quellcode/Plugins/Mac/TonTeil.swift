@@ -21,11 +21,3 @@ private struct TonEinstellungen: View {
         }
     }
 }
-
-@_cdecl("touchDeckSchnittstelle_TonPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_TonPlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(TonErweiterung()).toOpaque()
-}

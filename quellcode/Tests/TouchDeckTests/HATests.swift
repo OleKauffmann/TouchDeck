@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 @testable import TouchDeck
+@testable import MacPlugin
 @testable import HomeAssistantPlugin
 import TouchDeckKit
-@testable import MesswertePlugin
 
 @Test func websocketAdresse() {
     #expect(HomeAssistant.websocket("homeassistant.local:8123")?.absoluteString == "ws://homeassistant.local:8123/api/websocket")

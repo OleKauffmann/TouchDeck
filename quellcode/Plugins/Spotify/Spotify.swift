@@ -33,8 +33,11 @@ final class Spotify {
     private(set) var laeuft = false
     private(set) var spielt = false
     private(set) var stumm = false
-    /// 0…100; `nil`, solange Spotify nicht läuft.
+    /// 0…100; `nil`, solange Spotify nicht läuft oder das Gerät sich nicht regeln lässt.
     private(set) var lautstaerke: Int?
+    /// Ein anderes Gerät spielt: Dann geht die Lautstärke über die Web-API.
+    private(set) var fern = false
+    @ObservationIgnored private var gesetzt = Date.distantPast
     @ObservationIgnored private var sendet = false
     private(set) var titel = ""
     private(set) var interpret = ""
@@ -84,8 +87,10 @@ final class Spotify {
         liest = true
         Task {
             let antwort = await Self.skript(Self.abfrage)
+            let web = SpotifyWeb.aktuell
+            let lauf = web.angemeldet ? await web.wiedergabe(SpotifyWerte.clientID) : nil
             liest = false
-            uebernehmen(antwort)
+            uebernehmen(antwort, lauf)
         }
     }
 
@@ -97,9 +102,10 @@ final class Spotify {
         cover = nil
         coverAdresse = ""
         lautstaerke = nil
+        fern = false
     }
 
-    private func uebernehmen(_ antwort: Antwort) {
+    private func uebernehmen(_ antwort: Antwort, _ lauf: Wiedergabe?) {
         guard case let .text(text) = antwort else {
             if case let .fehler(meldung) = antwort { fehler = meldung }
             return
@@ -108,8 +114,10 @@ final class Spotify {
         fehler = nil
         laeuft = true
         spielt = stand.spielt
-        stumm = stand.lautstaerke == 0
-        if !sendet { lautstaerke = stand.lautstaerke }
+        fern = lauf?.fern == true
+        // Kurz nach dem Stellen meldet Spotify noch den alten Wert.
+        if !sendet && Date().timeIntervalSince(gesetzt) > 3 { lautstaerke = fern ? lauf?.lautstaerke : stand.lautstaerke }
+        stumm = lautstaerke == 0
         titel = stand.titel
         interpret = stand.interpret
         coverLaden(stand.cover)
@@ -130,6 +138,9 @@ final class Spotify {
     func lautstaerkeSetzen(_ wert: Int) {
         guard !Sperre.aktiv else { return }
         guard gestartet else { return }
+        // Ein Gerät ohne Regelung lässt sich nicht stellen.
+        guard !fern || lautstaerke != nil else { return }
+        gesetzt = Date()
         lautstaerke = min(max(wert, 0), 100)
         stumm = lautstaerke == 0
         guard !sendet else { return }
@@ -138,8 +149,12 @@ final class Spotify {
             var geschickt = -1
             while let w = lautstaerke, w != geschickt {
                 geschickt = w
-                let antwort = await Self.skript("tell application id \"\(Self.kennung)\" to set sound volume to \(w)")
-                if case let .fehler(meldung) = antwort { fehler = meldung; break }
+                if fern {
+                    if await !SpotifyWeb.aktuell.lautstaerke(w, SpotifyWerte.clientID) { break }
+                } else if case let .fehler(meldung) = await Self.skript("tell application id \"\(Self.kennung)\" to set sound volume to \(w)") {
+                    fehler = meldung
+                    break
+                }
             }
             sendet = false
         }
@@ -150,6 +165,12 @@ final class Spotify {
         // Nur Play und Playlist dürfen Spotify starten.
         if !gestartet && aktion != .playpause && aktion != .playlist {
             if aktion == .cover { NSWorkspace.shared.open(URL(string: "spotify:")!) }
+            return
+        }
+        if fern, [.lauter, .leiser, .stumm].contains(aktion) {
+            guard let jetzt = lautstaerke else { return }
+            if aktion == .stumm && jetzt > 0 { lautstaerkeVorStumm = jetzt }
+            lautstaerkeSetzen(aktion == .lauter ? jetzt + 10 : aktion == .leiser ? jetzt - 10 : jetzt > 0 ? 0 : lautstaerkeVorStumm)
             return
         }
         let befehl: String

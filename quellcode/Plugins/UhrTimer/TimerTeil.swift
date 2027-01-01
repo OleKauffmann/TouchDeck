@@ -48,11 +48,3 @@ private struct CountdownEinstellungen: View {
         }
     }
 }
-
-@_cdecl("touchDeckSchnittstelle_TimerPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_TimerPlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(TimerErweiterung()).toOpaque()
-}

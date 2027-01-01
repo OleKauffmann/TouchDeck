@@ -21,11 +21,3 @@ final class MesswerteErweiterung: TouchDeckPlugin {
         }
     }
 }
-
-@_cdecl("touchDeckSchnittstelle_MesswertePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_MesswertePlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(MesswerteErweiterung()).toOpaque()
-}

@@ -281,6 +281,11 @@ final class SpotifyWeb {
         Wiedergabe.lesen(await anfragen("GET", "me/player", [:], clientID: id))
     }
 
+    /// Lautstärke des Geräts, das gerade spielt.
+    func lautstaerke(_ wert: Int, _ id: String) async -> Bool {
+        await anfragen("PUT", "me/player/volume", ["volume_percent": String(wert)], clientID: id) != nil
+    }
+
     func suchen(_ text: String, _ id: String) async -> [Eintrag]? {
         guard let w = await anfragen("GET", "search", ["q": text, "type": "track,album,artist,playlist", "limit": "10"],
                                      clientID: id) as? [String: Any] else { return nil }

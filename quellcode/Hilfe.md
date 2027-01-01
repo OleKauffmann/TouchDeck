@@ -88,7 +88,7 @@ Mit einem **Zielort** (Haltestelle, Ort oder Adresse) zeigt sie stattdessen Verb
 Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetMap.
 
 ## Spotify-Kachel {#spotify}
-Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Auf dem Player **halten und ziehen** regelt die Lautstärke. Der Player braucht nur die Spotify-App auf dem Mac.
+Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Die Lautstärke stellst Du mit dem Balken darunter: **ziehen** oder **Leiser/Lauter** antippen. Spielt ein anderes Gerät (z. B. eine Alexa), wird dessen Lautstärke geregelt; dafür musst Du angemeldet sein. Der Player braucht nur die Spotify-App auf dem Mac.
 
 **Bibliothek** (Playlists, Alben, Künstler, Als Nächstes, Suche): beim Bearbeiten wählst Du, welche Bereiche erscheinen. Dafür braucht es Spotify Premium und einmal die Anmeldung unter **App → Plugins → Spotify**: im Developer Dashboard von Spotify eine eigene App anlegen, die dort genannte Redirect URI eintragen, die Client-ID in TouchDeck übernehmen und anmelden.
 

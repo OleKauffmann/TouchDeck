@@ -13,11 +13,3 @@ final class DownloadsErweiterung: TouchDeckPlugin {
     }
     override func ziel(_ typ: String) -> String? { NSHomeDirectory() + "/Downloads" }
 }
-
-@_cdecl("touchDeckSchnittstelle_DownloadsPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
-
-@MainActor @_cdecl("touchDeck_DownloadsPlugin")
-public func touchDeckPlugin() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(DownloadsErweiterung()).toOpaque()
-}

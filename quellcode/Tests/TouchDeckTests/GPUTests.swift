@@ -1,6 +1,6 @@
 import Testing
 @testable import TouchDeck
-@testable import MesswertePlugin
+@testable import MacPlugin
 
 /// Oft beschäftigt, aber im niedrigen Takt: wenig echte Last.
 @Test func gpuLastNachTakt() throws {

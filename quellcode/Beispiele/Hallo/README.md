@@ -25,3 +25,5 @@ Ab Schnittstelle 7 außerdem: eigene Gesten auf Tasten, alles über dem Deck (Fe
 Bearbeiten, siehe `Deck.swift`), fertige Layouts und Einträge im Menü „+ Neu“. Ein großes Beispiel ist `Plugins/SQ`.
 
 **Achtung:** Ein Plugin läuft mit allen Rechten von TouchDeck. Nur Plugins laden, deren Herkunft Du kennst.
+
+Ab Schnittstelle 8 kann ein Plugin als Sammel-Plugin mehrere Teile mitbringen (`teile`); jeder hat eigene Kennung, eigenen Schalter und eigene Einstellungen.

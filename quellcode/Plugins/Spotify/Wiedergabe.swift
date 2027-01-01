@@ -13,6 +13,10 @@ struct Wiedergabe: Equatable, Sendable {
     var position: Double
     var dauer: Double
     var stand = Date()
+    /// Lautstärke des abspielenden Geräts, 0…100; `nil`, wenn es sich nicht regeln lässt.
+    var lautstaerke: Int?
+    /// Es spielt nicht dieser Mac, etwa eine Alexa.
+    var fern = false
 
     /// Zwischen zwei Abfragen läuft die Zeit weiter.
     func position(_ jetzt: Date) -> Double {
@@ -40,19 +44,22 @@ struct Wiedergabe: Equatable, Sendable {
     }
 
     /// Antwort von `me/player`.
-    static func lesen(_ antwort: Any?, jetzt: Date = Date()) -> Wiedergabe? {
+    static func lesen(_ antwort: Any?, jetzt: Date = Date(), mac: String = Host.current().localizedName ?? "") -> Wiedergabe? {
         guard let w = antwort as? [String: Any], let titel = w["item"] as? [String: Any],
               let name = titel["name"] as? String else { return nil }
         let album = titel["album"] as? [String: Any]
+        let geraet = w["device"] as? [String: Any]
         return Wiedergabe(
             titel: name,
             interpret: (titel["artists"] as? [[String: Any]])?.compactMap { $0["name"] as? String }.joined(separator: ", ") ?? "",
             album: album?["name"] as? String ?? "",
             jahr: String((album?["release_date"] as? String ?? "").prefix(4)),
-            geraet: (w["device"] as? [String: Any])?["name"] as? String ?? "",
+            geraet: geraet?["name"] as? String ?? "",
             spielt: w["is_playing"] as? Bool == true,
             position: ((w["progress_ms"] as? NSNumber)?.doubleValue ?? 0) / 1000,
-            dauer: ((titel["duration_ms"] as? NSNumber)?.doubleValue ?? 0) / 1000, stand: jetzt)
+            dauer: ((titel["duration_ms"] as? NSNumber)?.doubleValue ?? 0) / 1000, stand: jetzt,
+            lautstaerke: geraet?["supports_volume"] as? Bool == false ? nil : (geraet?["volume_percent"] as? NSNumber)?.intValue,
+            fern: geraet.map { $0["type"] as? String != "Computer" || $0["name"] as? String != mac } ?? false)
     }
 }
 
