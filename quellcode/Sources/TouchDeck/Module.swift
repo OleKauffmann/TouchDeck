@@ -1,7 +1,7 @@
 /// Besondere Funktionen, die sich ein- und ausschalten lassen. Ausgeschaltet tauchen sie in keiner Auswahl auf,
 /// bauen keine Verbindung auf und fragen keine Freigaben ab; vorhandene Kacheln und Tasten bleiben erhalten.
 enum Modul: String, CaseIterable, Identifiable {
-    case homeAssistant, sq, claude, spotify, teams, drohne
+    case homeAssistant, sq, claude, spotify, teams, drohne, devonthink
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum Modul: String, CaseIterable, Identifiable {
         case .spotify: "Spotify"
         case .teams: "Microsoft Teams"
         case .drohne: "Drohnenwetter (Flugampel)"
+        case .devonthink: "DEVONthink (Backup mit DTBackup)"
         }
     }
 
@@ -21,6 +22,7 @@ enum Modul: String, CaseIterable, Identifiable {
         case .haWert: self = .homeAssistant
         case .claude: self = .claude
         case .spotify: self = .spotify
+        case .sicherungsstatus: self = .devonthink
         default:
             guard kachel.brauchtPult else { return nil }
             self = .sq

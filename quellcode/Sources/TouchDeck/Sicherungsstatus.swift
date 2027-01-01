@@ -10,6 +10,8 @@ struct Sicherungsstatus: Equatable, Sendable {
     var letzterErfolg: Date?
     var meldung = ""
     var gueltigTage = 8
+    /// 0…1, solange gesichert wird; `nil`, wenn das Programm nichts meldet.
+    var fortschritt: Double?
 
     enum Lage: Equatable { case nie, laeuft, gut, warnung, fehler, abgebrochen, ueberfaellig, unlesbar }
 
@@ -22,7 +24,8 @@ struct Sicherungsstatus: Equatable, Sendable {
         func zeit(_ k: String) -> Date? { (w[k] as? String).flatMap(format.date) }
         return Sicherungsstatus(name: w["name"] as? String ?? "Backup", zustand: zustand, beginn: zeit("beginn"),
                                 letzterErfolg: zeit("letzterErfolg"), meldung: w["meldung"] as? String ?? "",
-                                gueltigTage: (w["gueltigTage"] as? NSNumber)?.intValue ?? 8)
+                                gueltigTage: (w["gueltigTage"] as? NSNumber)?.intValue ?? 8,
+                                fortschritt: (w["fortschritt"] as? NSNumber).map { min(max($0.doubleValue, 0), 1) })
     }
 
     /// Die letzte erfolgreiche Sicherung ist älter als `tage`; 0 schaltet das ab. Ohne je eine Sicherung: nein.
@@ -66,9 +69,21 @@ struct SicherungsstatusKachel: View {
             let alarm = status?.alarm(t.date, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true
             Glas(ausrichtung: .center) {
                 VStack(spacing: 0.6 * u) {
-                    Ueberschrift(text: kachel.titel ?? status?.name ?? "Backup")
+                    Ueberschrift(text: kachel.titel ?? status?.name ?? "DEVONthink-Backup")
                     Image(systemName: zeichen).schrift(u, 4, .bold).foregroundStyle(farbe)
                     Text(text).schrift(u, 2.2, .bold).foregroundStyle(farbe)
+                    if lage == .laeuft, let anteil = status?.fortschritt {
+                        HStack(spacing: u) {
+                            GeometryReader { g in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(.white.opacity(0.12))
+                                    Capsule().fill(Theme.cyan).frame(width: g.size.width * anteil)
+                                }
+                            }
+                            .frame(height: 1.2 * u)
+                            Text("\(Int((anteil * 100).rounded())) %").schrift(u, 1.8, .bold).monospacedDigit()
+                        }
+                    }
                     if let erfolg = status?.letzterErfolg {
                         Text("zuletzt " + erfolg.formatted(.relative(presentation: .named))).schrift(u, 1.6)
                     }
@@ -86,7 +101,7 @@ struct SicherungsstatusKachel: View {
                 let daten = FileManager.default.contents(atPath: pfad)
                 vorhanden = daten != nil
                 status = daten.flatMap(Sicherungsstatus.lesen)
-                try? await Task.sleep(for: .seconds(15))
+                try? await Task.sleep(for: .seconds(status?.zustand == "laeuft" ? 3 : 15))
             }
         }
     }

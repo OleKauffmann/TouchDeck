@@ -1,5 +1,10 @@
 # Release Log
 
+## 1.91 – 01.01.2027
+### Besser
+- Die Backup-Kachel heißt „DEVONthink-Backup“ und gehört zum neuen Modul „DEVONthink“
+- Während der Sicherung Prozent und Balken, sobald das Backup-Programm den Fortschritt meldet
+
 ## 1.90 – 01.01.2027
 ### Neu
 - Abfahrten mit Zielort: Verbindungen mit Ankunft und Anschlüssen

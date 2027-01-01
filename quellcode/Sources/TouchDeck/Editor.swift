@@ -260,7 +260,7 @@ final class LayoutEditor {
         ("Downloads", 8, 9, Kachel(typ: .downloads)),
         ("Regenradar", 8, 6, Kachel(typ: .regenradar)),
         ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),
-        ("Backup-Status", 5, 7, Kachel(typ: .sicherungsstatus)),
+        ("DEVONthink-Backup", 5, 7, Kachel(typ: .sicherungsstatus)),
         ("Abfahrten (Bus und Bahn)", 9, 9, Kachel(typ: .abfahrten)),
         ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
@@ -433,9 +433,9 @@ extension Kachel.Typ {
         switch self {
         case .tasten: .tasten
         case .uhr, .kalender, .termin, .timer, .countdown: .alltag
-        case .sensor, .laufwerke, .akku, .ton, .zwischenablage, .programme, .timemachine, .downloads, .sicherungsstatus: .mac
+        case .sensor, .laufwerke, .akku, .ton, .zwischenablage, .programme, .timemachine, .downloads: .mac
         case .wetter, .regenradar, .luft, .abfahrten: .draussen
-        case .haWert, .claude, .spotify: .dienste
+        case .haWert, .claude, .spotify, .sicherungsstatus: .dienste
         case .sqFader, .sqBridge, .sqAnsicht, .sqBank, .sqKachel, .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen: .pult
         }
     }

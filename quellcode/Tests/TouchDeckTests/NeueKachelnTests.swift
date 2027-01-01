@@ -134,3 +134,9 @@ import Testing
     #expect(Abfahrt.haltestellen(orte, orte: true).first?.id == "52.5,13.4")
     #expect(Abfahrt.haltestellen(orte).isEmpty)
 }
+
+@Test func backupFortschritt() {
+    let s = Sicherungsstatus.lesen(Data(#"{"zustand":"laeuft","fortschritt":0.42}"#.utf8))
+    #expect(s?.fortschritt == 0.42)
+    #expect(Sicherungsstatus.lesen(Data(#"{"zustand":"ok"}"#.utf8))?.fortschritt == nil)
+}

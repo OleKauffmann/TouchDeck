@@ -93,8 +93,8 @@ Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und 
 
 Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die Liste sofort oder reiht den Titel ein. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
 
-## Backup-Status {#backup}
-Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung` und `gueltigTage`.
+## DEVONthink-Backup {#backup}
+Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Die Kachel gehört zum Modul „DEVONthink“ und steht unter „+ Neu → Smart Home und Dienste“.
 
 Liegt die letzte erfolgreiche Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot**. Die Zahl der Tage stellst Du beim Bearbeiten unter „Warnung“ ein, 0 schaltet das Blinken ab.
 
