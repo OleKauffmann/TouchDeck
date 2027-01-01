@@ -1,5 +1,9 @@
 # Release Log
 
+## 1.82 – 01.01.2027
+### Besser
+- Beim Bearbeiten stehen alle Knöpfe oben statt am unteren Rand
+
 ## 1.81 – 01.01.2027
 ### Neu
 - Time Machine blinkt ebenso, wenn eines der Ziele zu lange nicht gesichert wurde

@@ -102,31 +102,6 @@ private struct ModulPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Form {
-                if editor.seitenzahl > 1 || baustein.alle == true {
-                    Section("Seiten") {
-                        Toggle("Auf allen Seiten zeigen", isOn: Binding {
-                            editor.baustein?.alle == true
-                        } set: { an in editor.aufAllenSeiten(baustein.id, an) })
-                    }
-                }
-                ModulFelder(kachel: Binding {
-                    editor.baustein?.kachel ?? baustein.kachel
-                } set: { neu in
-                    guard var b = editor.baustein, b.id == baustein.id, b.kachel != neu else { return }
-                    // Tippen im Titel ist ein Schritt, nicht einer je Buchstabe.
-                    var nurTitel = b.kachel
-                    nurTitel.titel = neu.titel
-                    if nurTitel == neu { editor.sammeln = "titel-" + b.id }
-                    b.kachel = neu
-                    editor.setzen(b)
-                }, maasse: (baustein.w, baustein.h))
-                if baustein.kachel.typ.brauchtPult { ohnePult }
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            if baustein.kachel.typ == .tasten { SeitenLeiste().padding(.horizontal, 12).padding(.bottom, 8) }
-            Divider()
             HStack {
                 Button("Verdoppeln", systemImage: "plus.square.on.square") { editor.verdoppeln(baustein) }
                 Button("Kopieren", systemImage: "doc.on.doc") { editor.ablage = editor.modulEintrag(baustein) }
@@ -151,6 +126,31 @@ private struct ModulPanel: View {
             }
             .labelStyle(.iconOnly)
             .padding(12)
+            Divider()
+            Form {
+                if editor.seitenzahl > 1 || baustein.alle == true {
+                    Section("Seiten") {
+                        Toggle("Auf allen Seiten zeigen", isOn: Binding {
+                            editor.baustein?.alle == true
+                        } set: { an in editor.aufAllenSeiten(baustein.id, an) })
+                    }
+                }
+                ModulFelder(kachel: Binding {
+                    editor.baustein?.kachel ?? baustein.kachel
+                } set: { neu in
+                    guard var b = editor.baustein, b.id == baustein.id, b.kachel != neu else { return }
+                    // Tippen im Titel ist ein Schritt, nicht einer je Buchstabe.
+                    var nurTitel = b.kachel
+                    nurTitel.titel = neu.titel
+                    if nurTitel == neu { editor.sammeln = "titel-" + b.id }
+                    b.kachel = neu
+                    editor.setzen(b)
+                }, maasse: (baustein.w, baustein.h))
+                if baustein.kachel.typ.brauchtPult { ohnePult }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            if baustein.kachel.typ == .tasten { SeitenLeiste().padding(.horizontal, 12).padding(.bottom, 8) }
         }
     }
 
@@ -219,6 +219,32 @@ private struct TastenPanel: View {
         let taste = tastatur.feld[String(platz)]
         let fest = taste?.art == .zurueck && !tastatur.ordner.isEmpty
         VStack(spacing: 0) {
+            if !fest {
+                HStack {
+                    Button("Kopieren", systemImage: "doc.on.doc") { editor.tasteKopieren(platz) }.disabled(taste == nil)
+                    Button("Einfügen", systemImage: "doc.on.clipboard") {
+                        if let t = editor.ablage?.taste { editor.tasteEinfuegen(t, auf: platz) }
+                    }
+                    .disabled(editor.ablage?.taste == nil)
+                    Button("In Bibliothek", systemImage: "star") { editor.tasteSpeichern(platz) }.disabled(taste == nil)
+                    Menu("Mehr", systemImage: "ellipsis.circle") {
+                        if let taste, let v = editor.ablage?.taste, let neu = taste.mitEinstellungen(von: v) {
+                            Button("Nur Einstellungen einfügen") { tastatur.setzen(platz, neu) }
+                        }
+                        if let taste, let id = taste.vorlage, let e = editor.eintrag(id) {
+                            Button("Vorlage „\(e.name)“ aktualisieren …") { editor.vorlageAktualisieren(id, taste: taste) }
+                            Button("Auf alle übertragen …") { editor.aufAlleUebertragen(id) }
+                        }
+                        Button("Aus Bibliothek …") { editor.bibliothekZeigen(platz: platz) }
+                    }
+                    .fixedSize()
+                    Spacer()
+                    Button("Taste leeren", systemImage: "trash", role: .destructive) { tastatur.entfernen(platz) }.disabled(taste == nil)
+                }
+                .labelStyle(.iconOnly)
+                .padding(12)
+                Divider()
+            }
             Form {
                 if fest {
                     // Die Taste „Zurück“ oben links in einem Ordner bleibt, sonst käme man nicht mehr heraus.
@@ -258,32 +284,6 @@ private struct TastenPanel: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             SeitenLeiste().padding(.horizontal, 12).padding(.bottom, 8)
-            if !fest {
-                Divider()
-                HStack {
-                    Button("Kopieren", systemImage: "doc.on.doc") { editor.tasteKopieren(platz) }.disabled(taste == nil)
-                    Button("Einfügen", systemImage: "doc.on.clipboard") {
-                        if let t = editor.ablage?.taste { editor.tasteEinfuegen(t, auf: platz) }
-                    }
-                    .disabled(editor.ablage?.taste == nil)
-                    Button("In Bibliothek", systemImage: "star") { editor.tasteSpeichern(platz) }.disabled(taste == nil)
-                    Menu("Mehr", systemImage: "ellipsis.circle") {
-                        if let taste, let v = editor.ablage?.taste, let neu = taste.mitEinstellungen(von: v) {
-                            Button("Nur Einstellungen einfügen") { tastatur.setzen(platz, neu) }
-                        }
-                        if let taste, let id = taste.vorlage, let e = editor.eintrag(id) {
-                            Button("Vorlage „\(e.name)“ aktualisieren …") { editor.vorlageAktualisieren(id, taste: taste) }
-                            Button("Auf alle übertragen …") { editor.aufAlleUebertragen(id) }
-                        }
-                        Button("Aus Bibliothek …") { editor.bibliothekZeigen(platz: platz) }
-                    }
-                    .fixedSize()
-                    Spacer()
-                    Button("Taste leeren", systemImage: "trash", role: .destructive) { tastatur.entfernen(platz) }.disabled(taste == nil)
-                }
-                .labelStyle(.iconOnly)
-                .padding(12)
-            }
         }
     }
 

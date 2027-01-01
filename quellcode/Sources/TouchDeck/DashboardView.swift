@@ -41,14 +41,15 @@ struct DashboardView: View {
                     .overlay {
                         if editor.aktiv { Rectangle().strokeBorder(Theme.orange, lineWidth: 2).allowsHitTesting(false) }
                     }
-                    .offset(x: feldX)
+                    // Darüber die Leiste, nahe bei den Knöpfen der Titelleiste.
+                    .offset(x: feldX, y: leiste)
                 if editor.aktiv {
                     Panel()
                         .frame(width: panel, height: g.size.height)
                         .offset(x: hochkant ? 0 : feld.width)
                     EditorLeiste()
                         .frame(width: feld.width, height: leiste)
-                        .offset(x: feldX, y: feld.height)
+                        .offset(x: feldX)
                 }
             }
             .environment(\.u, u)

@@ -662,7 +662,7 @@ private struct BausteinView: View {
 
 }
 
-/// Leiste unter der Oberfläche im Bearbeitungsmodus.
+/// Leiste über der Oberfläche im Bearbeitungsmodus.
 struct EditorLeiste: View {
     @Environment(\.u) private var u
     @Environment(LayoutEditor.self) private var editor
