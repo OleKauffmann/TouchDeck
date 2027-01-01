@@ -23,7 +23,7 @@ enum Oeffnen {
         case .synology: Synology.basis(UserDefaults.standard.string(forKey: Synology.adressSchluessel) ?? "")?.absoluteString
         case .haWert: haSeite(haAdresse)
         // Diese reagieren selbst auf Antippen.
-        case .tasten, .spotify, .nachrichten, .zwischenablage,
+        case .tasten, .einzeltaste, .spotify, .nachrichten, .zwischenablage,
              .sqFader, .sqBridge, .sqAnsicht, .sqBank, .sqKachel, .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen: nil
         }
     }

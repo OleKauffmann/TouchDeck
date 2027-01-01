@@ -105,6 +105,10 @@ Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Ze
 
 Listen in den Kacheln lassen sich mit dem Rad (oder Wischen nach oben und unten) scrollen, Regler damit verstellen. Wischen nach links oder rechts, auch mit einem kippbaren Rad, wechselt die Seite.
 
+## Einzeltaste
+
+Unter **+ Neu** gibt es die **Einzeltaste**: eine Taste als eigener Baustein, frei platzierbar und in jeder Größe. Beim Bearbeiten antippen und wie eine Taste im Feld belegen (außer Ordner). Über **Kopieren** und **Einfügen** wandert eine vorhandene Taste aus dem Feld auf eine Einzeltaste.
+
 ## SQ-Mix & Layer
 
 Die Tasten **LR, Aux und FX** arbeiten wie die Mix-Tasten am Pult (Sends on Fader): Die Fader in TouchDeck zeigen dann die Sends auf diesen Mix; ein zweiter Tipp führt zurück zu LR. Am Pult selbst wird dabei nichts umgeschaltet.

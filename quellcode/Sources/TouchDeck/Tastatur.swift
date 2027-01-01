@@ -55,7 +55,18 @@ final class Tastatur {
     }
 
     var feld: Tastenfeld {
-        Tastenplan.feld(store.gezeigteTasten, seite: 0, ordner: ordner)
+        var feld = Tastenplan.feld(store.gezeigteTasten, seite: 0, ordner: ordner)
+        for (i, b) in store.gezeigt.bausteine.enumerated() where b.kachel.typ == .einzeltaste {
+            feld[String(Self.einzeln + i)] = b.kachel.taste
+        }
+        return feld
+    }
+
+    /// Plätze ab hier gehören Einzeltasten: ihre Taste steht im Baustein, nicht im Tastenfeld.
+    static let einzeln = 1000
+
+    func einzelPlatz(_ baustein: String) -> Int? {
+        store.gezeigt.bausteine.firstIndex { $0.id == baustein && $0.kachel.typ == .einzeltaste }.map { Self.einzeln + $0 }
     }
 
     /// Seiten des Layouts; jede hat eigene Module und Tasten.
@@ -75,7 +86,7 @@ final class Tastatur {
         guard let taste = feld[String(platz)] else { return }
         switch taste.art {
         case .ordner:
-            ordner.append(platz)
+            if platz < Self.einzeln { ordner.append(platz) }
         case .zurueck:
             if !ordner.isEmpty { ordner.removeLast() }
         case .seiteVor:
@@ -359,7 +370,15 @@ final class Tastatur {
     }
 
     func setzen(_ platz: Int, _ taste: Taste?) {
-        aendern { $0[String(platz)] = taste }
+        guard platz >= Self.einzeln else { return aendern { $0[String(platz)] = taste } }
+        let i = platz - Self.einzeln
+        guard store.gezeigt.bausteine.indices.contains(i) else { return }
+        let id = store.gezeigt.bausteine[i].id
+        store.aendern { c in
+            c.layoutAendern { l in
+                if let i = l.bausteine.firstIndex(where: { $0.id == id }) { l.bausteine[i].kachel.taste = taste }
+            }
+        }
     }
 
     /// Vertauscht zwei Plätze derselben Ebene.

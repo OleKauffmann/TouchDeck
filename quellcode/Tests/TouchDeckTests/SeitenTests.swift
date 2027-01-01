@@ -85,3 +85,20 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     // Hochkant bleibt, was für alle gilt, gemeinsam.
     #expect(l.mitFormat(Layout.hochkant).gemeinsam?.count == 2)
 }
+
+@MainActor @Test func einzeltasteBringtIhreTasteMit() throws {
+    let store = ConfigStore(datei: URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "einzel-\(UUID()).json"))
+    store.aendern { c in
+        c.layoutAendern { $0.bausteine = [Baustein(x: 0, y: 0, w: 3, h: 4, kachel: Kachel(typ: .einzeltaste))] }
+    }
+    let tastatur = Tastatur(store: store, ha: HomeAssistant(), sq: SQ())
+    let platz = try #require(tastatur.einzelPlatz(store.gezeigt.bausteine[0].id))
+    var taste = Taste(art: .adresse)
+    taste.titel = "Web"
+    tastatur.setzen(platz, taste)
+    #expect(store.gezeigt.bausteine[0].kachel.taste == taste && tastatur.feld[String(platz)] == taste)
+    let gelesen = try JSONDecoder().decode(Kachel.self, from: JSONEncoder().encode(store.gezeigt.bausteine[0].kachel))
+    #expect(gelesen.taste == taste)
+    tastatur.setzen(platz, nil)
+    #expect(tastatur.feld[String(platz)] == nil)
+}

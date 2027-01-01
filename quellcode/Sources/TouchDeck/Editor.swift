@@ -231,6 +231,7 @@ final class LayoutEditor {
     static let arten: [(name: String, w: Int, h: Int, kachel: Kachel)] = [
         ("Tastenfeld", 14, 20, Kachel(typ: .tasten)),
         ("Tastenreihe", 14, 4, Kachel(typ: .tasten, tastenZeilen: 1, tastenAb: 5)),
+        ("Einzeltaste", 3, 4, Kachel(typ: .einzeltaste)),
         ("SQ-Faderbank (16 Kanäle)", 24, 13, Kachel(typ: .sqBank, sq: SQRegler(bereiche: [SQBereich(von: 1, bis: 16)]))),
         ("SQ-Kachel", 4, 5, Kachel(typ: .sqKachel, sq: SQRegler())),
         ("SQ-Kanalzug", 2, 13, Kachel(typ: .sqFader, sq: SQRegler())),
@@ -448,7 +449,7 @@ extension Kachel.Typ {
     var gruppe: Kachelgruppe {
         if let modul = Modul(self) { return .modul(modul) }
         return switch self {
-        case .tasten: .tasten
+        case .tasten, .einzeltaste: .tasten
         case .uhr, .kalender, .termin, .timer, .countdown: .alltag
         case .wetter, .regenradar, .luft, .abfahrten: .draussen
         default: .mac
@@ -581,7 +582,7 @@ private struct BausteinView: View {
     /// Tasten immer; Kanalzüge und Abschnitte erst, wenn der Baustein gewählt ist.
     private var innen: Bool {
         switch baustein.kachel.typ {
-        case .tasten: true
+        case .tasten, .einzeltaste: true
         case .sqBank, .sqBridge: ausgewaehlt
         default: false
         }

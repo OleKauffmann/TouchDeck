@@ -50,6 +50,25 @@ struct TastenfeldView: View {
     }
 }
 
+/// Eine Taste als eigener Baustein; sie füllt ihn ganz.
+struct EinzeltasteView: View {
+    @Environment(\.u) private var u
+    @Environment(Tastatur.self) private var tastatur
+    @Environment(\.bausteinID) private var id
+    @State private var zug = TastenZug()
+
+    var body: some View {
+        let platz = tastatur.einzelPlatz(id)
+        GeometryReader { g in
+            var mass = Tastenmass(g.size, spalten: 1, zeilen: 1)
+            mass.taste = g.size
+            mass.ursprung = .zero
+            return TasteView(platz: platz ?? Tastatur.einzeln, taste: platz.flatMap { tastatur.feld[String($0)] }, zug: zug, mass: mass, einheit: u)
+                .environment(\.u, mass.seite / 18)
+        }
+    }
+}
+
 /// Wo die Tasten eines Feldes liegen: sie füllen den Baustein bis an den Rand.
 struct Tastenmass {
     var spalten: Int
@@ -92,7 +111,7 @@ struct Tastenmass {
     }
 }
 
-private struct TasteView: View {
+struct TasteView: View {
     @Environment(\.u) private var u
     @Environment(Tastatur.self) private var tastatur
     @Environment(SQ.self) private var sq
@@ -151,7 +170,7 @@ private struct TasteView: View {
             .onChanged { d in
                 guard let taste else { return }
                 if editor.aktiv {
-                    if hypot(d.translation.width, d.translation.height) > 1.5 * u { zug.von = platz }
+                    if platz < Tastatur.einzeln && hypot(d.translation.width, d.translation.height) > 1.5 * u { zug.von = platz }
                     if zug.von != nil { zug.ort = d.location }
                     return
                 }

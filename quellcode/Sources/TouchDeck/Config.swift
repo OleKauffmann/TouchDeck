@@ -197,7 +197,7 @@ extension Config {
 
 struct Kachel: Codable, Equatable {
     enum Typ: String, Codable {
-        case sensor, laufwerke, wetter, termin, haWert, uhr, claude, sqFader, sqBridge, sqAnsicht, sqBank, sqKachel, sqFXWahl, sqFX, sqSoftKeys, sqPlayer, sqMehrspur, sqSzenen, kalender, tasten, akku, ton,
+        case sensor, laufwerke, wetter, termin, haWert, uhr, claude, sqFader, sqBridge, sqAnsicht, sqBank, sqKachel, sqFXWahl, sqFX, sqSoftKeys, sqPlayer, sqMehrspur, sqSzenen, kalender, tasten, akku, ton, einzeltaste,
              timer, countdown, zwischenablage, programme, timemachine, downloads, regenradar, luft,
              sicherungsstatus, abfahrten, spotify, synology, nachrichten
 
@@ -243,6 +243,8 @@ struct Kachel: Codable, Equatable {
     var vorlage: String?
     /// Ziel beim Antippen; ohne Angabe das zur Art passende, leer nichts.
     var oeffnet: String?
+    /// Nur Einzeltaste: ihre Belegung; sie reist mit dem Baustein.
+    var taste: Taste?
 
     /// Relative Breite in der Zeile. Termin und Laufwerke sind wie im Entwurf etwas breiter.
     var gewicht: Double {
@@ -282,5 +284,6 @@ extension Kachel {
         tastenAb = try c.decodeIfPresent(Int.self, forKey: .tastenAb)
         vorlage = try c.decodeIfPresent(String.self, forKey: .vorlage)
         oeffnet = try c.decodeIfPresent(String.self, forKey: .oeffnet)
+        taste = try c.decodeIfPresent(Taste.self, forKey: .taste)
     }
 }

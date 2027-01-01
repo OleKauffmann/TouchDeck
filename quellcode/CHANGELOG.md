@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.30 – 01.01.2027
+### Neu
+- Einzeltaste: eine Taste als eigener Baustein, ohne Tastenfeld
+
 ## 3.20 – 01.01.2027
 ### Neu
 - SQ-Mix & Layer (bisher „Ansichtstasten“): Tasten für LR, Aux- und FX-Mixe und für die Layer A–F

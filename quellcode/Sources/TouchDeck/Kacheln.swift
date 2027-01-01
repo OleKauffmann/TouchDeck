@@ -25,6 +25,7 @@ struct KachelView: View {
         case .termin: TerminKachel(kachel: kachel)
         case .kalender: KalenderKachel(kachel: kachel)
         case .tasten: TastenfeldView(kachel: kachel)
+        case .einzeltaste: EinzeltasteView()
         case .akku: AkkuKachel(kachel: kachel)
         case .ton: TonKachel(kachel: kachel)
         case .timer: TimerKachel(kachel: kachel)

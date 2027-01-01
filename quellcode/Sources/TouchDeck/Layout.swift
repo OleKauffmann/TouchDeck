@@ -326,6 +326,7 @@ extension Layout {
             t.schritte?.forEach(sammeln)
         }
         tasten?.forEach { $0.values.forEach(sammeln) }
+        kacheln.compactMap(\.taste).forEach(sammeln)
         return ids
     }
 }

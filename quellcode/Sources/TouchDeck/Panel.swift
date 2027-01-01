@@ -9,11 +9,11 @@ struct Panel: View {
             pfad
             Divider()
             if let b = editor.baustein {
-                if b.kachel.typ == .tasten, let platz = editor.platz {
+                if b.kachel.typ == .tasten || b.kachel.typ == .einzeltaste, let platz = editor.platz {
                     TastenPanel(platz: platz).id(platz)
                     Divider()
                     // Beim Antippen ist immer eine Taste gewählt; das ganze Feld braucht deshalb einen eigenen Knopf.
-                    Button(b.alle == true ? "Ganzes Tastenfeld von allen Seiten entfernen" : "Ganzes Tastenfeld von dieser Seite entfernen", systemImage: "trash", role: .destructive) {
+                    Button((b.kachel.typ == .einzeltaste ? "Baustein" : "Ganzes Tastenfeld") + (b.alle == true ? " von allen Seiten entfernen" : " von dieser Seite entfernen"), systemImage: "trash", role: .destructive) {
                         editor.entfernen(b)
                         editor.auswaehlen(nil)
                     }
@@ -42,7 +42,7 @@ struct Panel: View {
             if let b = editor.baustein {
                 Text("›").foregroundStyle(.secondary)
                 Button(LayoutEditor.name(b.kachel)) { editor.auswaehlen(b.id) }
-                if b.kachel.typ == .tasten && editor.platz != nil {
+                if (b.kachel.typ == .tasten || b.kachel.typ == .einzeltaste) && editor.platz != nil {
                     Text("›").foregroundStyle(.secondary)
                     Text("Taste")
                 }
@@ -266,7 +266,7 @@ private struct TastenPanel: View {
                     Section {
                         LabeledContent("Art") {
                             Menu(Tastenart(taste.art)?.name ?? "Zurück") {
-                                ForEach(editor.store.config.tastenarten(schritt: false)) { art in
+                                ForEach(arten) { art in
                                     Button(art.name, systemImage: art.symbol) { belegen(art) }
                                 }
                             }
@@ -278,7 +278,7 @@ private struct TastenPanel: View {
                 } else {
                     Button("Aus Bibliothek …", systemImage: "star") { editor.bibliothekZeigen(platz: platz) }
                     Section("Belegen mit") {
-                        ForEach(editor.store.config.tastenarten(schritt: false)) { art in
+                        ForEach(arten) { art in
                             Button { belegen(art) } label: {
                                 Label(art.name, systemImage: art.symbol).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                                     .contentShape(Rectangle())
@@ -292,6 +292,11 @@ private struct TastenPanel: View {
             .scrollContentBackground(.hidden)
             SeitenLeiste().padding(.horizontal, 12).padding(.bottom, 8)
         }
+    }
+
+    /// Ordner brauchen ein Tastenfeld; auf einer Einzeltaste gibt es sie nicht.
+    private var arten: [Tastenart] {
+        editor.store.config.tastenarten(schritt: false).filter { platz < Tastatur.einzeln || $0 != .ordner }
     }
 
     private func belegen(_ art: Tastenart) {

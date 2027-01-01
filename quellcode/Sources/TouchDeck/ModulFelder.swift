@@ -6,6 +6,7 @@ struct ModulFelder: View {
     @Environment(Tastatur.self) private var tastatur
     @Environment(ConfigStore.self) private var store
     @Environment(SQ.self) private var sq
+    @Environment(LayoutEditor.self) private var editor
     @Binding var kachel: Kachel
     /// Größe des Bausteins in Rasterfeldern.
     var maasse: (w: Int, h: Int)
@@ -221,6 +222,13 @@ struct ModulFelder: View {
             Text("Dieses Modul folgt dem Pult; hier gibt es nichts einzustellen.").foregroundStyle(.secondary)
         case .tasten:
             tastenfeld
+        case .einzeltaste:
+            Section("Taste") {
+                LabeledContent("Belegung", value: kachel.taste.map { $0.titel ?? Tastenart($0.art)?.name ?? "belegt" } ?? "noch leer")
+                Button("Taste belegen und einstellen …") {
+                    if let id = editor.gewaehlt { editor.auswaehlen(id, platz: tastatur.einzelPlatz(id)) }
+                }
+            }
         }
     }
 
