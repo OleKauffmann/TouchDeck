@@ -119,3 +119,18 @@ import Testing
     s.laeuft = true
     #expect(!s.alarm(jetzt, nach: 14))
 }
+
+@Test func verbindungenZumZielort() {
+    let fahrt = { (linie: String, ab: String) -> [String: Any] in ["mode": "BUS", "displayName": linie, "from": ["departure": ab]] }
+    let antwort: [String: Any] = ["itineraries": [
+        ["endTime": "2027-01-01T11:10:00Z", "transfers": 1,
+         "legs": [["mode": "WALK"], fahrt("S7", "2027-01-01T10:30:00Z"), fahrt("RE1", "2027-01-01T10:50:00Z")]],
+        ["endTime": "2027-01-01T10:20:00Z", "legs": [["mode": "WALK"]]],
+    ]]
+    let v = Abfahrt.verbindungen(antwort)
+    #expect(v?.count == 1)
+    #expect(v?.first?.linie == "S7" && v?.first?.weiter == ["RE1"] && v?.first?.umstiege == 1)
+    let orte: [[String: Any]] = [["type": "ADDRESS", "name": "Weg 1", "lat": 52.5, "lon": 13.4]]
+    #expect(Abfahrt.haltestellen(orte, orte: true).first?.id == "52.5,13.4")
+    #expect(Abfahrt.haltestellen(orte).isEmpty)
+}

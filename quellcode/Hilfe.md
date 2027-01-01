@@ -80,7 +80,11 @@ Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwer
 TouchDeck ist quelloffen (MIT-Lizenz): [github.com/dressler-apps/TouchDeck](https://github.com/dressler-apps/TouchDeck).
 
 ## Abfahrten {#abfahrten}
-Beim Bearbeiten die Haltestelle suchen. Die Kachel zeigt die nächsten Abfahrten, mit Verspätung, soweit der Verkehrsbetrieb sie meldet. Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetMap.
+Beim Bearbeiten die Haltestelle suchen. Die Kachel zeigt die nächsten Abfahrten, mit Verspätung, soweit der Verkehrsbetrieb sie meldet.
+
+Mit einem **Zielort** (Haltestelle, Ort oder Adresse) zeigt sie stattdessen Verbindungen dorthin: Abfahrt, Ankunft und die Anschlusslinien. **Uhrzeit zeigen** stellt neben die Restzeit die Abfahrtszeit.
+
+Daten: [transitous.org/sources](https://transitous.org/sources/), © OpenStreetMap.
 
 ## Spotify-Kachel {#spotify}
 Ersetzt die Spotify-Tasten: Cover des laufenden Titels, Zurück, Play/Pause und Vor. Auf dem Player **halten und ziehen** regelt die Lautstärke. Der Player braucht nur die Spotify-App auf dem Mac.

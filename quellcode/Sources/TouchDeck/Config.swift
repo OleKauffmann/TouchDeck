@@ -219,6 +219,11 @@ struct Kachel: Codable, Equatable {
     var datei: String?
     /// Abfahrten: Kennung der Haltestelle bei Transitous.
     var haltestelle: String?
+    /// Abfahrten: Verbindungen zu diesem Ort (Haltestelle oder „Breite,Länge“) und sein Name.
+    var ziel: String?
+    var zielName: String?
+    /// Abfahrten: zur Restzeit auch die Uhrzeit.
+    var uhrzeit: Bool?
     /// Spotify: gezeigte Reiter der Bibliothek; ohne Angabe alle, leer nur der Player.
     var reiter: [String]?
     /// Backup-Status und Time Machine: ab so vielen Tagen ohne Sicherung blinkt die Kachel; ohne Angabe 14, 0 nie.
@@ -262,6 +267,9 @@ extension Kachel {
         datum = try c.decodeIfPresent(String.self, forKey: .datum)
         datei = try c.decodeIfPresent(String.self, forKey: .datei)
         haltestelle = try c.decodeIfPresent(String.self, forKey: .haltestelle)
+        ziel = try c.decodeIfPresent(String.self, forKey: .ziel)
+        zielName = try c.decodeIfPresent(String.self, forKey: .zielName)
+        uhrzeit = try c.decodeIfPresent(Bool.self, forKey: .uhrzeit)
         reiter = try c.decodeIfPresent([String].self, forKey: .reiter)
         warnTage = try c.decodeIfPresent(Int.self, forKey: .warnTage)
         darstellung = try c.decodeIfPresent(String.self, forKey: .darstellung)

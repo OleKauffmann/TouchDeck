@@ -12,6 +12,10 @@ struct Abfahrt: Identifiable, Equatable, Sendable {
     var zeit: Date
     var plan: Date
     var faelltAus: Bool
+    /// Nur bei einem Zielort: Ankunft dort, Umstiege und die Anschlusslinien.
+    var ankunft: Date?
+    var umstiege = 0
+    var weiter: [String] = []
 
     struct Halt: Identifiable, Equatable, Sendable {
         var id: String
@@ -34,9 +38,38 @@ struct Abfahrt: Identifiable, Equatable, Sendable {
         }
     }
 
-    static func haltestellen(_ antwort: Any?) -> [Halt] {
+    /// Verbindungen zum Zielort; Wege nur zu Fuß zählen nicht.
+    static func verbindungen(_ antwort: Any?) -> [Abfahrt]? {
+        guard let liste = (antwort as? [String: Any])?["itineraries"] as? [[String: Any]] else { return nil }
+        let format = ISO8601DateFormatter()
+        func linie(_ l: [String: Any]) -> String { l["displayName"] as? String ?? l["routeShortName"] as? String ?? "" }
+        return liste.enumerated().compactMap { n, e in
+            let fahrten = (e["legs"] as? [[String: Any]] ?? []).filter { $0["mode"] as? String != "WALK" }
+            guard let erste = fahrten.first, let ort = erste["from"] as? [String: Any],
+                  let zeit = (ort["departure"] as? String).flatMap(format.date),
+                  let an = (e["endTime"] as? String).flatMap(format.date) else { return nil }
+            return Abfahrt(id: "\(n)-\(erste["tripId"] as? String ?? "")", linie: linie(erste), farbe: erste["routeColor"] as? String,
+                           ziel: erste["headsign"] as? String ?? "", zeit: zeit,
+                           plan: (ort["scheduledDeparture"] as? String).flatMap(format.date) ?? zeit,
+                           faelltAus: fahrten.contains { $0["cancelled"] as? Bool == true },
+                           ankunft: an, umstiege: (e["transfers"] as? NSNumber)?.intValue ?? fahrten.count - 1,
+                           weiter: fahrten.dropFirst().map(linie))
+        }
+        .sorted { $0.zeit < $1.zeit }
+    }
+
+    /// `orte`: auch Adressen und Orte, als Koordinaten; sonst nur Haltestellen.
+    static func haltestellen(_ antwort: Any?, orte: Bool = false) -> [Halt] {
         (antwort as? [[String: Any]] ?? []).compactMap { e in
-            guard e["type"] as? String == "STOP", let id = e["id"] as? String, let name = e["name"] as? String else { return nil }
+            guard let name = e["name"] as? String else { return nil }
+            let kennung: String? = if e["type"] as? String == "STOP" {
+                e["id"] as? String
+            } else if orte, let lat = e["lat"] as? Double, let lon = e["lon"] as? Double {
+                "\(lat),\(lon)"
+            } else {
+                nil
+            }
+            guard let id = kennung else { return nil }
             let gebiete = e["areas"] as? [[String: Any]] ?? []
             let gebiet = gebiete.first { $0["default"] as? Bool == true }?["name"] as? String
             return Halt(id: id, name: name, gebiet: gebiet ?? e["country"] as? String ?? "")
@@ -59,8 +92,14 @@ struct Abfahrt: Identifiable, Equatable, Sendable {
         lesen(await holen("v5/stoptimes", ["stopId": halt, "n": "20"]))
     }
 
-    static func suchen(_ text: String) async -> [Halt] {
-        haltestellen(await holen("v1/geocode", ["text": text, "type": "STOP", "language": "de"]))
+    static func abrufen(_ halt: String, nach ziel: String) async -> [Abfahrt]? {
+        verbindungen(await holen("v5/plan", ["fromPlace": halt, "toPlace": ziel, "numItineraries": "8"]))
+    }
+
+    static func suchen(_ text: String, orte: Bool = false) async -> [Halt] {
+        var parameter = ["text": text, "language": "de"]
+        if !orte { parameter["type"] = "STOP" }
+        return haltestellen(await holen("v1/geocode", parameter), orte: orte)
     }
 }
 
@@ -73,7 +112,7 @@ struct AbfahrtenKachel: View {
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.6 * u) {
-                Ueberschrift(text: kachel.titel ?? "Abfahrten")
+                Ueberschrift(text: (kachel.titel ?? "Abfahrten") + (kachel.zielName.map { " → " + $0 } ?? ""))
                 if kachel.haltestelle == nil {
                     Text("Haltestelle beim Bearbeiten wählen").schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
                 } else if liste == nil {
@@ -93,14 +132,15 @@ struct AbfahrtenKachel: View {
                     .onTapGesture { if !Sperre.aktiv { NSWorkspace.shared.open(Abfahrt.quellen) } }
             }
         }
-        .task(id: kachel.haltestelle) {
+        .task(id: [kachel.haltestelle, kachel.ziel]) {
             (liste, fehlt) = (nil, false)
             guard let halt = kachel.haltestelle else { return }
             while !Task.isCancelled {
-                let neu = await Abfahrt.abrufen(halt)
+                let neu = if let ziel = kachel.ziel { await Abfahrt.abrufen(halt, nach: ziel) } else { await Abfahrt.abrufen(halt) }
                 if let neu { liste = neu }
                 fehlt = neu == nil
-                try? await Task.sleep(for: .seconds(60))
+                // Die Verbindungssuche rechnet mehr; der Dienst gehört Freiwilligen.
+                try? await Task.sleep(for: .seconds(kachel.ziel == nil ? 60 : 120))
             }
         }
     }
@@ -114,37 +154,45 @@ struct AbfahrtenKachel: View {
                 .frame(width: 6 * u, height: 2.6 * u)
                 .background(RoundedRectangle(cornerRadius: 0.6 * u)
                     .fill(a.farbe.flatMap { UInt32($0, radix: 16) }.map { Color(hex: $0) } ?? Color(hex: 0x39496B)))
-            Text(a.ziel).schrift(u, 1.6).lineLimit(1).strikethrough(a.faelltAus)
+            if let an = a.ankunft {
+                let umstieg = a.umstiege > 0 ? " · " + (a.weiter.isEmpty ? "\(a.umstiege)× umsteigen" : "dann " + a.weiter.joined(separator: ", ")) : ""
+                Text("an " + an.formatted(.dateTime.hour().minute()) + umstieg).schrift(u, 1.6).lineLimit(1).strikethrough(a.faelltAus)
+            } else {
+                Text(a.ziel).schrift(u, 1.6).lineLimit(1).strikethrough(a.faelltAus)
+            }
             Spacer(minLength: 0)
             if a.faelltAus {
                 Text("fällt aus").schrift(u, 1.6, .bold).foregroundStyle(Theme.rot)
             } else {
                 if spaet > 0 { Text("+\(spaet)").schrift(u, 1.4, .bold).foregroundStyle(Theme.rot) }
-                Text(minuten <= 0 ? "jetzt" : minuten < 60 ? "\(minuten) min" : a.zeit.formatted(.dateTime.hour().minute()))
-                    .schrift(u, 1.7, .bold).monospacedDigit()
+                let uhr = a.zeit.formatted(.dateTime.hour().minute())
+                let bald = minuten <= 0 ? "jetzt" : minuten < 60 ? "\(minuten) min" : uhr
+                if kachel.uhrzeit == true && bald != uhr {
+                    Text(bald).schrift(u, 1.4).foregroundStyle(Theme.gedimmt).monospacedDigit()
+                }
+                Text(kachel.uhrzeit == true ? uhr : bald).schrift(u, 1.7, .bold).monospacedDigit()
             }
         }
         .frame(height: 3.2 * u)
     }
 }
 
-/// Haltestelle suchen und wählen.
+/// Haltestelle oder Zielort suchen und wählen.
 struct HaltestellenWahl: View {
-    @Binding var kachel: Kachel
+    var hinweis: String
+    var orte = false
+    var waehlen: (Abfahrt.Halt) -> Void
     @State private var text = ""
     @State private var treffer: [Abfahrt.Halt] = []
     @State private var meldung = ""
 
     var body: some View {
-        TextField("Suche", text: $text, prompt: Text("Haltestelle und Ort")).onSubmit(suchen)
-        Button("Haltestelle suchen", action: suchen)
+        TextField("Suche", text: $text, prompt: Text(hinweis)).onSubmit(suchen)
+        Button("Suchen", action: suchen)
         if !meldung.isEmpty { Text(meldung).foregroundStyle(.secondary) }
         ForEach(treffer.prefix(8)) { h in
             Button("\(h.name) (\(h.gebiet))") {
-                var neu = kachel
-                neu.haltestelle = h.id
-                neu.titel = h.name
-                kachel = neu
+                waehlen(h)
                 treffer = []
             }
             .buttonStyle(.link)
@@ -156,7 +204,7 @@ struct HaltestellenWahl: View {
         guard !t.isEmpty else { return }
         meldung = "suche …"
         Task {
-            treffer = await Abfahrt.suchen(t)
+            treffer = await Abfahrt.suchen(t, orte: orte)
             meldung = treffer.isEmpty ? "Nichts gefunden" : ""
         }
     }

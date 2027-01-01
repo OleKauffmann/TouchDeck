@@ -95,7 +95,34 @@ struct ModulFelder: View {
             warnung("Gezählt ab der letzten erfolgreichen Sicherung.")
             Section("Aussehen") { titel }
         case .abfahrten:
-            Section("Inhalt") { HaltestellenWahl(kachel: $kachel) }
+            Section("Start") {
+                HaltestellenWahl(hinweis: "Haltestelle und Ort") { h in
+                    var neu = kachel
+                    neu.haltestelle = h.id
+                    neu.titel = h.name
+                    kachel = neu
+                }
+            }
+            Section("Zielort") {
+                if let ziel = kachel.zielName {
+                    LabeledContent("Nach") { Text(ziel) }
+                    Button("Ohne Zielort (alle Abfahrten)") {
+                        var neu = kachel
+                        neu.ziel = nil
+                        neu.zielName = nil
+                        kachel = neu
+                    }
+                }
+                HaltestellenWahl(hinweis: "Ort, Adresse oder Haltestelle", orte: true) { h in
+                    var neu = kachel
+                    neu.ziel = h.id
+                    neu.zielName = h.name
+                    kachel = neu
+                }
+            }
+            Section("Anzeige") {
+                Toggle("Uhrzeit zeigen", isOn: Binding { kachel.uhrzeit == true } set: { kachel.uhrzeit = $0 ? true : nil })
+            }
             Section("Aussehen") { titel }
         case .spotify:
             Section("Bibliothek zeigt") {

@@ -1,5 +1,10 @@
 # Release Log
 
+## 1.90 – 01.01.2027
+### Neu
+- Abfahrten mit Zielort: Verbindungen mit Ankunft und Anschlüssen
+- Abfahrtszeit als Uhrzeit zuschaltbar
+
 ## 1.82 – 01.01.2027
 ### Besser
 - Beim Bearbeiten stehen alle Knöpfe oben statt am unteren Rand
