@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.11 – 01.01.2027
+### Behoben
+- Rückfragen erschienen auf dem Hauptbildschirm statt über dem Deck; die App wirkte dann wie eingefroren
+
 ## 3.10 – 01.01.2027
 ### Neu
 - Wischen nach links oder rechts an der Maus wechselt die Seite

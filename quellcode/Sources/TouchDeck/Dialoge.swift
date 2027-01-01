@@ -12,10 +12,24 @@ enum Dialog {
 
     /// Ebene des Decks; Dialoge liegen darüber, auch im Vollbild.
     static var ueber = NSWindow.Level.floating
+    static weak var deck: NSWindow?
 
     static func vorn(_ fenster: NSWindow) {
-        fenster.level = NSWindow.Level(rawValue: max(NSWindow.Level.modalPanel.rawValue, ueber.rawValue) + 1)
+        let ebene = NSWindow.Level(rawValue: max(NSWindow.Level.modalPanel.rawValue, ueber.rawValue) + 1)
+        fenster.level = ebene
         NSApp.activate(ignoringOtherApps: true)
+        // `runModal` setzt Dialoge mitten auf den Hauptbildschirm und die Ebene zurück – liegt das Deck woanders,
+        // wartet die App dann auf eine Frage, die niemand sieht. Deshalb danach über das Deck holen.
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated {
+                if let deck, deck.isVisible {
+                    fenster.setFrameOrigin(NSPoint(x: deck.frame.midX - fenster.frame.width / 2,
+                                                   y: deck.frame.midY - fenster.frame.height / 2))
+                }
+                fenster.level = ebene
+                fenster.orderFrontRegardless()
+            }
+        }
     }
 
     static func eingabe(_ titel: String, _ hinweis: String, _ inhalt: NSView, erst: NSView? = nil, knopf: String = "Sichern") -> Bool {

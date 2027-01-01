@@ -529,6 +529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Im Vollbild liegt das Deck auch über Menüleiste und Dock seines Bildschirms.
         fenster.level = vollbild.aktiv || verdeckt ? .statusBar : store.config.immerImVordergrund ? .floating : .normal
         Dialog.ueber = fenster.level
+        Dialog.deck = fenster
     }
 
     // MARK: Vollbild
