@@ -25,10 +25,7 @@ final class Laufwerke {
     func sammeln(_ an: Bool) {
         guard an != (timer != nil) else { return }
         timer?.invalidate()
-        timer = an ? Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.messen() }
-        } : nil
-        timer?.tolerance = 0.1
+        timer = an ? Gleichtakt.sekunde { [weak self] in self?.messen() } : nil
         if an { messen() }
     }
 

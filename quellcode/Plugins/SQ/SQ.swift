@@ -75,11 +75,7 @@ final class SQ {
         guard !neueAdresse.trimmingCharacters(in: .whitespaces).isEmpty else { meldung = "nicht eingerichtet"; return }
         oeffnen()
         // Auch bei offenem Menü oder Dialog weiterlaufen: ohne Lebenszeichen trennt das Pult nach rund 6 s.
-        let neuerTakt = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.puls() }
-        }
-        RunLoop.main.add(neuerTakt, forMode: .common)
-        takt = neuerTakt
+        takt = Gleichtakt.sekunde { [weak self] in self?.puls() }
     }
 
     func trennen() {
@@ -203,6 +199,8 @@ final class SQ {
             angemeldet = true
             fehlversuche = 0
         case let .block(daten):
+            let neu = block != daten || !verbunden
+            let vorher = [mutes.count, pegelNeu.count, klangNeu.count, fxNeu.count, tempoNeu == nil ? 0 : 1, modusNeu == nil ? 0 : 1]
             block = daten
             let alt = Date() - 1.5
             mutes = mutes.filter { $0.value.zeit > alt }
@@ -215,7 +213,10 @@ final class SQ {
                 verbunden = true
                 meldung = "verbunden, " + meldung
             }
-            stand += 1
+            // Das Pult schickt den Block laufend; ohne Änderung muss nichts neu gezeichnet werden.
+            if neu || vorher != [mutes.count, pegelNeu.count, klangNeu.count, fxNeu.count, tempoNeu == nil ? 0 : 1, modusNeu == nil ? 0 : 1] {
+                stand += 1
+            }
         case let .meldung(f): gemeldet(f)
         case let .szenenliste(namen): szenen = namen
         case let .usbTitel(titel):

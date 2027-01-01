@@ -187,6 +187,10 @@ final class HomeAssistant {
     @ObservationIgnored private var leitung: URLSessionWebSocketTask?
     @ObservationIgnored private var nummer = 10
     @ObservationIgnored private var pongFehlt = false
+    /// Gemeldete, noch nicht übernommene Zustände; `nil`: Entität entfernt.
+    @ObservationIgnored private var wartend: [String: HAZustand?] = [:]
+    @ObservationIgnored private var sammler: Timer?
+    @ObservationIgnored private var sofortBis = Date.distantPast
 
     /// Aus „homeassistant.local:8123“, „http://…“ oder „https://…“ wird die WebSocket-Adresse.
     nonisolated static func websocket(_ adresse: String) -> URL? {
@@ -241,6 +245,8 @@ final class HomeAssistant {
         (lauf, leitung, zustaende, verbunden) = (nil, nil, [:], false)
         (verlauf, anfragen, listen, verzeichnis) = ([:], [:], [:], HAVerzeichnis())
         nachladen?.cancel()
+        sammler?.invalidate()
+        (sammler, wartend) = (nil, [:])
     }
 
     /// Eine Verbindung bis zum Abbruch. false: nicht erneut versuchen.
@@ -327,16 +333,35 @@ final class HomeAssistant {
             (verbunden, meldung) = (true, "verbunden, \(zustaende.count) Entitäten")
         } else if let ereignis = n["event"] as? [String: Any], let daten = ereignis["data"] as? [String: Any],
                   let id = daten["entity_id"] as? String {
-            let neu = HAZustand.lesen(daten["new_state"])?.zustand
-            zustaende[id] = neu
-            if var punkte = verlauf[id] {
-                HAVerlauf.anhaengen(HAPunkt(zeit: Date(), wert: neu?.wert ?? ""), an: &punkte)
-                verlauf[id] = punkte
+            wartend.updateValue(HAZustand.lesen(daten["new_state"])?.zustand, forKey: id)
+            // Home Assistant meldet laufend irgendetwas: gesammelt einmal je Sekunde, nach eigenem Schalten sofort.
+            if Date() < sofortBis {
+                uebernehmen()
+            } else if sammler == nil {
+                sammler = Gleichtakt.sekunde { [weak self] in self?.uebernehmen() }
             }
         } else if n["type"] as? String == "result", let nr = n["id"] as? Int, let id = anfragen.removeValue(forKey: nr),
                   let ergebnis = n["result"] as? [String: Any] {
             verlauf[id] = HAVerlauf.lesen(ergebnis[id] as? [Any] ?? [])
         }
+    }
+
+    private func uebernehmen() {
+        sammler?.invalidate()
+        sammler = nil
+        guard !wartend.isEmpty else { return }
+        var neu = zustaende
+        var punkte = verlauf
+        for (id, zustand) in wartend {
+            neu[id] = zustand
+            if var liste = punkte[id] {
+                HAVerlauf.anhaengen(HAPunkt(zeit: Date(), wert: zustand?.wert ?? ""), an: &liste)
+                punkte[id] = liste
+            }
+        }
+        wartend = [:]
+        if neu != zustaende { zustaende = neu }
+        if punkte != verlauf { verlauf = punkte }
     }
 
     func verlaufHolen(_ id: String) {
@@ -379,6 +404,7 @@ final class HomeAssistant {
         guard !Sperre.aktiv else { return }
         guard verbunden, let leitung, let dienst = Self.dienst(id) else { return }
         nummer += 1
+        sofortBis = Date() + 3
         let auftrag: [String: Any] = ["id": nummer, "type": "call_service", "domain": dienst.domain,
                                       "service": dienst.service, "target": ["entity_id": id]]
         abschicken(leitung, auftrag)
@@ -388,6 +414,7 @@ final class HomeAssistant {
         guard !Sperre.aktiv else { return }
         guard verbunden, let leitung, !ids.isEmpty else { return }
         nummer += 1
+        sofortBis = Date() + 3
         var auftrag: [String: Any] = ["id": nummer, "type": "call_service", "domain": domain,
                                       "service": service, "target": ["entity_id": ids]]
         if !daten.isEmpty { auftrag["service_data"] = daten }

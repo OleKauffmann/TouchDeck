@@ -30,7 +30,9 @@ struct TonKachel: View {
         .task {
             while !Task.isCancelled {
                 ton.auffrischen()
-                try? await Task.sleep(for: .seconds(1))
+                // Zur vollen Sekunde, zusammen mit den anderen Werten (`Gleichtakt`).
+                let jetzt = Date().timeIntervalSinceReferenceDate
+                try? await Task.sleep(for: .seconds(jetzt.rounded(.up) - jetzt + 0.002))
             }
         }
     }

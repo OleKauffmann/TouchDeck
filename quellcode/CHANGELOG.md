@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.13 – 01.01.2027
+### Besser
+- Weniger Prozessorlast: Messwerte, Laufwerke, Ton, Mischpult und Home Assistant melden sich gemeinsam einmal je Sekunde, statt jedes für sich das Fenster neu anordnen zu lassen
+
 ## 4.12 – 01.01.2027
 ### Besser
 - Bei verdeckter Menüleiste liegt das Deck auch über den Einblendungen von Menüleisten-Verwaltern wie Barbee

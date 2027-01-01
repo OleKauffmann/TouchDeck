@@ -45,12 +45,7 @@ final class Verbindungen {
 
     func starten() {
         verbindungenHalten()
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.pluginTakt()
-            }
-        }
-        timer?.tolerance = 0.1
+        timer = Gleichtakt.sekunde { [weak self] in self?.pluginTakt() }
     }
 
     private func pluginTakt() {
