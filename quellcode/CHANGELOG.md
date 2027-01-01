@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.06 – 01.01.2027
+### Behoben
+- Hinweise, Update-Fragen und andere Fenster von TouchDeck rutschen nicht mehr hinter das Deck
+
 ## 4.05 – 01.01.2027
 ### Neu
 - Kachel „Auto (Volvo)“: Ladestand, Reichweite, Laden, Schloss, offene Türen und Warnungen, mit Tasten für Schloss und Klima; über die Volvo-Integration von Home Assistant

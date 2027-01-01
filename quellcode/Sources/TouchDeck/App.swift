@@ -163,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         store.ueberwachen()
         verbindungen.starten()
+        Fensterwache.starten()
         hauptmenueAnlegen()
         fensterAnlegen()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -552,6 +553,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.level = vollbild.aktiv || verdeckt ? .statusBar : store.config.immerImVordergrund || anheftung.aktiv ? .floating : .normal
         Dialog.ueber = fenster.level
         Dialog.deck = fenster
+        Fensterwache.pruefen()
     }
 
     // MARK: Vollbild
