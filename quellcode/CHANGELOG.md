@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.91 – 01.01.2027
+### Besser
+- Spotify auf anderen Geräten: Pegel groß im Hintergrund hinter Titel und Fortschritt
+
 ## 2.90 – 01.01.2027
 ### Neu
 - Kachel „Nachrichten und WhatsApp“: gemeinsame Chatliste mit Ungelesenen; Text erst beim Antippen

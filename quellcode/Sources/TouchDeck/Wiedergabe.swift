@@ -95,17 +95,7 @@ private struct LaeuftAnsicht: View {
                 }
                 if let lauf {
                     mikrofonZeile
-                    // Füllt, was übrig ist.
-                    Group {
-                        if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
-                            MithoerBalken()
-                        } else {
-                            TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
-                                Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
-                            }
-                        }
-                    }
-                    .frame(minHeight: 4 * u)
+                    Spacer(minLength: 0)
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -116,6 +106,11 @@ private struct LaeuftAnsicht: View {
                 }
             }
             .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+            // Die Balken liegen hinter der Schrift und nutzen die ganze Höhe.
+            .shadow(color: .black.opacity(0.7), radius: 0.4 * u)
+            .background(alignment: .bottom) {
+                if let lauf { balken(lauf).opacity(0.3).allowsHitTesting(false) }
+            }
         }
         .padding(.horizontal, u)
         .task {
@@ -128,6 +123,16 @@ private struct LaeuftAnsicht: View {
                     lauf = neu
                 }
                 try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    @ViewBuilder private func balken(_ lauf: Wiedergabe) -> some View {
+        if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
+            MithoerBalken()
+        } else {
+            TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
+                Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
             }
         }
     }
