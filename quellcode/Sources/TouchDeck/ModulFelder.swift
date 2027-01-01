@@ -204,10 +204,16 @@ struct ModulFelder: View {
                 Text("Einzelne Kanäle: in der Bank auf den Namen eines Zuges tippen.").font(.callout).foregroundStyle(.secondary)
                 bereiche
             }
-            Section("Verhalten") { Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt) }
+            Section("Verhalten") {
+                Toggle("Gesperrt (nur anzeigen)", isOn: regler.gesperrt)
+                Toggle("Folgt den Layer-Tasten", isOn: Binding { kachel.sq?.folgtLayer != false } set: { regler.wrappedValue.folgtLayer = $0 ? nil : false })
+            }
             Section("Aussehen") { anzeigen; Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
         case .sqBridge:
             Section("Inhalt") { bereiche }
+            Section("Verhalten") {
+                Toggle("Folgt den Layer-Tasten", isOn: Binding { kachel.sq?.folgtLayer == true } set: { regler.wrappedValue.folgtLayer = $0 ? true : nil })
+            }
             Section("Aussehen") { Farbwahl(farbe: $kachel.farbe, ohne: "wie am Pult") }
         case .sqAnsicht:
             ansichten
@@ -374,27 +380,69 @@ struct ModulFelder: View {
         .buttonStyle(.plain)
     }
 
+    private var belegteGeraete: [Int] { (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 } }
+
     @ViewBuilder private var ansichten: some View {
         let r = regler
-        Section("Inhalt") {
-            Stepper("Monitorwege: \(r.wrappedValue.mon)", value: r.mon, in: 0...12)
-            Stepper("FX-Sends: \(r.wrappedValue.fx)", value: r.fx, in: 0...4)
-            Toggle("FX-Geräte: alle belegten", isOn: Binding {
-                r.wrappedValue.geraete == nil
-            } set: { alle in
-                r.wrappedValue.geraete = alle ? nil : (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 }
-            })
-            if r.wrappedValue.geraete != nil {
-                ForEach(0..<SQFX.plaetze, id: \.self) { slot in
-                    Toggle("FX \(slot + 1)" + (sq.fxTyp(slot).map { "  " + SQFX.typName($0) } ?? ""), isOn: Binding {
-                        r.wrappedValue.geraete?.contains(slot) == true
-                    } set: { an in
-                        var liste = (r.wrappedValue.geraete ?? []).filter { $0 != slot }
-                        if an { liste.append(slot) }
-                        r.wrappedValue.geraete = liste.sorted()
-                    })
+        if let liste = r.wrappedValue.ansichten {
+            Section("Tasten") {
+                ForEach(liste.indices, id: \.self) { i in
+                    HStack(spacing: 6) {
+                        Text(liste[i].bezeichnung).frame(width: 90, alignment: .leading)
+                        Uebernahmefeld(titel: "", hinweis: "Beschriftung vom Pult", wert: liste[i].titel ?? "") { text in
+                            var neu = liste
+                            neu[i].titel = text.isEmpty ? nil : text
+                            r.wrappedValue.ansichten = neu
+                        }
+                        Button("Nach vorn", systemImage: "arrow.up") {
+                            var neu = liste
+                            neu.swapAt(i, i - 1)
+                            r.wrappedValue.ansichten = neu
+                        }
+                        .disabled(i == 0)
+                        Button("Entfernen", systemImage: "trash", role: .destructive) {
+                            var neu = liste
+                            neu.remove(at: i)
+                            r.wrappedValue.ansichten = neu
+                        }
+                    }
+                    .labelStyle(.iconOnly)
                 }
+                Menu("Taste hinzufügen") {
+                    ForEach(SQAnsichtTaste.alle.filter { t in !liste.contains { $0.art == t.art && $0.nummer == t.nummer } }, id: \.self) { t in
+                        Button(t.bezeichnung) { r.wrappedValue.ansichten = liste + [t] }
+                    }
+                }
+                Button("Wieder nach Anzahl belegen") { r.wrappedValue.ansichten = nil }
             }
+        } else {
+            Section("Tasten") {
+                Toggle("LR", isOn: r.lr)
+                Stepper("Aux-Mixe: \(r.wrappedValue.mon)", value: r.mon, in: 0...12)
+                Stepper("FX-Sends: \(r.wrappedValue.fx)", value: r.fx, in: 0...4)
+                Stepper("Layer-Tasten: \(r.wrappedValue.ebenen)", value: r.ebenen, in: 0...6)
+                Toggle("FX-Geräte: alle belegten", isOn: Binding {
+                    r.wrappedValue.geraete == nil
+                } set: { alle in
+                    r.wrappedValue.geraete = alle ? nil : belegteGeraete
+                })
+                if r.wrappedValue.geraete != nil {
+                    ForEach(0..<SQFX.plaetze, id: \.self) { slot in
+                        Toggle("FX \(slot + 1)" + (sq.fxTyp(slot).map { "  " + SQFX.typName($0) } ?? ""), isOn: Binding {
+                            r.wrappedValue.geraete?.contains(slot) == true
+                        } set: { an in
+                            var liste = (r.wrappedValue.geraete ?? []).filter { $0 != slot }
+                            if an { liste.append(slot) }
+                            r.wrappedValue.geraete = liste.sorted()
+                        })
+                    }
+                }
+                Button("Jede Taste einzeln belegen …") { r.wrappedValue.ansichten = r.wrappedValue.ansichtTasten(belegt: belegteGeraete) }
+            }
+        }
+        Section("Layer am Pult") {
+            Toggle("Layer-Tasten schalten auch das Pult um", isOn: Binding { r.wrappedValue.pultSchalten == true } set: { r.wrappedValue.pultSchalten = $0 ? true : nil })
+            Toggle("Ebenenwahl am Pult übernehmen", isOn: Binding { r.wrappedValue.pultFolgen != false } set: { r.wrappedValue.pultFolgen = $0 ? nil : false })
         }
         Section("Aussehen") {
             Stepper("Tasten je Reihe: höchstens \(r.wrappedValue.proZeile)", value: r.proZeile, in: 3...12)

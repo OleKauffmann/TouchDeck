@@ -105,6 +105,14 @@ Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Ze
 
 Listen in den Kacheln lassen sich mit dem Rad (oder Wischen nach oben und unten) scrollen, Regler damit verstellen. Wischen nach links oder rechts, auch mit einem kippbaren Rad, wechselt die Seite.
 
+## SQ-Mix & Layer
+
+Die Tasten **LR, Aux und FX** arbeiten wie die Mix-Tasten am Pult (Sends on Fader): Die Fader in TouchDeck zeigen dann die Sends auf diesen Mix; ein zweiter Tipp führt zurück zu LR. Am Pult selbst wird dabei nichts umgeschaltet.
+
+Die Tasten **Layer A–F** zeigen in der Faderbank den Layer, wie er am Pult belegt ist; ein zweiter Tipp führt zurück zur eigenen Belegung. Auf Wunsch folgt auch die Meterbridge, schalten die Tasten die Ebene am Pult mit oder übernehmen die Ebenenwahl vom Pult.
+
+Beim Bearbeiten lässt sich jede Taste einzeln belegen, ordnen und beschriften.
+
 ## Antippen öffnet die passende App
 
 Kacheln ohne eigene Tasten öffnen beim Antippen, was zu ihnen gehört: Messwerte und Programme die Aktivitätsanzeige, Speicher das Festplattendienstprogramm, Wetter, Regenradar und Pollen WetterOnline, Kalender, Termine und Countdown den Kalender, Uhr und Timer die Uhr, Home-Assistant-Werte Home Assistant, Claude die Claude-App, die Backups DTBackup bzw. die NAS, Akku, Ton und Time Machine die passende Systemeinstellung, Abfahrten bahn.de, Downloads den Ordner. Schalter und Tasten in einer Kachel behalten ihre Aufgabe. Beim Bearbeiten lässt sich je Kachel unter **Beim Antippen** etwas anderes oder nichts wählen.

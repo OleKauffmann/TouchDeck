@@ -94,6 +94,7 @@ struct FaderbankKachel: View {
     @Environment(LayoutEditor.self) private var editor
     @Environment(SQZuweisung.self) private var zuweisung
     @Environment(\.bausteinID) private var id
+    @Environment(SQAnsicht.self) private var ansicht
     var kachel: Kachel
     /// Zug, der gerade gezogen wird: woher, wo der Finger ist und wohin er fiele.
     @State private var zieht: (von: Int, ort: CGPoint, nach: Int)?
@@ -103,10 +104,12 @@ struct FaderbankKachel: View {
     var body: some View {
         let regler = kachel.sq ?? SQRegler()
         let zuweisen = zuweisung.bank == id
-        var plaetze = editor.belegung(regler, sq)
+        // Ein gewählter Layer ersetzt die eigene Belegung, solange nicht eingerichtet wird.
+        let ebene = regler.folgtLayer != false && !zuweisen && !editor.aktiv ? ansicht.ebene : nil
+        var plaetze = ebene.map { sq.layer($0).map { SQPlatz($0) } } ?? editor.belegung(regler, sq)
         let belegt = plaetze.count
         // Beim Zuweisen und ohne Kanäle steht dahinter ein freier Platz zum Anfügen.
-        if zuweisen || plaetze.isEmpty { plaetze.append(SQPlatz()) }
+        if zuweisen || (plaetze.isEmpty && ebene == nil) { plaetze.append(SQPlatz()) }
         let alle = plaetze
         return GeometryReader { g in
             // Unter etwa 5u je Zug wird es zu schmal: dann zwei oder drei Reihen.
@@ -136,6 +139,11 @@ struct FaderbankKachel: View {
                 }
             }
             .coordinateSpace(.named("bank"))
+            .overlay {
+                if let ebene, alle.isEmpty {
+                    Text("Layer \(SQLayer.namen[ebene]) ist am Pult leer oder nicht verbunden").schrift(u, 2, .bold).foregroundStyle(Theme.gedimmt)
+                }
+            }
             // Unter dem Finger hängt ein Schild mit dem Namen.
             .overlay(alignment: .topLeading) {
                 if let z = zieht, alle.indices.contains(z.von), let k = alle[z.von].kanal {

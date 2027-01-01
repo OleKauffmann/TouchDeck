@@ -240,6 +240,32 @@ enum Raster {
     }
 }
 
+/// Eine Taste des Bausteins „SQ-Mix & Layer“.
+struct SQAnsichtTaste: Codable, Equatable, Hashable, Sendable {
+    enum Art: String, Codable, Sendable { case mix, geraet, layer }
+    var art: Art
+    /// Mix: 0 = LR, 1…12 Aux, 13…16 FX-Send. Gerät: Platz im FX-Rack 0…7. Layer: 0 = A … 5 = F.
+    var nummer: Int
+    var titel: String?
+
+    var bezeichnung: String {
+        switch art {
+        case .mix: nummer == 0 ? "LR" : nummer > 12 ? "FX \(nummer - 12)" : "Aux \(nummer)"
+        case .geraet: "FX-Gerät \(nummer + 1)"
+        case .layer: "Layer " + SQLayer.namen[min(max(nummer, 0), 5)]
+        }
+    }
+
+    /// Tasten derselben Gruppe stehen zusammen in einer Reihe.
+    var gruppe: Int { art == .mix ? (nummer > 12 ? 1 : 0) : art == .layer ? 2 : 3 }
+
+    /// Alle, die es gibt, in der Reihenfolge am Pult.
+    static var alle: [SQAnsichtTaste] {
+        (0...16).map { .init(art: .mix, nummer: $0) } + (0..<6).map { .init(art: .layer, nummer: $0) }
+            + (0..<8).map { .init(art: .geraet, nummer: $0) }
+    }
+}
+
 /// Einstellungen eines Faders.
 struct SQRegler: Codable, Equatable {
     var art = SQArt.input
@@ -271,6 +297,16 @@ struct SQRegler: Codable, Equatable {
     var proZeile = 6
     /// Ansichtstasten: Plätze im FX-Rack (0…7) als Direkttasten; ohne Angabe alle belegten.
     var geraete: [Int]?
+    /// Mix- und Layer-Tasten: Taste für LR und Anzahl der Layer-Tasten.
+    var lr = true
+    var ebenen = 6
+    /// Einzeln belegte Tasten; ohne sie gelten die Anzahlen.
+    var ansichten: [SQAnsichtTaste]?
+    /// Layer-Tasten schalten auch die Ebene am Pult; eine Ebenenwahl am Pult wird übernommen.
+    var pultSchalten: Bool?
+    var pultFolgen: Bool?
+    /// Faderbank und Meterbridge zeigen den gewählten Layer.
+    var folgtLayer: Bool?
     /// Kanalzug und SQ-Kachel: folgt der Taste „Kanal wählen“.
     var gewaehlt: Bool?
 
@@ -295,6 +331,15 @@ extension Layout {
 }
 
 extension SQRegler {
+    /// Die gezeigten Mix- und Layer-Tasten; `belegt` sind die FX-Plätze mit einem Effekt.
+    func ansichtTasten(belegt: [Int]) -> [SQAnsichtTaste] {
+        if let ansichten { return ansichten }
+        let mixe = (lr ? [0] : []) + (0..<min(max(mon, 0), 12)).map { $0 + 1 } + (0..<min(max(fx, 0), 4)).map { $0 + 13 }
+        return mixe.map { .init(art: .mix, nummer: $0) }
+            + (0..<min(max(ebenen, 0), 6)).map { .init(art: .layer, nummer: $0) }
+            + (geraete ?? belegt).filter { (0..<8).contains($0) }.map { .init(art: .geraet, nummer: $0) }
+    }
+
     /// Fehlende Angaben (ältere Fassung) bekommen die Vorgaben.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -318,6 +363,12 @@ extension SQRegler {
         namen = try c.decodeIfPresent(Bool.self, forKey: .namen) ?? true
         proZeile = try c.decodeIfPresent(Int.self, forKey: .proZeile) ?? 6
         geraete = try c.decodeIfPresent([Int].self, forKey: .geraete)
+        lr = try c.decodeIfPresent(Bool.self, forKey: .lr) ?? true
+        ebenen = try c.decodeIfPresent(Int.self, forKey: .ebenen) ?? 6
+        ansichten = try c.decodeIfPresent([SQAnsichtTaste].self, forKey: .ansichten)
+        pultSchalten = try c.decodeIfPresent(Bool.self, forKey: .pultSchalten)
+        pultFolgen = try c.decodeIfPresent(Bool.self, forKey: .pultFolgen)
+        folgtLayer = try c.decodeIfPresent(Bool.self, forKey: .folgtLayer)
         gewaehlt = try c.decodeIfPresent(Bool.self, forKey: .gewaehlt)
     }
 }

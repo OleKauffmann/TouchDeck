@@ -1,5 +1,11 @@
 # Release Log
 
+## 3.20 – 01.01.2027
+### Neu
+- SQ-Mix & Layer (bisher „Ansichtstasten“): Tasten für LR, Aux- und FX-Mixe und für die Layer A–F
+- Faderbank und auf Wunsch Meterbridge zeigen den gewählten Layer; die Pult-Ebene kann mitschalten und übernommen werden
+- Jede Taste einzeln belegbar, sortierbar und beschriftbar
+
 ## 3.12 – 01.01.2027
 ### Besser
 - Bearbeiten: Das ganze Tastenfeld lässt sich auch bei gewählter Taste entfernen

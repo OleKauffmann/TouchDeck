@@ -289,3 +289,13 @@ import Testing
     #expect(z.schritt(-1, beginn: false, geste: false, zeit: 2.1) == nil)
     #expect(z.schritt(-1, beginn: false, geste: false, zeit: 3) == 1)
 }
+
+@Test func mixUndLayerTasten() throws {
+    var r = SQRegler()
+    let tasten = r.ansichtTasten(belegt: [2])
+    #expect(tasten.map(\.bezeichnung).prefix(6) == ["LR", "Aux 1", "Aux 2", "Aux 3", "Aux 4", "FX 1"])
+    #expect(tasten.filter { $0.art == .layer }.count == 6 && tasten.last == SQAnsichtTaste(art: .geraet, nummer: 2))
+    r.ansichten = [SQAnsichtTaste(art: .layer, nummer: 1, titel: "Band")]
+    let gelesen = try JSONDecoder().decode(SQRegler.self, from: JSONEncoder().encode(r))
+    #expect(gelesen.ansichtTasten(belegt: [0]) == r.ansichten)
+}

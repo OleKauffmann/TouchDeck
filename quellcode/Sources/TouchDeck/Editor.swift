@@ -235,7 +235,7 @@ final class LayoutEditor {
         ("SQ-Kachel", 4, 5, Kachel(typ: .sqKachel, sq: SQRegler())),
         ("SQ-Kanalzug", 2, 13, Kachel(typ: .sqFader, sq: SQRegler())),
         ("SQ-Meterbridge", 18, 7, Kachel(typ: .sqBridge, sq: SQRegler())),
-        ("SQ-Ansichtstasten", 6, 7, Kachel(typ: .sqAnsicht, sq: SQRegler())),
+        ("SQ-Mix & Layer", 8, 9, Kachel(typ: .sqAnsicht, sq: SQRegler())),
         ("SQ-FX-Wähltasten", 12, 5, Kachel(typ: .sqFXWahl)),
         ("SQ-FX-Gerät", 18, 9, Kachel(typ: .sqFX)),
         ("SQ-SoftKeys", 12, 6, Kachel(typ: .sqSoftKeys)),

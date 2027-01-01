@@ -166,13 +166,16 @@ struct MeterbridgeKachel: View {
     @Environment(SQ.self) private var sq
     @Environment(LayoutEditor.self) private var editor
     @Environment(SQZuweisung.self) private var zuweisung
+    @Environment(SQAnsicht.self) private var ansicht
     @Environment(\.bausteinID) private var id
     var kachel: Kachel
     /// Abschnitt, dessen Layer gerade gewählt wird.
     @State private var wahl: Int?
 
     var body: some View {
-        let bereiche = (kachel.sq ?? SQRegler()).bereiche
+        let regler = kachel.sq ?? SQRegler()
+        // Auf Wunsch zeigt die Meterbridge den Layer, den die Layer-Tasten wählen.
+        let bereiche = regler.folgtLayer == true && !editor.aktiv ? ansicht.ebene.map { [SQBereich(ebene: $0)] } ?? regler.bereiche : regler.bereiche
         // Je Layer eine Platte, wie die Kanalzüge darunter.
         HStack(spacing: 0.5 * u) {
             ForEach(bereiche.indices, id: \.self) { i in
@@ -272,6 +275,8 @@ struct MeterbridgeKachel: View {
 @MainActor @Observable
 final class SQAnsicht {
     var ziel = 0
+    /// Gewählter Layer; `nil`: Faderbank und Meterbridge zeigen ihre eigene Belegung.
+    var ebene: Int?
 
     func kanal(_ regler: SQRegler) -> SQKanal {
         var k = regler.kanal
@@ -317,39 +322,56 @@ struct AnsichtKachel: View {
         }
         .padding(0.6 * u)
         .background(Erhaben(radius: 1.4))
+        .onChange(of: sq.pultEbene) { _, neu in
+            if let neu, (kachel.sq ?? SQRegler()).pultFolgen != false { ansicht.ebene = neu }
+        }
     }
 
     /// Jede Gruppe beginnt eine eigene Reihe und bricht bei Bedarf um.
     private func reihen(_ regler: SQRegler) -> [[Knopf]] {
-        let wege = (0..<min(max(regler.mon, 0), 12)).map { $0 + 1 }
-        let sends = (0..<min(max(regler.fx, 0), 4)).map { $0 + 13 }
-        // Ohne eigene Wahl: alle Plätze, in denen am Pult ein Effekt liegt.
-        let plaetze = regler.geraete ?? (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 }
-        let geraete = plaetze.filter { (0..<SQFX.plaetze).contains($0) }.map { slot -> Knopf in
-            let code = sq.fxTyp(slot) ?? 0
-            return Knopf(id: "fx\(slot)", titel: code == 0 ? "FX \(slot + 1)" : SQFX.kurz(code), unten: regler.namen ? "FX \(slot + 1)" : nil,
+        let belegt = (0..<SQFX.plaetze).filter { (sq.fxTyp($0) ?? 0) != 0 }
+        let je = min(max(regler.proZeile, 2), 12)
+        var reihen: [[Knopf]] = [], vorige: Int?
+        for t in regler.ansichtTasten(belegt: belegt) {
+            if t.gruppe != vorige || reihen[reihen.count - 1].count == je { reihen.append([]) }
+            vorige = t.gruppe
+            reihen[reihen.count - 1].append(knopf(t, regler))
+        }
+        return reihen
+    }
+
+    private func knopf(_ t: SQAnsichtTaste, _ regler: SQRegler) -> Knopf {
+        let id = "\(t.art.rawValue)\(t.nummer)"
+        switch t.art {
+        case .geraet:
+            let slot = t.nummer, code = sq.fxTyp(slot) ?? 0
+            return Knopf(id: id, titel: t.titel ?? (code == 0 ? "FX \(slot + 1)" : SQFX.kurz(code)), unten: regler.namen ? "FX \(slot + 1)" : nil,
                          farbe: .white, an: fenster.fx == slot, grund: SQFX.farbe(SQFX.art(code))) {
                 if fenster.fx == slot { fenster.schliessen() } else { fenster.fxOeffnen(slot) }
             }
+        case .layer:
+            let n = t.nummer
+            return Knopf(id: id, titel: t.titel ?? SQLayer.namen[min(max(n, 0), 5)], unten: regler.namen ? "Layer" : nil,
+                         farbe: Theme.cyan, an: ansicht.ebene == n) {
+                // Ein zweiter Tipp führt zurück zur eigenen Belegung.
+                ansicht.ebene = ansicht.ebene == n ? nil : n
+                if regler.pultSchalten == true { sq.pultEbeneSetzen(n) }
+            }
+        case .mix:
+            let ziel = t.nummer
+            let name = ziel > 0 && sq.verbunden ? sq.zielName(ziel) : ""
+            let unten = !regler.namen ? nil : ziel == 0 ? "Main" : name.isEmpty || name == t.bezeichnung ? "Sends" : name
+            // Ein zweiter Tipp auf den gewählten Mix führt zurück zu LR.
+            return Knopf(id: id, titel: t.titel ?? t.bezeichnung, unten: unten,
+                         farbe: ziel == 0 ? Theme.cyan : SQAnsicht.farbe(ziel), an: ansicht.ziel == ziel) {
+                ansicht.ziel = ansicht.ziel == ziel ? 0 : ziel
+            }
         }
-        var je = max(regler.proZeile, 2)
-        je = min(je, 12)
-        return [wege.map { weg($0, regler) }, sends.map { weg($0, regler) }, geraete].flatMap { gruppe in
-            stride(from: 0, to: gruppe.count, by: je).map { Array(gruppe[$0..<min($0 + je, gruppe.count)]) }
-        }
-    }
-
-    private func weg(_ ziel: Int, _ regler: SQRegler) -> Knopf {
-        let titel = ziel > 12 ? "FX \(ziel - 12)" : "Mon \(ziel)"
-        let unten = regler.namen && sq.verbunden ? (ziel > 12 ? "Send" : sq.zielName(ziel)) : nil
-        // Ein zweiter Tipp auf den gewählten Weg führt zurück zu LR.
-        return Knopf(id: "weg\(ziel)", titel: titel, unten: unten, farbe: SQAnsicht.farbe(ziel),
-                     an: ansicht.ziel == ziel) { ansicht.ziel = ansicht.ziel == ziel ? 0 : ziel }
     }
 
     private func taste(_ k: Knopf, zweizeilig: Bool) -> some View {
         // Geräte tragen die Farbe ihres Effekts immer, Wege nur im gewählten Zustand.
-        let geraet = k.id.hasPrefix("fx")
+        let geraet = k.id.hasPrefix("geraet")
         return Button(action: k.tun) {
             VStack(spacing: 0) {
                 Text(k.titel).schrift(u, 1.8, .bold)

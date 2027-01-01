@@ -243,6 +243,10 @@ final class SQ {
             stand += 1
             return
         }
+        if f[1] == 0x08 && f[2] == 0x09 && f[3] == 0x0E && Int(f[4]) < SQLayer.namen.count { // Ebene am Pult gewählt
+            pultEbene = Int(f[4])
+            return
+        }
         guard f[2] == 0x07 else { return }
         let index = Int(f[4]), wert = Int(f[6]) | Int(f[7]) << 8
         func kanal(_ arten: [SQArt]) -> SQKanal? {
@@ -332,6 +336,16 @@ final class SQ {
             return SQKlang.Band(gain: SQKlang.db(g), hz: SQKlang.hz(f), q: SQKlang.q(q), form: wert(.eqForm(n), k) ?? 0)
         }
         return b.count == 4 ? b : nil
+    }
+
+    /// Zuletzt gemeldete Ebene der Pultoberfläche (0 = A).
+    private(set) var pultEbene: Int?
+
+    /// Schaltet die Ebene am Pult um (am SQ5 belegt: Befehl und Meldung haben dieselbe Form).
+    func pultEbeneSetzen(_ ebene: Int) {
+        guard !Sperre.aktiv, verbunden, (0..<SQLayer.namen.count).contains(ebene) else { return }
+        senden([0xF7, 0x08, 0x09, 0x0E, UInt8(ebene), 0, 0, 0])
+        pultEbene = ebene
     }
 
     func layer(_ ebene: Int) -> [SQKanal] {
