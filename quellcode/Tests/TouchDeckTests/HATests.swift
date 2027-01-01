@@ -82,7 +82,7 @@ func verbindungZumTestserver() async throws {
 
 @Test func neueInstallationOhnePersoenliches() {
     let c = Config.erststart
-    #expect(c.layouts.count == 1 && c.bildschirm == nil && !c.drohnenwetter)
+    #expect(c.layouts.count == 1 && c.bildschirm == nil && c.pluginWerte["wetter"]?["drohne"] == "0")
     #expect(c.moduleAus == Set(Modul.allCases))
     #expect(!c.tastenarten(schritt: false).contains { [.ha, .sq, .spotify, .teams].contains($0) })
     #expect(Config.ortDerZeitzone("America/New_York") == "New York" && Config.ortDerZeitzone("GMT").isEmpty)

@@ -60,12 +60,8 @@ struct DashboardView: View {
             .environment(zuweisung)
             .environment(regler)
             .environment(messwerte.sq)
-            .environment(messwerte.wetter)
             .environment(messwerte.ha)
-            .environment(\.fluggrenzen, store.config.flug)
-            .environment(\.drohnenwetter, store.config.drohnenwetter)
             .environment(\.moduleAus, store.config.moduleAus)
-            .environment(\.wettertage, min(max(store.config.wetterTage, 1), 7))
             .foregroundStyle(Theme.text)
         }
         .ignoresSafeArea()

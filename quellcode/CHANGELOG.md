@@ -1,5 +1,11 @@
 # Release Log
 
+## 3.97 – 01.01.2027
+### Neu
+- „Wetter und Flugampel“ ist ein eigenes Plugin; Ort, Vorschau und Grenzwerte stehen unter „Plugins“ und werden übernommen
+### Besser
+- Drohnenwetter ist jetzt ein Schalter beim Wetter statt eines eigenen Eintrags
+
 ## 3.96 – 01.01.2027
 ### Neu
 - Eigene Plugins mit Schalter und Version: Zwischenablage, Programme nach Last, Downloads, Time Machine, Akkustand, Lautstärke

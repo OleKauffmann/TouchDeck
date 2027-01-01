@@ -60,11 +60,11 @@ struct TouchDeckApp {
     }
 
     @MainActor private static func gemessen(_ store: ConfigStore, sekunden: Int) -> Messwerte {
+        Plugins.werteVerbinden(store)
         let messwerte = Messwerte(store: store)
         var geladen = false
         Task {
             for p in Plugins.geladen.values { await p.einmalLaden() }
-            await messwerte.wetter.laden(ortsname: store.config.wetterOrt)
             geladen = true
         }
         let ende = Date() + 25
@@ -83,9 +83,6 @@ struct TouchDeckApp {
         defer { try? FileManager.default.removeItem(at: datei) }
         let m = gemessen(ConfigStore(datei: datei), sekunden: 2)
         for (kennung, p) in Plugins.geladen.sorted(by: { $0.key < $1.key }) { print(kennung, p.status) }
-        let w = m.wetter
-        print("wetter", w.ort?.name ?? "–", w.jetzt?.temperatur.map { "\($0) °C" } ?? "–", "Stunden:", w.stunden.count,
-              "Kp", w.kp.map { "\($0)" } ?? "–")
         for (id, g) in m.werte.sorted(by: { $0.key < $1.key }) { print(id, g.zahl, g.einheit) }
         for (pfad, l) in m.laufwerke.sorted(by: { $0.key < $1.key }) {
             print(pfad, l.name, "\(Int((l.fuellstand * 100).rounded())) %",
@@ -151,6 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Bundle.main.bundleURL.pathExtension == "app" { Plugins.ordnerAnlegen() }
+        Plugins.werteVerbinden(store)
         Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
         Wirt.dateiWaehlen = { hinweis, endung, fertig in
             Dialog.nachher {

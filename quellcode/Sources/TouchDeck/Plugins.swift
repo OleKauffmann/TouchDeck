@@ -173,6 +173,12 @@ enum Plugins {
         eintraege.removeAll { $0.datei == datei }
     }
 
+    /// Globale Werte der Plugins liegen in der Konfiguration.
+    static func werteVerbinden(_ store: ConfigStore) {
+        Wirt.werte = { store.config.pluginWerte[$0] ?? [:] }
+        Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
+    }
+
     static func takt(_ typen: Set<String>) {
         for p in geladen.values { p.takt(typen) }
     }

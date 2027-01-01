@@ -391,17 +391,17 @@ private func testblock() -> [UInt8] {
     let ordner = URL(fileURLWithPath: NSTemporaryDirectory() + "td-\(UUID())")
     let store = ConfigStore(datei: ordner.appending(path: "config.json"))
     let sicherung = ordner.appending(path: "sicherung.json")
-    store.aendern { $0.wetterOrt = "Kiel" }
+    store.aendern { $0.pluginWerte["wetter"] = ["ort": "Kiel"] }
     try store.sichern(nach: sicherung)
-    store.aendern { $0.wetterOrt = "Bremen" }
+    store.aendern { $0.pluginWerte["wetter"] = ["ort": "Bremen"] }
     try store.wiederherstellen(aus: sicherung)
-    #expect(store.config.wetterOrt == "Kiel")
+    #expect(store.config.pluginWerte["wetter"]?["ort"] == "Kiel")
     #expect(FileManager.default.fileExists(atPath: ordner.appending(path: "config-vor-laden.json").path))
     // Fremde Dateien ändern nichts.
     let fremd = ordner.appending(path: "fremd.json")
     try Data("{\"name\": 1}".utf8).write(to: fremd)
     #expect(throws: (any Error).self) { try store.wiederherstellen(aus: fremd) }
-    #expect(store.config.wetterOrt == "Kiel")
+    #expect(store.config.pluginWerte["wetter"]?["ort"] == "Kiel")
 }
 
 @MainActor @Test func sqSpektrum() {

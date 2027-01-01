@@ -10,6 +10,10 @@ public enum Sperre {
 /// Was die App einem Plugin anbietet.
 @MainActor
 public enum Wirt {
+    /// Globale Einstellungen eines Plugins. Sie liegen in der Konfiguration, wandern also mit der Sicherung.
+    /// In einer Ansicht gelesen, zeichnet sie sich bei Änderungen neu.
+    public static var werte: (_ kennung: String) -> [String: String] = { _ in [:] }
+    public static var werteSetzen: (_ kennung: String, _ werte: [String: String]) -> Void = { _, _ in }
     public static var freigabenZeigen: () -> Void = {}
     /// Dateiauswahl über dem Deck; `fertig` kommt nur, wenn etwas gewählt wurde.
     public static var dateiWaehlen: (_ hinweis: String, _ endung: String, _ fertig: @escaping (URL) -> Void) -> Void = { _, _, _ in }

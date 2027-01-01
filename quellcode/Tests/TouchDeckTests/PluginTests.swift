@@ -111,3 +111,15 @@ import TouchDeckKit
     zurueck.daten = d
     #expect(zurueck.ziel == nil && zurueck.uhrzeit == nil && zurueck.werte == ["eigen": "1"])
 }
+
+/// Die Wettereinstellungen aus der Zeit vor dem Plugin gehen nicht verloren.
+@Test func altesWetterWirdUebernommen() throws {
+    let alt = #"{"version": 1, "layouts": [{"id": "a", "name": "A", "bausteine": []}], "wetterOrt": "Kiel", "wetterTage": 5, "drohnenwetter": false, "flug": {"windRot": 40}}"#
+    var json = try #require(JSONSerialization.jsonObject(with: Data(alt.utf8)) as? [String: Any])
+    json["version"] = Config.aktuelleVersion
+    let c = try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: json))
+    let w = try #require(c.pluginWerte["wetter"])
+    #expect(w["ort"] == "Kiel" && w["tage"] == "5" && w["drohne"] == "0")
+    let neu = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c))
+    #expect(neu.pluginWerte["wetter"] == w)
+}

@@ -54,12 +54,6 @@ struct ModulFelder: View {
         case .laufwerke:
             Section("Inhalt") { laufwerke }
             Section("Aussehen") { titel }
-        case .wetter:
-            Section("Inhalt") {
-                Toggle("Allgemeines Wetter", isOn: Binding { kachel.darstellung == "allgemein" } set: { kachel.darstellung = $0 ? "allgemein" : nil })
-                Text("Zeigt nie Flugampel, Kp-Wert und goldene Stunde. Ort und Vorhersagetage gelten für alle Wetterkacheln.")
-                    .foregroundStyle(.secondary)
-            }
         case .haWert:
             Section("Inhalt") {
                 ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { messwerte.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
@@ -98,9 +92,6 @@ struct ModulFelder: View {
                 Text("Player: Antippen wie die Spotify-Tasten, halten und ziehen regelt die Lautstärke. Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
                     .foregroundStyle(.secondary)
             }
-        case .regenradar, .luft:
-            Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
-            Section("Aussehen") { titel }
         case .akku:
             Section("Aussehen") { titel }
         case .sqKachel:

@@ -5,14 +5,14 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     var id: String { rawValue }
 
     static let homeAssistant = Modul(rawValue: "homeAssistant"), sq = Modul(rawValue: "sq")
-    static let spotify = Modul(rawValue: "spotify"), teams = Modul(rawValue: "teams"), drohne = Modul(rawValue: "drohne")
+    static let spotify = Modul(rawValue: "spotify"), teams = Modul(rawValue: "teams")
 
     private static let eingebaut: [Modul: String] = [
         .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ", .spotify: "Spotify",
-        .teams: "Microsoft Teams", .drohne: "Drohnenwetter (Flugampel)",
+        .teams: "Microsoft Teams",
     ]
     /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
-    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "drohne", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten",
+    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "wetter", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten",
                                       "zwischenablage", "programme", "downloads", "timemachine", "akku", "ton"]
 
     static var allCases: [Modul] {
@@ -48,12 +48,11 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
 
 extension Config {
     func aktiv(_ modul: Modul) -> Bool {
-        modul == .drohne ? drohnenwetter : !ohneModule.contains(modul.rawValue)
+        !ohneModule.contains(modul.rawValue)
     }
 
     mutating func schalten(_ modul: Modul, _ an: Bool) {
-        if modul == .drohne { drohnenwetter = an }
-        else if an { ohneModule.removeAll { $0 == modul.rawValue } }
+        if an { ohneModule.removeAll { $0 == modul.rawValue } }
         else if aktiv(modul) { ohneModule.append(modul.rawValue) }
     }
 
