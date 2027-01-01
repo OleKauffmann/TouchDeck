@@ -211,3 +211,17 @@ import Testing
     #expect(hoechster(8000) > hoechster(100) + 0.2)
     #expect(Tonspektrum.ausgleich(800) == 0 && Tonspektrum.ausgleich(16_000) > 17)
 }
+
+@Test func sicherungJeDatenbank() throws {
+    let json = """
+    {"zustand":"laeuft","fortschritt":0.4,"datenbanken":[
+      {"name":"A","anteil":0.25,"schritt":"fertig"},{"name":"B","anteil":0.5,"schritt":"export"},{"name":"C","anteil":0.25,"schritt":"wartet"}]}
+    """
+    let s = try #require(Sicherungsstatus.lesen(Data(json.utf8)))
+    #expect(s.datenbanken.map(\.name) == ["A", "B", "C"])
+    #expect(s.datenbanken.map { s.stufe($0, .laeuft) } == [.gesichert, .laeuft, .wartet])
+    #expect(s.gesamt(.laeuft) == 0.4 && s.gesamt(.fehler) == 0.25)
+    // Nach einem Abbruch ist das Unfertige nicht gesichert.
+    #expect(s.stufe(s.datenbanken[2], .fehler) == .offen)
+    #expect(Sicherungsstatus.schrittName("export", .offen) == "nicht gesichert")
+}

@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.70 – 01.01.2027
+### Neu
+- DEVONthink-Backup: Stand jeder Datenbank mit Gesamtbalken und Anzahl gesicherter Datenbanken (ab DTBackup 1.80)
+
 ## 2.61 – 01.01.2027
 ### Behoben
 - Pegel wirkten basslastig: Höhen werden jetzt ausgeglichen dargestellt
