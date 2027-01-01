@@ -1,35 +1,73 @@
 import SwiftUI
 
-/// Was eine Kachel aus dem Layout an ihr Plugin weitergibt.
-public struct KachelDaten: Sendable {
+/// Eine Kachelart, die ein Plugin anbietet.
+public struct KachelArt: Sendable {
+    /// Steht so im Layout. Fremde Plugins setzen ein eigenes Kürzel davor („meins.wert“).
+    public var typ: String
+    /// Name im Menü „+ Neu“.
+    public var name: String
+    /// Größe beim Einfügen, in Rasterfeldern.
+    public var breite: Int
+    public var hoehe: Int
+    public var titel: String?
+    /// Ohne eigenes Ziehen oder Schalten: darauf darf man die Seite wechseln.
+    public var wischbar: Bool
+    /// Relative Breite in der Zeile.
+    public var gewicht: Double
+
+    public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1) {
+        (self.typ, self.name, self.breite, self.hoehe) = (typ, name, breite, hoehe)
+        (self.titel, self.wischbar, self.gewicht) = (titel, wischbar, gewicht)
+    }
+}
+
+/// Die Einstellungen einer Kachel im Layout, soweit ein Plugin sie lesen und ändern darf.
+public struct KachelDaten: Sendable, Equatable {
     /// Alarm, wenn die letzte Sicherung so viele Tage alt ist.
     public static let warnTageVorgabe = 14
 
     public var titel: String?
-    public var warnTage: Int
+    /// Ohne Angabe die Vorgabe, 0 nie.
+    public var warnTage: Int?
     public var datei: String?
     public var darstellung: String?
+    /// Eigene Einstellungen eines Plugins.
+    public var werte: [String: String]
 
-    public init(titel: String? = nil, warnTage: Int = warnTageVorgabe, datei: String? = nil, darstellung: String? = nil) {
-        (self.titel, self.warnTage, self.datei, self.darstellung) = (titel, warnTage, datei, darstellung)
+    public var warnTageWirksam: Int { warnTage ?? Self.warnTageVorgabe }
+
+    public init(titel: String? = nil, warnTage: Int? = nil, datei: String? = nil, darstellung: String? = nil,
+                werte: [String: String] = [:]) {
+        (self.titel, self.warnTage, self.datei, self.darstellung, self.werte) = (titel, warnTage, datei, darstellung, werte)
     }
 }
 
-/// Ein Modul als Plugin. Die Bibliothek `libXyPlugin.dylib` exportiert dazu `touchDeckSchnittstelle_XyPlugin` und `touchDeck_XyPlugin`.
+/// Ein Modul als Plugin. Die Bibliothek `libXyPlugin.dylib` exportiert dazu `touchDeckSchnittstelle_XyPlugin`
+/// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Erhöhen, sobald sich etwas Öffentliches in TouchDeckKit unverträglich ändert.
-    public static let schnittstelle: Int32 = 1
+    public static let schnittstelle: Int32 = 2
 
     public override init() { super.init() }
 
+    /// Kennung des Moduls; daran hängt auch sein Schalter.
     open var kennung: String { "" }
-    open func kachel(_ daten: KachelDaten) -> AnyView { AnyView(EmptyView()) }
-    /// Abschnitte für die Unterseite in den Einstellungen.
+    open var name: String { kennung }
+    open var kacheln: [KachelArt] { [] }
+    /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
+    open var freigaben: Set<String> { [] }
+
+    open func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(EmptyView()) }
+    /// Abschnitte im Bearbeiten-Feld einer Kachel; den Titel ergänzt die App.
+    open func kachelEinstellungen(_ typ: String, _ daten: Binding<KachelDaten>) -> AnyView { AnyView(EmptyView()) }
+    /// Was sich beim Antippen der Kachel öffnet, wenn nichts anderes eingestellt ist.
+    open func ziel(_ typ: String) -> String? { nil }
+
+    /// Symbol und Abschnitte einer eigenen Unterseite in den Einstellungen; ohne Symbol gibt es keine.
+    open var einstellungenSymbol: String? { nil }
     open func einstellungen() -> AnyView { AnyView(EmptyView()) }
     /// Kurzer Stand für die Übersicht der Einstellungen.
     open var status: String { "" }
-    /// Was sich beim Antippen der Kachel öffnet, wenn nichts anderes eingestellt ist.
-    open var ziel: String? { nil }
     /// Holt den Stand einmal sofort, für Standbild und Messausgabe.
     open func einmalLaden() async {}
 }

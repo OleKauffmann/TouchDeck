@@ -134,10 +134,9 @@ extension Kachel.Typ {
     /// Module ohne eigenes Ziehen oder Schalten: darauf darf man die Seite wechseln.
     var wischbar: Bool {
         switch self {
-        case .sensor, .laufwerke, .wetter, .uhr, .kalender, .termin, .akku, .claude, .timer, .countdown, .zwischenablage,
-             .programme, .timemachine, .downloads, .regenradar, .luft,
-             .sicherungsstatus, .abfahrten, .synology, .nachrichten: true
-        default: false
+        case .sensor, .laufwerke, .wetter, .uhr, .kalender, .termin, .akku, .timer, .countdown, .zwischenablage,
+             .programme, .timemachine, .downloads, .regenradar, .luft, .abfahrten: true
+        default: Verzeichnis.kachel(self)?.wischbar ?? false
         }
     }
 }

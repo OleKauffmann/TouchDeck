@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import AppKit
 import SwiftUI
 
@@ -7,11 +8,14 @@ struct TouchDeckApp {
         let argumente = CommandLine.arguments
         // Prüft beim Bauen, ob jedes mitgelieferte Plugin lädt.
         if argumente.contains("--plugins") {
-            let (plugins, fehler) = Plugins.laden(aus: Bundle.main.builtInPlugInsURL ?? URL(filePath: "/"))
+            let weiterer = argumente.drop { $0 != "--plugins" }.dropFirst().first
+            let (plugins, fehler) = Plugins.laden(aus: weiterer.map { URL(filePath: $0) }
+                ?? Bundle.main.builtInPlugInsURL ?? URL(filePath: "/"))
             print("Plugins: " + plugins.keys.sorted().joined(separator: " "))
             fehler.forEach { print($0) }
             exit(fehler.isEmpty && !plugins.isEmpty ? 0 : 1)
         }
+        Plugins.einrichten()
         if let i = argumente.firstIndex(of: "--standbild"), i + 1 < argumente.count {
             exit(standbild(nach: argumente[i + 1]) ? 0 : 1)
         }
@@ -138,6 +142,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
+        Wirt.dateiWaehlen = { hinweis, endung, fertig in
+            Dialog.nachher {
+                let wahl = NSOpenPanel()
+                wahl.message = hinweis
+                wahl.allowedContentTypes = UTType(filenameExtension: endung).map { [$0] } ?? []
+                Dialog.vorn(wahl)
+                if wahl.runModal() == .OK, let url = wahl.url { fertig(url) }
+            }
+        }
         store.ueberwachen()
         messwerte.starten()
         hauptmenueAnlegen()
@@ -261,8 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let typen = Set(store.config.moeglicheKacheln.map(\.typ))
             if !typen.isDisjoint(with: [.kalender, .termin]) { art.insert(.kalender) }
             if typen.contains(.downloads) { art.insert(.downloads) }
-            if typen.contains(.nachrichten) && store.config.aktiv(.nachrichten) { art.formUnion([.vollzugriff, .kontakte]) }
-            if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) || typen.contains(.synology) { art.insert(.netz) }
+            // Was die Plugins der vorhandenen Kacheln brauchen.
+            let plugins = Set(typen.compactMap { typ in Modul(typ).flatMap { store.config.aktiv($0) ? Plugins[$0.rawValue]?.freigaben : nil } }.joined())
+            for (name, freigabe): (String, Freigaben.Art) in [("vollzugriff", .vollzugriff), ("kontakte", .kontakte), ("netz", .netz)]
+            where plugins.contains(name) { art.insert(freigabe) }
+            if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) { art.insert(.netz) }
             return art
         }
         f.netzVerbunden = { [messwerte] in messwerte.ha.verbunden || messwerte.sq.verbunden }

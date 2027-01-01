@@ -18,13 +18,9 @@ enum Oeffnen {
         case .regenradar: "https://www.wetteronline.de/regenradar"
         case .luft: "https://www.wetteronline.de/pollen"
         case .abfahrten: "https://www.bahn.de"
-        case .claude: "app:com.anthropic.claudefordesktop"
-        case .sicherungsstatus: "app:com.DTBackup.devonthink.backup.manager"
-        case .synology: Plugins["synology"]?.ziel
         case .haWert: haSeite(haAdresse)
-        // Diese reagieren selbst auf Antippen.
-        case .tasten, .einzeltaste, .spotify, .nachrichten, .zwischenablage,
-             .sqFader, .sqBridge, .sqAnsicht, .sqBank, .sqKachel, .sqFXWahl, .sqFX, .sqSoftKeys, .sqPlayer, .sqMehrspur, .sqSzenen: nil
+        // Alle übrigen eingebauten reagieren selbst auf Antippen.
+        default: Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)
         }
     }
 

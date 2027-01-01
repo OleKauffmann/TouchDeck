@@ -228,7 +228,7 @@ final class LayoutEditor {
         }
     }
 
-    static let arten: [(name: String, w: Int, h: Int, kachel: Kachel)] = [
+    private static let eingebaut: [(name: String, w: Int, h: Int, kachel: Kachel)] = [
         ("Tastenfeld", 14, 20, Kachel(typ: .tasten)),
         ("Tastenreihe", 14, 4, Kachel(typ: .tasten, tastenZeilen: 1, tastenAb: 5)),
         ("Einzeltaste", 3, 4, Kachel(typ: .einzeltaste)),
@@ -252,7 +252,6 @@ final class LayoutEditor {
         ("Termine", 8, 9, Kachel(typ: .termin)),
         ("Akkustände", 8, 6, Kachel(typ: .akku)),
         ("Lautstärke", 12, 10, Kachel(typ: .ton)),
-        ("Claude-Verbrauch", 7, 5, Kachel(typ: .claude, titel: "Claude")),
         ("Timer und Stoppuhr", 6, 7, Kachel(typ: .timer)),
         ("Countdown", 5, 6, Kachel(typ: .countdown)),
         ("Zwischenablage", 8, 9, Kachel(typ: .zwischenablage)),
@@ -261,12 +260,14 @@ final class LayoutEditor {
         ("Downloads", 8, 9, Kachel(typ: .downloads)),
         ("Regenradar", 8, 6, Kachel(typ: .regenradar)),
         ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),
-        ("DEVONthink-Backup", 5, 7, Kachel(typ: .sicherungsstatus)),
-        ("Synology NAS", 8, 9, Kachel(typ: .synology)),
-        ("Nachrichten und WhatsApp", 8, 11, Kachel(typ: .nachrichten)),
         ("Abfahrten (Bus und Bahn)", 9, 9, Kachel(typ: .abfahrten)),
         ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
+
+    /// Die eingebauten Arten und die der Plugins.
+    static var arten: [(name: String, w: Int, h: Int, kachel: Kachel)] {
+        eingebaut + Verzeichnis.arten.map { ($0.name, $0.breite, $0.hoehe, Kachel(typ: Kachel.Typ($0.typ), titel: $0.titel)) }
+    }
 
     /// Legt den Baustein auf den nächsten freien Platz, notfalls durch Verkleinern eines anderen.
     @discardableResult func neuerBaustein(_ kachel: Kachel, w: Int, h: Int) -> Bool {
@@ -431,7 +432,7 @@ enum Kachelgruppe: Hashable {
     case modul(Modul)
 
     static let allgemein: [Kachelgruppe] = [.tasten, .alltag, .mac, .draussen]
-    static let alle = allgemein + Modul.allCases.map(Kachelgruppe.modul)
+    static var alle: [Kachelgruppe] { allgemein + Modul.allCases.map(Kachelgruppe.modul) }
 
     var name: String {
         switch self {

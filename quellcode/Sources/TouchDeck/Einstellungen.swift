@@ -12,8 +12,9 @@ struct AppPanel: View {
     @State private var autostart = false
     @State var seite = Seite.uebersicht
 
-    enum Seite: Equatable {
-        case uebersicht, bildschirm, allgemein, wetter, module, homeAssistant, sq, spotify, synology, bibliothek, sicherung
+    enum Seite: Hashable {
+        case uebersicht, bildschirm, allgemein, wetter, module, homeAssistant, sq, spotify, bibliothek, sicherung, plugins
+        case plugin(String)
 
         var titel: String {
             switch self {
@@ -25,13 +26,19 @@ struct AppPanel: View {
             case .homeAssistant: "Home Assistant"
             case .sq: "SQ-Mischpult"
             case .spotify: "Spotify"
-            case .synology: "Synology"
+            case let .plugin(kennung): Modul(rawValue: kennung).name
+            case .plugins: "Plugins"
             case .bibliothek: "Bibliothek und Layouts"
             case .sicherung: "Sicherung"
             }
         }
 
-        var zurueck: Seite { self == .homeAssistant || self == .sq || self == .spotify || self == .synology ? .module : .uebersicht }
+        var zurueck: Seite {
+            switch self {
+            case .homeAssistant, .sq, .spotify, .plugin: .module
+            default: .uebersicht
+            }
+        }
     }
 
     var body: some View {
@@ -68,9 +75,10 @@ struct AppPanel: View {
         case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
         case .sq: SQVerbindung(store: store, sq: messwerte.sq)
         case .spotify: SpotifyVerbindung(store: store)
-        case .synology: Plugins["synology"]?.einstellungen()
+        case let .plugin(kennung): Plugins[kennung]?.einstellungen()
         case .bibliothek: bibliothek
         case .sicherung: sicherung
+        case .plugins: PluginVerwaltung()
         }
     }
 
@@ -91,6 +99,7 @@ struct AppPanel: View {
                 zeile(.wetter, "cloud.sun", store.config.wetterOrt)
             }
             zeile(.module, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
+            if !editor.einrichtung { zeile(.plugins, "shippingbox", "\(Plugins.geladen.count) geladen") }
         }
         Section {
             zeile(.bibliothek, "books.vertical", "")
@@ -151,8 +160,10 @@ struct AppPanel: View {
                     case .homeAssistant: zeile(.homeAssistant, "house", messwerte.ha.meldung)
                     case .sq: zeile(.sq, "slider.vertical.3", messwerte.sq.meldung)
                     case .spotify: zeile(.spotify, "music.note", SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten")
-                    case .synology: zeile(.synology, "externaldrive.connected.to.line.below", Plugins["synology"]?.status ?? "Plugin fehlt")
-                    default: EmptyView()
+                    default:
+                        if let p = Plugins[modul.rawValue], let symbol = p.einstellungenSymbol {
+                            zeile(.plugin(modul.rawValue), symbol, p.status)
+                        }
                     }
                 }
             }

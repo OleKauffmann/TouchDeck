@@ -89,7 +89,7 @@ func verbindungZumTestserver() async throws {
     // Alle Bausteine liegen im Raster und verdecken sich nicht, alle Programme gibt es.
     #expect(c.layout.bausteine.allSatisfy(c.layout.frei))
     #expect(c.tasten[0].values.filter { $0.art == .programm }.allSatisfy { FileManager.default.fileExists(atPath: $0.ziel!) })
-    #expect(!c.layout.kacheln.contains { [.haWert, .claude].contains($0.typ) || $0.typ.brauchtPult })
+    #expect(!c.layout.kacheln.contains { [.haWert, "claude"].contains($0.typ) || $0.typ.brauchtPult })
 }
 
 @Test func moduleSchalten() {

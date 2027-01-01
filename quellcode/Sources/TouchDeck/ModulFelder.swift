@@ -118,23 +118,6 @@ struct ModulFelder: View {
         case .timemachine:
             warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
             Section("Aussehen") { titel }
-        case .nachrichten:
-            Section("Inhalt") {
-                Toggle("Text immer zeigen", isOn: Binding { kachel.darstellung == "text" } set: { kachel.darstellung = $0 ? "text" : nil })
-                Text("Sonst zeigt erst ein Antippen den Text, ein zweites öffnet den Chat.").foregroundStyle(.secondary)
-            }
-            Section("Aussehen") { titel }
-        case .synology:
-            warnung("Gilt für jede Backup-Aufgabe einzeln.")
-            Section("Aussehen") { titel }
-        case .sicherungsstatus:
-            Section("Inhalt") {
-                LabeledContent("Statusdatei") { Text(kachel.datei ?? "DTBackup").lineLimit(1).truncationMode(.middle) }
-                Button("Andere Datei wählen …") { Dialog.nachher { statusdatei() } }
-                if kachel.datei != nil { Button("Wieder DTBackup") { kachel.datei = nil } }
-            }
-            warnung("Gezählt ab der letzten erfolgreichen Sicherung.")
-            Section("Aussehen") { titel }
         case .abfahrten:
             Section("Start") {
                 HaltestellenWahl(hinweis: "Haltestelle und Ort") { h in
@@ -187,7 +170,7 @@ struct ModulFelder: View {
         case .ton:
             Section("Inhalt") { Toggle("Nur regelbare Geräte zeigen", isOn: schalter("regelbar")) }
             Section("Aussehen") { titel }
-        case .akku, .claude:
+        case .akku:
             Section("Aussehen") { titel }
         case .sqKachel:
             Section("Inhalt") { kanal(hauptweg: "Hauptfader") }
@@ -239,6 +222,11 @@ struct ModulFelder: View {
                     if let id = editor.gewaehlt { editor.auswaehlen(id, platz: tastatur.einzelPlatz(id)) }
                 }
             }
+        default:
+            if let p = Plugins.fuer(kachel.typ) {
+                p.kachelEinstellungen(kachel.typ.rawValue, $kachel.daten)
+                Section("Aussehen") { titel }
+            }
         }
     }
 
@@ -257,14 +245,6 @@ struct ModulFelder: View {
                     value: tage, in: 0...90)
             Text(hinweis).font(.caption).foregroundStyle(.secondary)
         }
-    }
-
-    private func statusdatei() {
-        let wahl = NSOpenPanel()
-        wahl.message = "Statusdatei des Backup-Programms wählen"
-        wahl.allowedContentTypes = [.json]
-        Dialog.vorn(wahl)
-        if wahl.runModal() == .OK, let url = wahl.url { kachel.datei = url.path }
     }
 
     private func schalter(_ wert: String) -> Binding<Bool> {

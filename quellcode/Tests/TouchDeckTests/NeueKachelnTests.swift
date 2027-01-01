@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import ClaudePlugin
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
 @testable import TouchDeck
@@ -246,15 +247,17 @@ import Testing
     #expect(v?.name == "Volume 1" && v?.anteil == 0.25)
 }
 
-@Test func neuFolgtDenModulen() {
-    #expect(Kachel.Typ.synology.gruppe == .modul(.synology) && Kachel.Typ.sqBank.gruppe == .modul(.sq))
+@MainActor @Test func neuFolgtDenModulen() {
+    anmelden()
+    #expect(Kachel.Typ("synology").gruppe == .modul(Modul(rawValue: "synology")) && Kachel.Typ.sqBank.gruppe == .modul(.sq))
     #expect(Kachel.Typ.timemachine.gruppe == .mac && Kachel.Typ.wetter.gruppe == .draussen)
     #expect(Kachelgruppe.alle.count == Kachelgruppe.allgemein.count + Modul.allCases.count)
 }
 
 @MainActor
 @Test func antippenOeffnetPassendes() throws {
-    #expect(Oeffnen.ziel(Kachel(typ: .claude), haAdresse: "") == "app:com.anthropic.claudefordesktop")
+    anmelden()
+    #expect(Oeffnen.ziel(Kachel(typ: "claude"), haAdresse: "") == "app:com.anthropic.claudefordesktop")
     #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "ha.local:8123") == "http://ha.local:8123")
     #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "") == nil && Oeffnen.ziel(Kachel(typ: .tasten), haAdresse: "x") == nil)
     var k = Kachel(typ: .wetter)
@@ -312,4 +315,10 @@ import Testing
     a.umschalten(3)
     #expect(a.ziel == 0)
     #expect(SQTaste(funktion: .sends, nr: 99).passend.nr == 16 && SQTaste(funktion: .sends, nr: 3).kurz == "Mix Aux 3")
+}
+
+/// Im Test sind die Plugins eingebunden statt geladen.
+@MainActor private func anmelden() {
+    Plugins.anmelden(ClaudeErweiterung())
+    Plugins.anmelden(SynologyErweiterung())
 }

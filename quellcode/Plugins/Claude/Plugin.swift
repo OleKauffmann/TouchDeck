@@ -3,10 +3,16 @@ import TouchDeckKit
 
 final class ClaudeErweiterung: TouchDeckPlugin {
     override var kennung: String { "claude" }
+    override var name: String { "Claude-Verbrauch" }
+    override var kacheln: [KachelArt] {
+        [KachelArt(typ: "claude", name: "Claude-Verbrauch", breite: 7, hoehe: 5, titel: "Claude", gewicht: 1.7)]
+    }
 
-    override func kachel(_ daten: KachelDaten) -> AnyView {
+    override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
         AnyView(ClaudeKachel(daten: daten, kanal: ClaudeDienst.aktuell.kanal))
     }
+
+    override func ziel(_ typ: String) -> String? { "app:com.anthropic.claudefordesktop" }
 
     override var status: String {
         let z = ClaudeDienst.aktuell.zustand
@@ -21,7 +27,7 @@ final class ClaudeErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ClaudePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 1 }
+public func touchDeckSchnittstelle() -> Int32 { 2 }
 
 @MainActor @_cdecl("touchDeck_ClaudePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

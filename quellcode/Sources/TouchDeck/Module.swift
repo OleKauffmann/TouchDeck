@@ -1,35 +1,36 @@
 /// Besondere Funktionen, die sich ein- und ausschalten lassen. Ausgeschaltet tauchen sie in keiner Auswahl auf,
 /// bauen keine Verbindung auf und fragen keine Freigaben ab; vorhandene Kacheln und Tasten bleiben erhalten.
-enum Modul: String, CaseIterable, Identifiable {
-    case homeAssistant, sq, claude, spotify, teams, drohne, devonthink, synology, nachrichten
-
+struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
+    let rawValue: String
     var id: String { rawValue }
 
-    var name: String {
-        switch self {
-        case .homeAssistant: "Home Assistant"
-        case .sq: "Mischpult Allen & Heath SQ"
-        case .claude: "Claude-Verbrauch"
-        case .spotify: "Spotify"
-        case .teams: "Microsoft Teams"
-        case .drohne: "Drohnenwetter (Flugampel)"
-        case .devonthink: "DEVONthink (Backup mit DTBackup)"
-        case .synology: "Synology NAS (Backup und Speicher)"
-        case .nachrichten: "Nachrichten und WhatsApp"
-        }
+    static let homeAssistant = Modul(rawValue: "homeAssistant"), sq = Modul(rawValue: "sq")
+    static let spotify = Modul(rawValue: "spotify"), teams = Modul(rawValue: "teams"), drohne = Modul(rawValue: "drohne")
+
+    private static let eingebaut: [Modul: String] = [
+        .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ", .spotify: "Spotify",
+        .teams: "Microsoft Teams", .drohne: "Drohnenwetter (Flugampel)",
+    ]
+    /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
+    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "drohne", "devonthink", "synology", "nachrichten"]
+
+    static var allCases: [Modul] {
+        let da = Set(eingebaut.keys.map(\.rawValue)).union(Verzeichnis.module.keys)
+        return (reihenfolge.filter(da.contains) + da.subtracting(reihenfolge).sorted()).map(Modul.init(rawValue:))
     }
+
+    var name: String { Self.eingebaut[self] ?? Verzeichnis.module[rawValue] ?? rawValue }
+
+    init(rawValue: String) { self.rawValue = rawValue }
 
     init?(_ kachel: Kachel.Typ) {
         switch kachel {
         case .haWert: self = .homeAssistant
-        case .claude: self = .claude
         case .spotify: self = .spotify
-        case .sicherungsstatus: self = .devonthink
-        case .synology: self = .synology
-        case .nachrichten: self = .nachrichten
         default:
-            guard kachel.brauchtPult else { return nil }
-            self = .sq
+            if kachel.brauchtPult { self = .sq }
+            else if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
+            else { return nil }
         }
     }
 

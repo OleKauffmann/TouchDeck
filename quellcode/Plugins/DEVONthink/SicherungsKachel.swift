@@ -21,7 +21,7 @@ struct SicherungsstatusKachel: View {
             case .ueberfaellig: ("überfällig", "clock.badge.exclamationmark.fill", Theme.rot)
             case .unlesbar: ("Datei unlesbar", "questionmark.circle", Theme.orange)
             }
-            let alarm = status?.alarm(t.date, nach: daten.warnTage) == true
+            let alarm = status?.alarm(t.date, nach: daten.warnTageWirksam) == true
             Glas(ausrichtung: .center) {
                 if let status, !status.datenbanken.isEmpty {
                     DatenbankAnsicht(status: status, titel: daten.titel ?? status.name, lage: lage,
@@ -141,5 +141,20 @@ private struct DatenbankAnsicht: View {
         }
         .schrift(u, 1.6, s == .laeuft ? .heavy : .regular)
         .frame(maxHeight: .infinity)
+    }
+}
+
+struct SicherungsEinstellungen: View {
+    @Binding var daten: KachelDaten
+
+    var body: some View {
+        Section("Inhalt") {
+            LabeledContent("Statusdatei") { Text(daten.datei ?? "DTBackup").lineLimit(1).truncationMode(.middle) }
+            Button("Andere Datei wählen …") {
+                Wirt.dateiWaehlen("Statusdatei des Backup-Programms wählen", "json") { daten.datei = $0.path }
+            }
+            if daten.datei != nil { Button("Wieder DTBackup") { daten.datei = nil } }
+        }
+        WarnungAbschnitt(warnTage: $daten.warnTage, hinweis: "Gezählt ab der letzten erfolgreichen Sicherung.")
     }
 }

@@ -48,3 +48,32 @@ import TouchDeckKit
         #expect(!text.contains("import SwiftUI"), "\(datei.lastPathComponent)")
     }
 }
+
+@testable import TouchDeck
+
+/// Layouts früherer Versionen bleiben lesbar, und eine unbekannte Art geht beim Speichern nicht verloren.
+@Test func kachelartBleibtEinfacherText() throws {
+    let alt = Data(#"[{"typ":"synology"},{"typ":"uhr"},{"typ":"fremd.wert","werte":{"a":"1"}}]"#.utf8)
+    let kacheln = try JSONDecoder().decode([Kachel].self, from: alt)
+    #expect(kacheln.map(\.typ.rawValue) == ["synology", "uhr", "fremd.wert"])
+    let neu = String(decoding: try JSONEncoder().encode(kacheln), as: UTF8.self)
+    #expect(neu.contains(#""typ":"synology""#) && neu.contains(#""typ":"fremd.wert""#) && neu.contains(#""a":"1""#))
+}
+
+@MainActor @Test func nurRichtigBenanntePluginsWerdenAufgenommen() throws {
+    let ordner = FileManager.default.temporaryDirectory.appending(path: "touchdeck-plugins-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: ordner) }
+    try FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
+    for name in ["libXPlugin.dylib", "libKit.dylib", "notizPlugin.dylib"] { try Data("x".utf8).write(to: ordner.appending(path: name)) }
+    #expect(Plugins.dateien(in: ordner).map(\.lastPathComponent) == ["libXPlugin.dylib"])
+    #expect(throws: (any Error).self) { try Plugins.hinzufuegen(ordner.appending(path: "libKit.dylib"), nach: ordner) }
+    // Die Datei im Ordner selbst zu wählen, darf sie nicht löschen.
+    let gemerkt = UserDefaults.standard.stringArray(forKey: "pluginsErlaubt")
+    defer { UserDefaults.standard.set(gemerkt, forKey: "pluginsErlaubt") }
+    try Plugins.hinzufuegen(ordner.appending(path: "libXPlugin.dylib"), nach: ordner)
+    #expect(FileManager.default.fileExists(atPath: ordner.appending(path: "libXPlugin.dylib").path))
+    // Gleicher Name, anderer Inhalt: anderer Abdruck, also neu zu erlauben.
+    let vorher = Plugins.abdruck(ordner.appending(path: "libXPlugin.dylib"))
+    try Data("y".utf8).write(to: ordner.appending(path: "libXPlugin.dylib"))
+    #expect(Plugins.abdruck(ordner.appending(path: "libXPlugin.dylib")) != vorher)
+}

@@ -77,3 +77,14 @@ struct NachrichtenKachel: View {
         }
     }
 }
+
+struct NachrichtenEinstellungen: View {
+    @Binding var daten: KachelDaten
+
+    var body: some View {
+        Section("Inhalt") {
+            Toggle("Text immer zeigen", isOn: Binding { daten.darstellung == "text" } set: { daten.darstellung = $0 ? "text" : nil })
+            Text("Sonst zeigt erst ein Antippen den Text, ein zweites öffnet den Chat.").foregroundStyle(.secondary)
+        }
+    }
+}

@@ -199,12 +199,48 @@ extension Config {
 }
 
 struct Kachel: Codable, Equatable {
-    enum Typ: String, Codable {
-        case sensor, laufwerke, wetter, termin, haWert, uhr, claude, sqFader, sqBridge, sqAnsicht, sqBank, sqKachel, sqFXWahl, sqFX, sqSoftKeys, sqPlayer, sqMehrspur, sqSzenen, kalender, tasten, akku, ton, einzeltaste,
-             timer, countdown, zwischenablage, programme, timemachine, downloads, regenradar, luft,
-             sicherungsstatus, abfahrten, spotify, synology, nachrichten
+    /// Art der Kachel als Kennung, offen für Plugins. Eine unbekannte Art bleibt beim Speichern erhalten.
+    struct Typ: RawRepresentable, Hashable, Sendable, Codable, ExpressibleByStringLiteral {
+        let rawValue: String
+        init(rawValue: String) { self.rawValue = rawValue }
+        init(_ rawValue: String) { self.rawValue = rawValue }
+        init(stringLiteral: String) { rawValue = stringLiteral }
 
         var brauchtPult: Bool { rawValue.hasPrefix("sq") }
+
+        // Die fest eingebauten Arten; Plugins melden ihre selbst an.
+        static let sensor: Typ = "sensor"
+        static let laufwerke: Typ = "laufwerke"
+        static let wetter: Typ = "wetter"
+        static let termin: Typ = "termin"
+        static let haWert: Typ = "haWert"
+        static let uhr: Typ = "uhr"
+        static let sqFader: Typ = "sqFader"
+        static let sqBridge: Typ = "sqBridge"
+        static let sqAnsicht: Typ = "sqAnsicht"
+        static let sqBank: Typ = "sqBank"
+        static let sqKachel: Typ = "sqKachel"
+        static let sqFXWahl: Typ = "sqFXWahl"
+        static let sqFX: Typ = "sqFX"
+        static let sqSoftKeys: Typ = "sqSoftKeys"
+        static let sqPlayer: Typ = "sqPlayer"
+        static let sqMehrspur: Typ = "sqMehrspur"
+        static let sqSzenen: Typ = "sqSzenen"
+        static let kalender: Typ = "kalender"
+        static let tasten: Typ = "tasten"
+        static let akku: Typ = "akku"
+        static let ton: Typ = "ton"
+        static let einzeltaste: Typ = "einzeltaste"
+        static let timer: Typ = "timer"
+        static let countdown: Typ = "countdown"
+        static let zwischenablage: Typ = "zwischenablage"
+        static let programme: Typ = "programme"
+        static let timemachine: Typ = "timemachine"
+        static let downloads: Typ = "downloads"
+        static let regenradar: Typ = "regenradar"
+        static let luft: Typ = "luft"
+        static let abfahrten: Typ = "abfahrten"
+        static let spotify: Typ = "spotify"
     }
 
     var typ: Typ
@@ -248,13 +284,15 @@ struct Kachel: Codable, Equatable {
     var oeffnet: String?
     /// Nur Einzeltaste: ihre Belegung; sie reist mit dem Baustein.
     var taste: Taste?
+    /// Eigene Einstellungen eines Plugins.
+    var werte: [String: String]?
 
     /// Relative Breite in der Zeile. Termin und Laufwerke sind wie im Entwurf etwas breiter.
     var gewicht: Double {
         let basis: Double = switch typ {
         case .laufwerke: 1.15
-        case .termin, .claude: 1.7
-        default: 1
+        case .termin: 1.7
+        default: Verzeichnis.kachel(typ)?.gewicht ?? 1
         }
         return basis * Double(min(max(breite, 1), 3))
     }
@@ -288,5 +326,6 @@ extension Kachel {
         vorlage = try c.decodeIfPresent(String.self, forKey: .vorlage)
         oeffnet = try c.decodeIfPresent(String.self, forKey: .oeffnet)
         taste = try c.decodeIfPresent(Taste.self, forKey: .taste)
+        werte = try c.decodeIfPresent([String: String].self, forKey: .werte)
     }
 }

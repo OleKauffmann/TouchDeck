@@ -9,7 +9,7 @@ struct SynologyKachel: View {
     var body: some View {
         let nas = kanal.lesen(SynoZustand.self) ?? SynoZustand()
         return TimelineView(.everyMinute) { t in
-            let tage = daten.warnTage
+            let tage = daten.warnTageWirksam
             let stand = nas.stand
             let schlecht = stand.map { s in
                 s.aufgaben.contains { $0.lage == .fehler || $0.ueberfaellig(t.date, nach: tage) }
