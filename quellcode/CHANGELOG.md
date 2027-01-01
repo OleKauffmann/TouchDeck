@@ -1,5 +1,11 @@
 # Release Log
 
+## 3.10 – 01.01.2027
+### Neu
+- Wischen nach links oder rechts an der Maus wechselt die Seite
+### Behoben
+- Das Mausrad kam bei Listen, Reglern und Drehknöpfen nicht an
+
 ## 3.03 – 01.01.2027
 ### Behoben
 - Synology: Die Volumes stehen jetzt fest unten, nur die Backup-Aufgaben werden geschoben

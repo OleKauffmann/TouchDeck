@@ -607,21 +607,91 @@ final class MeterAnsicht: NSView, Getaktet {
     }
 }
 
-/// Nimmt nur das Scrollen entgegen; Klicks gehen an die Ansicht darüber.
-struct Mausrad: NSViewRepresentable {
-    var drehen: (Double) -> Void
+/// Scroll-Ereignisse über der eigenen Fläche. Eine Ansicht hinter SwiftUI-Inhalt bekommt sie nicht von
+/// selbst (der Treffer geht an die SwiftUI-Fläche), deshalb werden sie mitgelesen.
+class ScrollFang: NSView {
+    private var beobachter: Any?
+    /// Gibt `true` zurück, wenn das Ereignis verbraucht ist.
+    var fangen: ((NSEvent) -> Bool)?
 
-    final class Ansicht: NSView {
-        var drehen: ((Double) -> Void)?
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil
-        }
-        override func scrollWheel(with e: NSEvent) {
-            let weg = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY / 600 : e.scrollingDeltaY / 50
-            if weg != 0 { drehen?(weg) }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let beobachter { NSEvent.removeMonitor(beobachter) }
+        beobachter = nil
+        guard window != nil else { return }
+        beobachter = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+            let verbraucht = MainActor.assumeIsolated {
+                guard let self, e.window === self.window, !self.isHiddenOrHasHiddenAncestor,
+                      self.visibleRect.contains(self.convert(e.locationInWindow, from: nil)) else { return false }
+                return self.fangen?(e) == true
+            }
+            return verbraucht ? nil : e
         }
     }
 
+    private static var achseQuer: Bool?
+
+    /// Die Richtung einer Geste steht mit ihrem ersten Ausschlag fest, damit ein Wischen zur Seite nichts verstellt.
+    static func quer(_ e: NSEvent) -> Bool {
+        let x = abs(e.scrollingDeltaX), y = abs(e.scrollingDeltaY)
+        // Mausräder ohne Gesten: jedes Ereignis zählt für sich.
+        if e.phase == [] && e.momentumPhase == [] { return x > y }
+        if e.phase.contains(.began) || e.phase.contains(.mayBegin) { achseQuer = nil }
+        if achseQuer == nil && x != y { achseQuer = x > y }
+        return achseQuer ?? false
+    }
+}
+
+/// Nimmt nur das senkrechte Scrollen entgegen; Klicks gehen an die Ansicht darüber.
+struct Mausrad: NSViewRepresentable {
+    var drehen: (Double) -> Void
+
+    func makeNSView(context: Context) -> ScrollFang { ScrollFang() }
+    func updateNSView(_ ansicht: ScrollFang, context: Context) {
+        ansicht.fangen = { [drehen] e in
+            guard !ScrollFang.quer(e) else { return false }
+            let weg = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY / 600 : e.scrollingDeltaY / 50
+            if weg != 0 { drehen(weg) }
+            return true
+        }
+    }
+}
+
+/// Wischen zur Seite (Maus, Trackpad, kippbares Rad): einmal je Geste, Nachlauf zählt nicht.
+struct Radwischen: NSViewRepresentable {
+    var blaettern: (Int) -> Void
+
+    struct Zaehler {
+        private var weg = 0.0
+        private var erledigt = false
+        private var zuletzt = 0.0
+
+        /// +1 nächste Seite (Inhalt wandert nach links), -1 vorige, sonst `nil`.
+        mutating func schritt(_ dx: Double, beginn: Bool, geste: Bool, zeit: TimeInterval) -> Int? {
+            if beginn || (!geste && zeit - zuletzt > 0.4) { weg = 0; erledigt = false }
+            zuletzt = zeit
+            weg += dx
+            guard !erledigt, abs(weg) >= (geste ? 60 : 1) else { return nil }
+            erledigt = true
+            return weg < 0 ? 1 : -1
+        }
+    }
+
+    final class Ansicht: ScrollFang {
+        var zaehler = Zaehler()
+    }
+
     func makeNSView(context: Context) -> Ansicht { Ansicht() }
-    func updateNSView(_ ansicht: Ansicht, context: Context) { ansicht.drehen = drehen }
+    func updateNSView(_ ansicht: Ansicht, context: Context) {
+        ansicht.fangen = { [weak ansicht, blaettern] e in
+            guard let ansicht, ScrollFang.quer(e) else { return false }
+            if e.momentumPhase == [],
+               let s = ansicht.zaehler.schritt(e.scrollingDeltaX, beginn: e.phase.contains(.began), geste: e.phase != [], zeit: e.timestamp) {
+                blaettern(s)
+            }
+            return true
+        }
+    }
 }

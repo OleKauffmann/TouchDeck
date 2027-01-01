@@ -96,6 +96,7 @@ struct DashboardView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Radwischen { tastatur.blaettern($0) })
             // Neben dem Tastenfeld, damit der Finger ihn nicht verdeckt.
             .overlay(alignment: .trailing) {
                 let tasten = store.gezeigt.bausteine.first { $0.kachel.typ == .tasten }

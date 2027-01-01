@@ -277,3 +277,15 @@ import Testing
     stand.laeuft = true
     #expect(!stand.zuletztGescheitert)
 }
+
+@Test func wischenBlaettertEinmalJeGeste() {
+    var z = Radwischen.Zaehler()
+    #expect(z.schritt(-30, beginn: true, geste: true, zeit: 0) == nil)
+    #expect(z.schritt(-40, beginn: false, geste: true, zeit: 0.02) == 1)
+    #expect(z.schritt(-80, beginn: false, geste: true, zeit: 0.04) == nil)
+    #expect(z.schritt(70, beginn: true, geste: true, zeit: 1) == -1)
+    // Kipprad ohne Gesten: erneut erst nach einer Pause.
+    #expect(z.schritt(-1, beginn: false, geste: false, zeit: 2) == 1)
+    #expect(z.schritt(-1, beginn: false, geste: false, zeit: 2.1) == nil)
+    #expect(z.schritt(-1, beginn: false, geste: false, zeit: 3) == 1)
+}
