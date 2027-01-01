@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.50 – 01.01.2027
+### Neu
+- Das Deck lässt sich an einen Bildschirmrand heften; nur eine Lasche bleibt sichtbar (Menü oder Einstellungen → Allgemein). Beitrag von Ole Kauffmann
+
 ## 3.40 – 01.01.2027
 ### Neu
 - SQ-Tasten: „Sel“ (bisher „Kanal wählen“) und neu „Mix (Sends on Fader)“; beides auch als Geste
