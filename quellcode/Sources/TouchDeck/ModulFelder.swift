@@ -102,7 +102,10 @@ struct ModulFelder: View {
         case .regenradar, .luft:
             Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
             Section("Aussehen") { titel }
-        case .akku, .ton, .claude, .timemachine:
+        case .ton:
+            Section("Inhalt") { Toggle("Nur regelbare Geräte zeigen", isOn: schalter("regelbar")) }
+            Section("Aussehen") { titel }
+        case .akku, .claude, .timemachine:
             Section("Aussehen") { titel }
         case .sqKachel:
             Section("Inhalt") { kanal(hauptweg: "Hauptfader") }

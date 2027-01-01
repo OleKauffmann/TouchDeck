@@ -69,6 +69,7 @@ Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwer
 **Countdown:** Beim Bearbeiten den Zieltag wählen, auf Wunsch jedes Jahr.
 
 ## Mac-Kacheln {#mac}
+- **Lautstärke:** Antippen eines Namens wählt das Gerät. Beim Bearbeiten lässt sich „Nur regelbare Geräte zeigen“ einschalten.
 - **Zwischenablage:** die letzten 20 kopierten Texte; Antippen kopiert erneut, dann wie gewohnt einfügen. Nichts wird gespeichert, als vertraulich markierte Passwörter fehlen. Fragt macOS nach dem Zugriff auf die Zwischenablage, erlaube ihn.
 - **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage.
 - **Time Machine:** letzte Sicherung; ab drei Tagen rot. Antippen öffnet die Einstellungen.

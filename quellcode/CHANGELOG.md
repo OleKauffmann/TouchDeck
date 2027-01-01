@@ -1,5 +1,8 @@
 # Release Log
 
+## 1.51 – 01.01.2027
+- Lautstärke: kompaktere Zeilen; nicht regelbare Geräte lassen sich ausblenden
+
 ## 1.50 – 01.01.2027
 - Abfahrten von Bus und Bahn (Transitous)
 - Spotify-Bibliothek: Playlists, Alben, Künstler, Suche und Warteschlange
