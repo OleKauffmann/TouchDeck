@@ -131,6 +131,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var vorDemVollbild: NSRect?
     private let vollbild = Vollbild()
     private var vollbildEinstellung = false
+    /// Die Menüleiste ist gerade verdeckt; Fensterlage davor.
+    private var verdeckt = false
+    private var vorDemVerdecken: NSRect?
     private var titelleiste: NSTitlebarAccessoryViewController?
     private weak var tastatur: Tastatur?
     private var fenster: NSWindow!
@@ -158,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         vollbild.beendenZeigen = { [weak self] in self?.beendenMenue() }
         vollbild.menueZeigen = { [weak self] in self?.vollbildMenue() }
         vollbildBeobachten()
+        menueleisteBeobachten()
         if store.ersterStart { einrichtungZeigen() }
         freigabeFuehren()
         Updater.shared.starten()
@@ -219,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Hochkant füllt das Fenster den Bildschirm, sonst wird es darauf eingepasst.
     private func aufBildschirm() {
-        if vollbild.aktiv { return fuellen() }
+        if vollbild.aktiv || verdeckt { return fuellen() }
         guard let schirm = TouchEingabe.schirm(store.config.bildschirm ?? "") else { return }
         let platz = schirm.visibleFrame
         if store.config.layout.istHochkant {
@@ -336,7 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let hochkant = format == Layout.hochkant
         fenster.contentMinSize = hochkant ? NSSize(width: 480, height: 768) : NSSize(width: 960, height: 360)
         // Im Vollbild zählt nur der Bildschirm; das Format gilt wieder für das Fenster danach.
-        if vollbild.aktiv { return fuellen() }
+        if vollbild.aktiv || verdeckt { return fuellen() }
         if hochkant {
             fenster.contentResizeIncrements = NSSize(width: 1, height: 1)
             // Auf dem Touch-Display füllt das Fenster den ganzen Schirm.
@@ -422,12 +426,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Punkt(l.name, an: l.id == store.config.layout.id) { [editor] in editor.waehlen(l.id) }
         }))
         eintrag("Vollbild", #selector(vollbildUmschalten), an: vollbild.aktiv)
+        eintrag("Mac-Menüleiste verdecken", #selector(menueleisteUmschalten), an: store.config.ohneMenueleiste)
         eintrag("Bearbeiten", #selector(layoutBearbeiten), an: editor.aktiv)
         eintrag("Einstellungen …", #selector(einstellungenZeigen))
         eintrag("Einrichtung …", #selector(einrichtungZeigen))
         eintrag("Hilfe …", #selector(hilfeZeigen))
-        eintrag("Was ist neu …", #selector(neuesZeigen))
         eintrag("Nach Updates suchen …", #selector(updateSuchen))
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        eintrag("Version \(version) – Was ist neu …", #selector(neuesZeigen))
         if let h = touch.hindernis { eintrag("⚠︎ Touch: \(h.text) …", #selector(touchFreigeben)) }
         menu.addItem(.separator())
         eintrag("TouchDeck beenden", #selector(beenden))
@@ -458,7 +464,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         deck.nimmtEingaben = an
         if an {
             let inhalt = deck.contentLayoutRect.size
-            if !vollbild.aktiv, inhalt.width < 1440, inhalt.width > inhalt.height, let platz = deck.screen?.visibleFrame {
+            if !vollbild.aktiv, !verdeckt, inhalt.width < 1440, inhalt.width > inhalt.height, let platz = deck.screen?.visibleFrame {
                 vorDemBearbeiten = deck.frame
                 let breite = min(1440, platz.width)
                 let oben = deck.frame.maxY
@@ -482,7 +488,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func ebeneSetzen() {
         // Im Vollbild liegt das Deck auch über Menüleiste und Dock seines Bildschirms.
-        fenster.level = vollbild.aktiv ? .statusBar : store.config.immerImVordergrund ? .floating : .normal
+        fenster.level = vollbild.aktiv || verdeckt ? .statusBar : store.config.immerImVordergrund ? .floating : .normal
         Dialog.ueber = fenster.level
     }
 
@@ -505,6 +511,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func vollbildSetzen(_ an: Bool) {
         guard an != vollbild.aktiv, let deck = fenster as? Deckfenster else { return }
+        // Vollbild geht vom normalen Fenster aus.
+        if an { menueleisteSetzen(false) }
         if an {
             vorDemVollbild = vorDemBearbeiten ?? deck.frame
             // Die Vollbildgröße soll nicht als Fensterlage gemerkt werden.
@@ -528,8 +536,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             deck.setFrameAutosaveName("TouchDeck.Fenster")
             formatSetzen(store.gezeigt.format ?? "8:3")
             aufBildschirm()
+            menueleisteSetzen(store.config.ohneMenueleiste)
         }
         deck.orderFrontRegardless()
+    }
+
+    // MARK: Menüleiste verdecken
+
+    private func menueleisteBeobachten() {
+        let an = withObservationTracking { store.config.ohneMenueleiste } onChange: { [weak self] in
+            Task { @MainActor in self?.menueleisteBeobachten() }
+        }
+        menueleisteSetzen(an)
+    }
+
+    /// Anders als im Vollbild bleibt das Fenster, wie es ist; es liegt nur über der Menüleiste.
+    private func menueleisteSetzen(_ an: Bool) {
+        guard an != verdeckt, !vollbild.aktiv, let deck = fenster as? Deckfenster else { return }
+        verdeckt = an
+        // Sonst schöbe macOS das Fenster wieder unter die Menüleiste.
+        deck.vollbild = an
+        ebeneSetzen()
+        if an {
+            vorDemVerdecken = vorDemBearbeiten ?? deck.frame
+            deck.setFrameAutosaveName("")
+            fuellen()
+        } else {
+            if let alt = vorDemVerdecken { deck.setFrame(alt, display: true) }
+            deck.setFrameAutosaveName("TouchDeck.Fenster")
+            formatSetzen(store.gezeigt.format ?? "8:3")
+        }
+        deck.orderFrontRegardless()
+    }
+
+    @objc private func menueleisteUmschalten() {
+        if vollbild.aktiv { vollbildSetzen(false) }
+        store.aendern { $0.ohneMenueleiste.toggle() }
     }
 
     private func fuellen() {

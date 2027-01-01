@@ -34,7 +34,7 @@ struct Hilfethema: Identifiable, Equatable {
         func datei(_ name: String) -> String {
             Bundle.main.url(forResource: name, withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         }
-        let neu = lesen(datei("CHANGELOG")).flatMap { ["**\($0.titel)**"] + $0.zeilen }
+        let neu = lesen(datei("CHANGELOG")).flatMap { ["#### \($0.titel)"] + $0.zeilen }
         return lesen(datei("Hilfe")) + [Hilfethema(id: "neu", titel: "Was ist neu", zeilen: neu)]
     }
 }
@@ -131,6 +131,26 @@ private struct HilfeAnsicht: View {
     }
 
     @ViewBuilder private func zeile(_ text: String) -> some View {
+        if text.hasPrefix("#### ") {
+            // Versionsnummer groß, das Datum daneben zurückgenommen.
+            let teile = text.dropFirst(5).components(separatedBy: " – ")
+            VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Version " + teile[0]).font(.title3.bold())
+                    Spacer()
+                    Text(teile.dropFirst().joined(separator: " – ")).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.top, 8)
+        } else if text.hasPrefix("### ") {
+            Text(text.dropFirst(4).uppercased()).font(.caption.bold()).foregroundStyle(.secondary).padding(.top, 2)
+        } else {
+            absatz(text)
+        }
+    }
+
+    @ViewBuilder private func absatz(_ text: String) -> some View {
         let punkt = text.hasPrefix("- ")
         let inhalt = Text((try? AttributedString(markdown: String(text.dropFirst(punkt ? 2 : 0)))) ?? AttributedString(text))
         if punkt {

@@ -10,6 +10,8 @@ struct Config: Codable, Equatable {
     var immerImVordergrund = true
     /// Beim Start den ganzen Bildschirm füllen, ohne Titel- und Menüleiste.
     var vollbild = false
+    /// Das Fenster deckt die Menüleiste seines Bildschirms ab, mit Titelleiste.
+    var ohneMenueleiste = false
     /// Anordnungen der linken Seite und welche gerade gezeigt wird.
     var layouts: [Layout]
     var aktivesLayout = "" {
@@ -158,6 +160,7 @@ extension Config {
         immerImVordergrund = try c.decodeIfPresent(Bool.self, forKey: .immerImVordergrund) ?? true
 
         vollbild = try c.decodeIfPresent(Bool.self, forKey: .vollbild) ?? false
+        ohneMenueleiste = try c.decodeIfPresent(Bool.self, forKey: .ohneMenueleiste) ?? false
         aktivesLayout = try c.decodeIfPresent(String.self, forKey: .aktivesLayout) ?? ""
         vorlagen = try c.decodeIfPresent([Layout].self, forKey: .vorlagen) ?? []
         if let l = try c.decodeIfPresent([Layout].self, forKey: .layouts), !l.isEmpty {

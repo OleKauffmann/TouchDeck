@@ -121,6 +121,9 @@ struct AppPanel: View {
         Section {
             Toggle("Beim Anmelden starten", isOn: Binding { autostart } set: { autostartSetzen($0) })
             Toggle("Immer im Vordergrund", isOn: wert(\.immerImVordergrund))
+            Toggle("Mac-Menüleiste verdecken", isOn: wert(\.ohneMenueleiste))
+            Text("Das Fenster füllt den Bildschirm samt Menüleiste und behält seine Titelleiste.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Im Vollbild starten", isOn: wert(\.vollbild))
             Text("Ohne Titel- und Menüleiste. Zurück geht es über das Pfeil-Zeichen oben rechts im Deck, einmalig oder dauerhaft.")
                 .font(.caption).foregroundStyle(.secondary)

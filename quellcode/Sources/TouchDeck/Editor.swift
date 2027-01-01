@@ -256,7 +256,7 @@ final class LayoutEditor {
         ("Countdown", 5, 6, Kachel(typ: .countdown)),
         ("Zwischenablage", 8, 9, Kachel(typ: .zwischenablage)),
         ("Programme (Last)", 8, 9, Kachel(typ: .programme)),
-        ("Time Machine", 5, 7, Kachel(typ: .timemachine)),
+        ("Time Machine", 8, 9, Kachel(typ: .timemachine)),
         ("Downloads", 8, 9, Kachel(typ: .downloads)),
         ("Regenradar", 8, 6, Kachel(typ: .regenradar)),
         ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),

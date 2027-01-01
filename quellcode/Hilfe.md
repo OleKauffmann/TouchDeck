@@ -11,6 +11,7 @@ Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über *
 - **Bildschirm:** TouchDeck öffnet auf dem gewählten Bildschirm, auch wenn er erst nach dem Start bereit ist. Im Format „hochkant“ füllt das Fenster ihn aus.
 - **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
 - **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
+- **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer.
 - **Vollbild:** Der Knopf „Vollbild“ in der Titelleiste (oder im Menü) füllt den ganzen Bildschirm, ohne Titel- und Menüleiste. Mit **Im Vollbild starten** bleibt das so. Im Vollbild stehen oben rechts im Deck drei kleine Zeichen: **Bearbeiten** (Stift), **Vollbild beenden** (Pfeile, nur jetzt oder dauerhaft) und **Menü** (Zahnrad).
 
 ## Touch-Bedienung {#touch}
@@ -72,7 +73,7 @@ Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwer
 - **Lautstärke:** Antippen eines Namens wählt das Gerät. Beim Bearbeiten lässt sich „Nur regelbare Geräte zeigen“ einschalten.
 - **Zwischenablage:** die letzten 20 kopierten Texte; Antippen kopiert erneut, dann wie gewohnt einfügen. Nichts wird gespeichert, als vertraulich markierte Passwörter fehlen. Fragt macOS nach dem Zugriff auf die Zwischenablage, erlaube ihn.
 - **Programme:** die größten Verbraucher nach CPU oder RAM. Gedrückt halten beendet eine App nach Rückfrage.
-- **Time Machine:** letzte Sicherung; ab drei Tagen rot. Antippen öffnet die Einstellungen.
+- **Time Machine:** alle Ziele mit letzter Sicherung (ab drei Tagen rot), ▶ sichert auf dieses Ziel, ■ bricht nach Rückfrage ab. Dazu „Durchsuchen“ und „Einstellungen“.
 - **Downloads:** die neuesten Dateien; Antippen öffnet, gedrückt halten zeigt sie im Finder.
 
 ## Quellcode {#quellcode}

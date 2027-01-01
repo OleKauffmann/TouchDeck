@@ -37,12 +37,16 @@ import Testing
     #expect(v[0].cpu == 5.5 && v[0].ram == 3000 * 1024)
 }
 
-@Test func timeMachineNimmtDasNeuesteZiel() {
+@Test func timeMachineZieleUndFortschritt() {
     let alt = Date(timeIntervalSince1970: 1000), neu = Date(timeIntervalSince1970: 2000)
-    let s = TimeMachineStand.lesen(["Destinations": [["SnapshotDates": [alt]],
-                                                     ["LastKnownVolumeName": "TM", "SnapshotDates": [neu, alt]]]])
-    #expect(s == TimeMachineStand(ziel: "TM", letzte: neu))
-    #expect(TimeMachineStand.lesen([:]) == nil)
+    let plist: [String: Any] = ["Destinations": [["DestinationID": "A", "SnapshotDates": [neu, alt]],
+                                                 ["DestinationID": "B", "LastKnownVolumeName": "TM"]]]
+    let ziele = TimeMachineStand.ziele(["Destinations": [["ID": "A", "Name": "NAS"], ["ID": "B"]]], plist)
+    #expect(ziele == [.init(id: "A", name: "NAS", letzte: neu), .init(id: "B", name: "TM", letzte: nil)])
+    #expect(TimeMachineStand.ziele(nil, plist).map(\.name) == ["Netzlaufwerk", "TM"])
+    let lauf = TimeMachineStand.lauf(#"DestinationID = "AB-12"; Progress = { Percent = "0.25"; _raw_Percent = "0.3"; }; Running = 1;"#)
+    #expect(lauf.laeuft && lauf.anteil == 0.25 && lauf.ziel == "AB-12")
+    #expect(TimeMachineStand.lauf(#"Percent = "-1"; Running = 0;"#).anteil == nil)
 }
 
 @Test func radarUndLuft() throws {
