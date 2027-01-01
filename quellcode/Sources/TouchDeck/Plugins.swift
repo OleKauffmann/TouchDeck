@@ -13,46 +13,108 @@ enum Plugins {
         var mitgeliefert: Bool
         var name: String
         var hinweis: String
+        var version: String?
+        /// Kennung, wenn geladen.
+        var kennung: String?
         /// Liegt im eigenen Ordner, wartet aber noch auf die Zustimmung.
         var gesperrt = false
         var id: String { datei.path }
     }
 
     /// Selbst hinzugefügte Plugins. Geladen wird nur, was mit genau diesem Inhalt erlaubt wurde.
-    static let eigenerOrdner = URL.applicationSupportDirectory.appending(path: "TouchDeck/Plugins")
+    static let sammelordner = URL.applicationSupportDirectory.appending(path: "TouchDeck/Plugins")
+    static let eigenerOrdner = sammelordner.appending(path: "Eigene")
     private static let erlaubtSchluessel = "pluginsErlaubt"
 
     /// Muss vor dem ersten Lesen der Konfiguration laufen, damit Menü und Module vollständig sind.
-    static func einrichten() {
+    static func einrichten(eigenerOrdner: URL = eigenerOrdner,
+                           erlaubt: Set<String> = Set(UserDefaults.standard.stringArray(forKey: erlaubtSchluessel) ?? [])) {
         guard eintraege.isEmpty else { return }
-        for datei in dateien(in: ordner) { aufnehmen(datei, mitgeliefert: true) }
-        let erlaubt = Set(UserDefaults.standard.stringArray(forKey: erlaubtSchluessel) ?? [])
-        for datei in dateien(in: eigenerOrdner) {
-            if let abdruck = abdruck(datei), erlaubt.contains(abdruck) {
+        func darf(_ datei: URL) -> Bool { abdruck(datei).map(erlaubt.contains) ?? false }
+        var eigene = dateien(in: eigenerOrdner)
+        for datei in dateien(in: ordner) {
+            let name = datei.lastPathComponent, eingebaut = version(datei)
+            // Höchstens eine Fassung je Name wird geladen, sonst gäbe es ihre Typen doppelt.
+            let gleiche = eigene.first { $0.lastPathComponent == name }
+            eigene.removeAll { $0.lastPathComponent == name }
+            guard let gleiche else {
+                aufnehmen(datei, mitgeliefert: true)
+                continue
+            }
+            if darf(gleiche), ersetzt(version(gleiche), eingebaut), aufnehmen(gleiche, mitgeliefert: false) {
+                eintraege.append(Eintrag(datei: datei, mitgeliefert: true, name: name, hinweis: "ersetzt durch eigene", version: eingebaut))
+            } else {
+                aufnehmen(datei, mitgeliefert: true)
+                eintraege.append(Eintrag(datei: gleiche, mitgeliefert: false, name: name,
+                                         hinweis: darf(gleiche) ? "nicht benutzt: nicht neuer als die mitgelieferte" : "noch nicht erlaubt oder geändert",
+                                         version: version(gleiche), gesperrt: !darf(gleiche)))
+            }
+        }
+        for datei in eigene {
+            if darf(datei) {
                 aufnehmen(datei, mitgeliefert: false)
             } else {
                 eintraege.append(Eintrag(datei: datei, mitgeliefert: false, name: datei.lastPathComponent,
-                                         hinweis: "noch nicht erlaubt oder geändert", gesperrt: true))
+                                         hinweis: "noch nicht erlaubt oder geändert", version: version(datei), gesperrt: true))
             }
         }
     }
 
-    private static func aufnehmen(_ datei: URL, mitgeliefert: Bool) {
-        var eintrag = Eintrag(datei: datei, mitgeliefert: mitgeliefert, name: datei.lastPathComponent, hinweis: "")
+    /// Eine eigene Fassung tritt nur an die Stelle einer mitgelieferten, wenn sie eine höhere Version nennt.
+    static func ersetzt(_ eigene: String?, _ mitgeliefert: String?) -> Bool {
+        guard let eigene else { return false }
+        return Updater.neuer(eigene, als: mitgeliefert ?? "0")
+    }
+
+    /// Die Version steht neben der Bibliothek, bei mitgelieferten in den Resources der App; lesbar ohne zu laden.
+    static func version(_ datei: URL) -> String? {
+        let name = datei.deletingPathExtension().lastPathComponent + ".version"
+        let orte = [datei.deletingLastPathComponent().appending(path: name),
+                    datei.deletingLastPathComponent().appending(path: "../Resources/Plugins/" + name).standardizedFileURL]
+        return orte.lazy.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.first?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Version des geladenen Plugins mit dieser Kennung; `nil` bei fest eingebauten Funktionen.
+    static func version(kennung: String) -> String? { eintraege.first { $0.kennung == kennung }?.version }
+
+    @discardableResult
+    private static func aufnehmen(_ datei: URL, mitgeliefert: Bool) -> Bool {
+        var eintrag = Eintrag(datei: datei, mitgeliefert: mitgeliefert, name: datei.lastPathComponent, hinweis: "", version: version(datei))
+        var geklappt = false
         do {
             let p = try laden(datei)
-            // Ein fremdes Plugin darf kein vorhandenes Modul ersetzen.
+            // Ein fremdes Plugin darf kein vorhandenes ersetzen.
             if geladen[p.kennung] != nil || (!mitgeliefert && Modul.allCases.contains { $0.rawValue == p.kennung }) {
                 eintrag.hinweis = "nicht benutzt: Kennung „\(p.kennung)“ ist vergeben"
             } else {
                 anmelden(p)
-                (eintrag.name, eintrag.hinweis) = (p.name, "geladen")
+                (eintrag.name, eintrag.hinweis, eintrag.kennung, geklappt) = (p.name, "geladen", p.kennung, true)
             }
         } catch {
             eintrag.hinweis = error.localizedDescription
             NSLog("TouchDeck Plugin: %@: %@", datei.lastPathComponent, error.localizedDescription)
         }
         eintraege.append(eintrag)
+        return geklappt
+    }
+
+    /// Ein Ordner für alles: „Eigene“ und eine Verknüpfung „Mitgeliefert“ in die App.
+    static func ordnerAnlegen(in sammel: URL = sammelordner, mitgeliefert: URL? = Bundle.main.builtInPlugInsURL) {
+        let dateien = FileManager.default, eigene = sammel.appending(path: "Eigene")
+        try? dateien.createDirectory(at: eigene, withIntermediateDirectories: true)
+        // Bis 3.80 lagen eigene direkt im Sammelordner.
+        for alt in (try? dateien.contentsOfDirectory(at: sammel, includingPropertiesForKeys: nil)) ?? []
+        where ["dylib", "version"].contains(alt.pathExtension) {
+            try? dateien.moveItem(at: alt, to: eigene.appending(path: alt.lastPathComponent))
+        }
+        guard let mitgeliefert else { return }
+        let link = sammel.appending(path: "Mitgeliefert")
+        let bisher = try? dateien.destinationOfSymbolicLink(atPath: link.path)
+        guard bisher != mitgeliefert.path else { return }
+        // Nur eine Verknüpfung wird ersetzt, nie ein echter Ordner.
+        if bisher != nil { try? dateien.removeItem(at: link) }
+        try? dateien.createSymbolicLink(atPath: link.path, withDestinationPath: mitgeliefert.path)
     }
 
     static func dateien(in ordner: URL) -> [URL] {
@@ -91,6 +153,10 @@ enum Plugins {
             // Erst löschen und neu anlegen: Ein geladenes Programmstück darf nicht überschrieben werden.
             try? FileManager.default.removeItem(at: ziel)
             try FileManager.default.copyItem(at: quelle, to: ziel)
+            // Die Versionsdatei daneben reist mit; ohne sie bleibt keine alte stehen.
+            let (von, nach) = (versionsdatei(quelle), versionsdatei(ziel))
+            try? FileManager.default.removeItem(at: nach)
+            try? FileManager.default.copyItem(at: von, to: nach)
         }
         erlauben(ziel)
         if !eintraege.contains(where: { $0.datei.path == ziel.path }) {
@@ -98,9 +164,12 @@ enum Plugins {
         }
     }
 
+    private static func versionsdatei(_ datei: URL) -> URL { datei.deletingPathExtension().appendingPathExtension("version") }
+
     /// Legt die Datei in den Papierkorb; was schon geladen ist, bleibt bis zum Beenden.
     static func entfernen(_ datei: URL) throws {
         try FileManager.default.trashItem(at: datei, resultingItemURL: nil)
+        try? FileManager.default.trashItem(at: versionsdatei(datei), resultingItemURL: nil)
         eintraege.removeAll { $0.datei == datei }
     }
 

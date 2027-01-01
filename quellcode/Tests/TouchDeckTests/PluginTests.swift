@@ -77,3 +77,20 @@ import TouchDeckKit
     try Data("y".utf8).write(to: ordner.appending(path: "libXPlugin.dylib"))
     #expect(Plugins.abdruck(ordner.appending(path: "libXPlugin.dylib")) != vorher)
 }
+
+@MainActor @Test func pluginVersionenUndOrdner() throws {
+    let wurzel = FileManager.default.temporaryDirectory.appending(path: "touchdeck-ordner-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: wurzel) }
+    let (sammel, app) = (wurzel.appending(path: "Plugins"), wurzel.appending(path: "App/PlugIns"))
+    let resources = wurzel.appending(path: "App/Resources/Plugins")
+    for o in [sammel, app, resources] { try FileManager.default.createDirectory(at: o, withIntermediateDirectories: true) }
+    try Data("1.00\n".utf8).write(to: resources.appending(path: "libXPlugin.version"))
+    #expect(Plugins.version(app.appending(path: "libXPlugin.dylib")) == "1.00")
+    #expect(Plugins.ersetzt("1.01", "1.00") && !Plugins.ersetzt("1.00", "1.00") && !Plugins.ersetzt("1.00", "1.10") && !Plugins.ersetzt(nil, "1.00"))
+
+    try Data("x".utf8).write(to: sammel.appending(path: "libAltPlugin.dylib"))
+    Plugins.ordnerAnlegen(in: sammel, mitgeliefert: app)
+    Plugins.ordnerAnlegen(in: sammel, mitgeliefert: app)
+    #expect(FileManager.default.fileExists(atPath: sammel.appending(path: "Eigene/libAltPlugin.dylib").path))
+    #expect(try FileManager.default.destinationOfSymbolicLink(atPath: sammel.appending(path: "Mitgeliefert").path) == app.path)
+}

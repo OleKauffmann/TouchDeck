@@ -17,5 +17,6 @@ let package = Package(
     targets: [
         .executableTarget(name: "TouchDeck", dependencies: [kit]),
         .testTarget(name: "TouchDeckTests", dependencies: ["TouchDeck", kit] + plugins.map { .target(name: $0.ziel) }),
-    ] + plugins.map { .target(name: $0.ziel, dependencies: [kit], path: "Plugins/" + $0.ordner) }
+    ] + plugins.map { .target(name: $0.ziel, dependencies: [kit], path: "Plugins/" + $0.ordner,
+                                  exclude: ["lib\($0.ziel).version"]) }
 )

@@ -7,7 +7,7 @@ swift build -c release
 ```
 
 Die Datei `libHalloPlugin.dylib` (Ordner: `swift build -c release --show-bin-path`) in TouchDeck unter
-**Einstellungen → Plugins → Hinzufügen** wählen und TouchDeck neu starten. Danach steht „Zähler“ im Menü „+ Neu“.
+**Einstellungen → Plugins → Hinzufügen** wählen (`libHalloPlugin.version` daneben legen, sie nennt die Version) und TouchDeck neu starten. Danach steht „Zähler“ im Menü „+ Neu“.
 
 - `ZaehlerDienst.swift`: Backend ohne Oberfläche.
 - `Plugin.swift`: Kachel, Anmeldung und die zwei Einstiege.

@@ -8,9 +8,18 @@ struct TouchDeckApp {
         let argumente = CommandLine.arguments
         // Prüft beim Bauen, ob jedes mitgelieferte Plugin lädt.
         if argumente.contains("--plugins") {
-            let weiterer = argumente.drop { $0 != "--plugins" }.dropFirst().first
-            let (plugins, fehler) = Plugins.laden(aus: weiterer.map { URL(filePath: $0) }
-                ?? Bundle.main.builtInPlugInsURL ?? URL(filePath: "/"))
+            var ordner = Bundle.main.builtInPlugInsURL ?? URL(filePath: "/")
+            #if DEBUG
+            // Nur in Entwickler-Builds: In der ausgelieferten App lädt nichts ohne Zustimmung.
+            if let weiterer = argumente.drop(while: { $0 != "--plugins" }).dropFirst().first {
+                let eigene = URL(filePath: weiterer)
+                Plugins.einrichten(eigenerOrdner: eigene, erlaubt: Set(Plugins.dateien(in: eigene).compactMap(Plugins.abdruck)))
+                for e in Plugins.eintraege { print(e.mitgeliefert ? "mitgeliefert" : "eigene", e.datei.lastPathComponent, e.version ?? "–", e.hinweis) }
+                exit(0)
+            }
+            ordner = Plugins.ordner
+            #endif
+            let (plugins, fehler) = Plugins.laden(aus: ordner)
             print("Plugins: " + plugins.keys.sorted().joined(separator: " "))
             fehler.forEach { print($0) }
             exit(fehler.isEmpty && !plugins.isEmpty ? 0 : 1)
@@ -141,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var gewaehlterBildschirm: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Bundle.main.bundleURL.pathExtension == "app" { Plugins.ordnerAnlegen() }
         Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
         Wirt.dateiWaehlen = { hinweis, endung, fertig in
             Dialog.nachher {

@@ -1,5 +1,10 @@
 # Release Log
 
+## 3.90 – 01.01.2027
+### Neu
+- Jedes Plugin hat eine eigene Version (Einstellungen → Plugins). Eine erlaubte eigene Fassung mit höherer Version ersetzt die mitgelieferte, ohne neue App
+- Ein Ordner für alle Plugins: „Mitgeliefert“ und „Eigene“
+
 ## 3.80 – 01.01.2027
 ### Besser
 - Alle Plugins stehen auf einer Seite: Einstellungen → Plugins, mit Schalter, Einrichtung und eigenen Plugins

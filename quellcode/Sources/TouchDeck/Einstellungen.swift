@@ -151,9 +151,12 @@ struct AppPanel: View {
     private var pluginSchalter: some View {
         ForEach(Modul.allCases) { modul in
             Section {
-                Toggle(modul.name, isOn: Binding { store.config.aktiv(modul) } set: { an in
+                Toggle(isOn: Binding { store.config.aktiv(modul) } set: { an in
                     store.aendern { $0.schalten(modul, an) }
-                })
+                }) {
+                    Text(modul.name)
+                    if let v = Plugins.version(kennung: modul.rawValue) { Text("Version " + v) }
+                }
                 if store.config.aktiv(modul) {
                     switch modul {
                     case .homeAssistant: zeile(.homeAssistant, "house", messwerte.ha.meldung)

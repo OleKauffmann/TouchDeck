@@ -7,7 +7,7 @@ struct PluginVerwaltung: View {
     @State private var eintraege = Plugins.eintraege
 
     var body: some View {
-        let defekt = eintraege.filter { $0.mitgeliefert && $0.hinweis != "geladen" }
+        let defekt = eintraege.filter { $0.mitgeliefert && $0.kennung == nil && $0.hinweis != "ersetzt durch eigene" }
         if !defekt.isEmpty {
             Section("Nicht geladen") {
                 ForEach(defekt) { e in LabeledContent(e.name) { Text(e.hinweis).foregroundStyle(Theme.orange) } }
@@ -16,7 +16,7 @@ struct PluginVerwaltung: View {
         Section("Eigene Plugins") {
             ForEach(eintraege.filter { !$0.mitgeliefert }) { e in
                 VStack(alignment: .leading, spacing: 4) {
-                    LabeledContent(e.name) { Text(e.hinweis).foregroundStyle(.secondary) }
+                    LabeledContent(e.name + (e.version.map { " " + $0 } ?? "")) { Text(e.hinweis).foregroundStyle(.secondary) }
                     HStack {
                         if e.gesperrt { Button("Erlauben …") { Dialog.nachher { if zustimmen() { Plugins.erlauben(e.datei); neu() } } } }
                         Spacer()
@@ -25,9 +25,9 @@ struct PluginVerwaltung: View {
                 }
             }
             Button("Hinzufügen …") { Dialog.nachher { waehlen() } }
-            Button("Ordner im Finder zeigen") {
-                try? FileManager.default.createDirectory(at: Plugins.eigenerOrdner, withIntermediateDirectories: true)
-                NSWorkspace.shared.open(Plugins.eigenerOrdner)
+            Button("Plugin-Ordner im Finder zeigen") {
+                Plugins.ordnerAnlegen()
+                NSWorkspace.shared.open(Plugins.sammelordner)
             }
             Text("Änderungen gelten nach einem Neustart von TouchDeck.").font(.caption).foregroundStyle(.secondary)
         }

@@ -14,6 +14,12 @@ cp "$BIN/TouchDeck" "$APP/Contents/MacOS/"
 mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/PlugIns"
 cp "$BIN/libTouchDeckKit.dylib" "$APP/Contents/Frameworks/"
 for P in "$BIN"/lib*Plugin.dylib; do cp "$P" "$APP/Contents/PlugIns/"; done
+# Die Versionen liegen in Resources: In PlugIns duldet die Signatur nur Programmteile.
+mkdir -p "$APP/Contents/Resources/Plugins"
+for P in "$APP"/Contents/PlugIns/lib*Plugin.dylib; do
+  N=$(basename "$P" .dylib)
+  cp Plugins/*/"$N.version" "$APP/Contents/Resources/Plugins/" || { echo "❌ Version fehlt: $N"; exit 1; }
+done
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/TouchDeck"
 # Lizenzen der übernommenen Fremdbestandteile; fehlt eine Datei, bricht der Bau ab.
 mkdir -p "$APP/Contents/Resources"
@@ -48,8 +54,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.80</string>
-  <key>CFBundleVersion</key><string>380</string>
+  <key>CFBundleShortVersionString</key><string>3.90</string>
+  <key>CFBundleVersion</key><string>390</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
