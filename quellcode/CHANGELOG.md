@@ -1,5 +1,11 @@
 # Release Log
 
+## 3.94 – 01.01.2027
+### Neu
+- „Abfahrten (Bus und Bahn)“ und „Timer und Countdown“ sind eigene Plugins, mit Schalter und Version
+### Besser
+- Plugin-Schnittstelle 3: Selbst gebaute Plugins einmal neu bauen
+
 ## 3.93 – 01.01.2027
 ### Besser
 - Plugins stehen als eingeklappte Liste; Aufklappen zeigt die Einstellungen direkt darunter, ohne Unterseite

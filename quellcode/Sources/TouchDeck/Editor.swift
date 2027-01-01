@@ -252,15 +252,12 @@ final class LayoutEditor {
         ("Termine", 8, 9, Kachel(typ: .termin)),
         ("Akkustände", 8, 6, Kachel(typ: .akku)),
         ("Lautstärke", 12, 10, Kachel(typ: .ton)),
-        ("Timer und Stoppuhr", 6, 7, Kachel(typ: .timer)),
-        ("Countdown", 5, 6, Kachel(typ: .countdown)),
         ("Zwischenablage", 8, 9, Kachel(typ: .zwischenablage)),
         ("Programme (Last)", 8, 9, Kachel(typ: .programme)),
         ("Time Machine", 8, 9, Kachel(typ: .timemachine)),
         ("Downloads", 8, 9, Kachel(typ: .downloads)),
         ("Regenradar", 8, 6, Kachel(typ: .regenradar)),
         ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),
-        ("Abfahrten (Bus und Bahn)", 9, 9, Kachel(typ: .abfahrten)),
         ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
 
@@ -448,6 +445,13 @@ enum Kachelgruppe: Hashable {
 
 extension Kachel.Typ {
     var gruppe: Kachelgruppe {
+        if let g = Verzeichnis.kachel(self)?.gruppe {
+            return switch g {
+            case .alltag: .alltag
+            case .mac: .mac
+            case .draussen: .draussen
+            }
+        }
         if let modul = Modul(self) { return .modul(modul) }
         return switch self {
         case .tasten, .einzeltaste: .tasten
