@@ -89,6 +89,12 @@ struct ModulFelder: View {
                 Button("Andere Datei wählen …") { Dialog.nachher { statusdatei() } }
                 if kachel.datei != nil { Button("Wieder DTBackup") { kachel.datei = nil } }
             }
+            Section("Warnung") {
+                let tage = Binding { kachel.warnTage ?? Sicherungsstatus.warnTage } set: { kachel.warnTage = $0 }
+                Stepper(tage.wrappedValue == 0 ? "Nicht blinken" : "Rot blinken nach \(tage.wrappedValue) Tagen",
+                        value: tage, in: 0...90)
+                Text("Gezählt ab der letzten erfolgreichen Sicherung.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Aussehen") { titel }
         case .abfahrten:
             Section("Inhalt") { HaltestellenWahl(kachel: $kachel) }

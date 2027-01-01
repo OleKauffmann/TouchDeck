@@ -96,3 +96,14 @@ import Testing
                                       NSNull(), ["item": ["uri": "spotify:track:2", "name": "T"]]])
     #expect(liste.map(\.art) == ["album", "track"] && liste[0].unter == "K")
 }
+
+@Test func backupAlarmNachTagen() {
+    let jetzt = Date(timeIntervalSince1970: 100 * 86400)
+    var s = Sicherungsstatus(zustand: "ok", letzterErfolg: jetzt.addingTimeInterval(-15 * 86400))
+    #expect(s.alarm(jetzt, nach: 14))
+    #expect(!s.alarm(jetzt, nach: 21))
+    #expect(!s.alarm(jetzt, nach: 0))
+    s.zustand = "laeuft"
+    #expect(!s.alarm(jetzt, nach: 14))
+    #expect(!Sicherungsstatus(zustand: "fehler").alarm(jetzt, nach: 14))
+}

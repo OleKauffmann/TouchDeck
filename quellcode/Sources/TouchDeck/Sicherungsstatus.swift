@@ -25,6 +25,14 @@ struct Sicherungsstatus: Equatable, Sendable {
                                 gueltigTage: (w["gueltigTage"] as? NSNumber)?.intValue ?? 8)
     }
 
+    /// Die letzte erfolgreiche Sicherung ist älter als `tage`; 0 schaltet das ab. Ohne je eine Sicherung: nein.
+    func alarm(_ jetzt: Date, nach tage: Int) -> Bool {
+        guard tage > 0, zustand != "laeuft", let letzterErfolg else { return false }
+        return jetzt.timeIntervalSince(letzterErfolg) > Double(tage) * 86400
+    }
+
+    static let warnTage = 14
+
     func lage(_ jetzt: Date) -> Lage {
         if zustand == "laeuft" {
             return jetzt.timeIntervalSince(beginn ?? .distantPast) > 12 * 3600 ? .abgebrochen : .laeuft
@@ -55,6 +63,7 @@ struct SicherungsstatusKachel: View {
             case .ueberfaellig: ("überfällig", "clock.badge.exclamationmark.fill", Theme.rot)
             case .unlesbar: ("Datei unlesbar", "questionmark.circle", Theme.orange)
             }
+            let alarm = status?.alarm(t.date, nach: kachel.warnTage ?? Sicherungsstatus.warnTage) == true
             Glas(ausrichtung: .center) {
                 VStack(spacing: 0.6 * u) {
                     Ueberschrift(text: kachel.titel ?? status?.name ?? "Backup")
@@ -69,6 +78,7 @@ struct SicherungsstatusKachel: View {
                 }
                 .lineLimit(1).minimumScaleFactor(0.5).multilineTextAlignment(.center)
             }
+            .overlay { if alarm { Blinken() } }
         }
         .task(id: kachel.datei) {
             let pfad = ((kachel.datei ?? Sicherungsstatus.vorgabe) as NSString).expandingTildeInPath
@@ -79,5 +89,20 @@ struct SicherungsstatusKachel: View {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+    }
+}
+
+/// Rot, das im Sekundentakt an- und ausgeht.
+private struct Blinken: View {
+    @Environment(\.u) private var u
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.8)) { t in
+            let an = Int(t.date.timeIntervalSinceReferenceDate / 0.8) % 2 == 0
+            RoundedRectangle(cornerRadius: 2.4 * u)
+                .fill(Theme.rot.opacity(an ? 0.35 : 0))
+                .strokeBorder(Theme.rot.opacity(an ? 1 : 0.25), lineWidth: 0.6 * u)
+        }
+        .allowsHitTesting(false)
     }
 }

@@ -92,6 +92,8 @@ Antippen öffnet eine Liste oder spielt einen Titel, gedrückt halten spielt die
 ## Backup-Status {#backup}
 Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung` und `gueltigTage`.
 
+Liegt die letzte erfolgreiche Sicherung länger als 14 Tage zurück, **blinkt die Kachel rot**. Die Zahl der Tage stellst Du beim Bearbeiten unter „Warnung“ ein, 0 schaltet das Blinken ab.
+
 ## Regenradar, Luft und Pollen {#draussen}
 Beide gelten für den Wetterort. Das **Regenradar** zeigt als Balken den Niederschlag der nächsten zwei Stunden (Radar des DWD, nur Deutschland und Umgebung). **Luft und Pollen** zeigt den europäischen Luftqualitätsindex (kleiner ist besser) und, in Europa, den Pollenflug. Es sind Modellwerte, keine Messung vor Deiner Tür.
 

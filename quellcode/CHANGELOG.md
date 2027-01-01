@@ -1,5 +1,9 @@
 # Release Log
 
+## 1.80 – 01.01.2027
+### Neu
+- Backup-Status blinkt rot, wenn die letzte Sicherung zu lange zurückliegt (Tage einstellbar, Vorgabe 14)
+
 ## 1.70 – 01.01.2027
 ### Neu
 - Time Machine: Sicherung je Ziel starten und abbrechen, Fortschritt, alte Stände durchsuchen
