@@ -54,11 +54,11 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.99</string>
-  <key>CFBundleVersion</key><string>399</string>
+  <key>CFBundleShortVersionString</key><string>4.00</string>
+  <key>CFBundleVersion</key><string>400</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
-  <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und der FRITZ!Box, schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
   <key>NSAudioCaptureUsageDescription</key><string>TouchDeck zeigt das Spektrum der Musik, die Spotify gerade spielt. Nichts wird aufgenommen oder gespeichert.</string>
   <key>NSMicrophoneUsageDescription</key><string>Auf Wunsch zeigt TouchDeck Pegel zur Musik im Raum. Nichts wird aufgenommen oder gespeichert.</string>
   <key>NSContactsUsageDescription</key><string>TouchDeck zeigt in der Nachrichten-Kachel Namen statt Telefonnummern.</string>

@@ -1,5 +1,11 @@
 # Release Log
 
+## 4.00 – 01.01.2027
+### Neu
+- Plugin „FRITZ!Box“: Download, Upload, Auslastung und Verlauf der Internetverbindung, von Ole Kauffmann
+### Besser
+- Plugins stehen in den Einstellungen und unter „+ Neu“ alphabetisch, von Ole Kauffmann
+
 ## 3.99 – 01.01.2027
 ### Neu
 - „Spotify“ ist ein eigenes Plugin, mit Kachel, Tasten, Anmeldung und eigenen Freigaben; Deine Einstellungen werden übernommen
