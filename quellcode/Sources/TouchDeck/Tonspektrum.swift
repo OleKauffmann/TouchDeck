@@ -219,24 +219,12 @@ struct TonspektrumAnsicht: View {
         VStack(spacing: 0.6 * u) {
             TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
                 let werte = Tonspektrum.aktuell.werte
-                Canvas { ctx, g in
-                    let schritt = g.width / CGFloat(werte.count)
-                    let farben = Gradient(colors: [Color(hex: 0x0E7A38), Color(hex: 0x1ED760), Color(hex: 0x9CF7BC)])
-                    for (i, w) in werte.enumerated() {
-                        let hoehe = max(g.height * CGFloat(w), 0.5 * u)
-                        let feld = CGRect(x: CGFloat(i) * schritt + schritt * 0.14, y: g.height - hoehe, width: schritt * 0.72, height: hoehe)
-                        ctx.fill(Path(roundedRect: feld, cornerRadius: min(schritt * 0.25, 0.8 * u)),
-                                 with: .linearGradient(farben, startPoint: CGPoint(x: 0, y: g.height), endPoint: .zero))
-                    }
-                }
+                Pegelbalken(werte: werte)
             }
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 // Auch hier, damit ein neu gestartetes Spotify wieder gefunden wird.
                 let _ = Tonspektrum.aktuell.pruefen()
-                if !Tonspektrum.aktuell.spotifyGibtTonAus {
-                    Text("Spotify gibt auf diesem Mac gerade keinen Ton aus (läuft es auf einem anderen Gerät?)")
-                        .schrift(u, 1.4).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center).lineLimit(2)
-                } else if Tonspektrum.aktuell.nurStille {
+                if Tonspektrum.aktuell.nurStille {
                     Text("Kein Signal. Freigaben prüfen ›").schrift(u, 1.5, .bold).foregroundStyle(Theme.orange)
                         .onTapGesture { Freigaben.aktuell.zeigen() }
                 }
@@ -283,4 +271,23 @@ extension Tonspektrum {
         }
     }
 
+}
+
+/// Balken über die Tonhöhen, tief links.
+struct Pegelbalken: View {
+    @Environment(\.u) private var u
+    var werte: [Float]
+
+    var body: some View {
+        Canvas { ctx, g in
+            let schritt = g.width / CGFloat(max(werte.count, 1))
+            let farben = Gradient(colors: [Color(hex: 0x0E7A38), Color(hex: 0x1ED760), Color(hex: 0x9CF7BC)])
+            for (i, w) in werte.enumerated() {
+                let hoehe = max(g.height * CGFloat(w), 0.5 * u)
+                let feld = CGRect(x: CGFloat(i) * schritt + schritt * 0.14, y: g.height - hoehe, width: schritt * 0.72, height: hoehe)
+                ctx.fill(Path(roundedRect: feld, cornerRadius: min(schritt * 0.25, 0.8 * u)),
+                         with: .linearGradient(farben, startPoint: CGPoint(x: 0, y: g.height), endPoint: .zero))
+            }
+        }
+    }
 }

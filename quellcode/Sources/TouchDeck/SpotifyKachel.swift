@@ -186,7 +186,7 @@ struct SpotifyKachel: View {
         VStack(spacing: 0.6 * u) {
             if anzeige {
                 kopf
-                TonspektrumAnsicht()
+                SpotifyAnzeige()
             } else if !web.angemeldet {
                 Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Module → Spotify“" : web.meldung)
                     .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)

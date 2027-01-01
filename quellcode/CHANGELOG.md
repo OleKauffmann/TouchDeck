@@ -1,5 +1,10 @@
 # Release Log
 
+## 2.40 – 01.01.2027
+### Neu
+- Spotify auf Alexa oder anderem Gerät: Anzeige mit Gerät, Titel, Album, Fortschritt und dem nächsten Titel
+- Dort bewegte Balken als Optik (nachempfunden, nicht zum Klang)
+
 ## 2.30 – 01.01.2027
 ### Neu
 - „Freigaben …“ im Menü: alle Erlaubnisse mit Stand, Zweck und Knopf an einer Stelle

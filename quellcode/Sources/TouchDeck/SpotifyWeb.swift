@@ -268,6 +268,10 @@ final class SpotifyWeb {
             .map(\.element)
     }
 
+    func wiedergabe(_ id: String) async -> Wiedergabe? {
+        Wiedergabe.lesen(await anfragen("GET", "me/player", [:], clientID: id))
+    }
+
     func suchen(_ text: String, _ id: String) async -> [Eintrag]? {
         guard let w = await anfragen("GET", "search", ["q": text, "type": "track,album,artist,playlist", "limit": "10"],
                                      clientID: id) as? [String: Any] else { return nil }

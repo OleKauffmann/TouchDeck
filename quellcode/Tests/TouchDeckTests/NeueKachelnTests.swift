@@ -167,3 +167,23 @@ import Testing
     #expect(b[15] > 0.9 && b[2] < 0.3)
     #expect(Tonspektrum.auswerten([Float](repeating: 0, count: 2048), rate: rate).allSatisfy { $0 == 0 })
 }
+
+@Test func wiedergabeAufAnderemGeraet() {
+    let jetzt = Date(timeIntervalSince1970: 1000)
+    let antwort: [String: Any] = ["is_playing": true, "progress_ms": 65_000, "device": ["name": "Echo"],
+                                  "item": ["name": "Titel", "duration_ms": 200_000, "artists": [["name": "Band"]],
+                                           "album": ["name": "Platte", "release_date": "2019-05-03"]]]
+    let w = Wiedergabe.lesen(antwort, jetzt: jetzt)
+    #expect(w?.geraet == "Echo" && w?.jahr == "2019" && w?.interpret == "Band")
+    #expect(w?.position(jetzt + 10) == 75 && w?.position(jetzt + 900) == 200)
+    #expect(Wiedergabe.zeit(75) == "1:15")
+    #expect(Wiedergabe.lesen([String: Any]()) == nil)
+}
+
+@Test func nachempfundenePegel() {
+    let a = Wiedergabe.nachempfunden(titel: "Lied", stelle: 12)
+    #expect(a.count == Tonspektrum.baender && a.allSatisfy { $0 > 0 && $0 <= 1 })
+    // Gleiche Stelle, gleiches Bild; so steht es beim Pausieren.
+    #expect(a == Wiedergabe.nachempfunden(titel: "Lied", stelle: 12))
+    #expect(a != Wiedergabe.nachempfunden(titel: "Lied", stelle: 12.3))
+}

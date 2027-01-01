@@ -1,0 +1,151 @@
+import SwiftUI
+
+/// Was Spotify über die laufende Wiedergabe sagt, auch wenn sie auf einem anderen Gerät läuft.
+struct Wiedergabe: Equatable, Sendable {
+    var titel: String
+    var interpret: String
+    var album: String
+    var jahr: String
+    var geraet: String
+    var spielt: Bool
+    /// Sekunden.
+    var position: Double
+    var dauer: Double
+    var stand = Date()
+
+    /// Zwischen zwei Abfragen läuft die Zeit weiter.
+    func position(_ jetzt: Date) -> Double {
+        min(max(position + (spielt ? jetzt.timeIntervalSince(stand) : 0), 0), dauer)
+    }
+
+    /// Nur Optik: Vom Klang eines anderen Geräts weiß der Mac nichts. Aus Titel und Stelle entsteht ein
+    /// Bild, das sich wie Musik bewegt, beim Pausieren stehen bleibt und nicht zum Takt gehört.
+    static func nachempfunden(titel: String, stelle: Double, baender: Int = Tonspektrum.baender) -> [Float] {
+        let saat = titel.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 100_003 }
+        let schlag = stelle * Double(90 + saat % 50) / 60
+        let puls = exp(-4 * (schlag - schlag.rounded(.down)))
+        return (0..<baender).map { b in
+            let lage = Double(b) / Double(max(baender - 1, 1))
+            let phase = Double((saat + b * 7919) % 628) / 100
+            let welle = 0.5 + 0.25 * sin(stelle * (2.1 + Double(b % 5) * 0.7) + phase) + 0.25 * sin(stelle * (5.3 + Double(b % 3)) + phase * 2.7)
+            let huelle = 0.85 - 0.4 * lage
+            return Float(min(max(huelle * (0.25 + 0.65 * welle) + 0.35 * puls * (1 - lage) * (1 - lage), 0.04), 1))
+        }
+    }
+
+    static func zeit(_ sekunden: Double) -> String {
+        let s = max(Int(sekunden), 0)
+        return "\(s / 60):" + String(format: "%02d", s % 60)
+    }
+
+    /// Antwort von `me/player`.
+    static func lesen(_ antwort: Any?, jetzt: Date = Date()) -> Wiedergabe? {
+        guard let w = antwort as? [String: Any], let titel = w["item"] as? [String: Any],
+              let name = titel["name"] as? String else { return nil }
+        let album = titel["album"] as? [String: Any]
+        return Wiedergabe(
+            titel: name,
+            interpret: (titel["artists"] as? [[String: Any]])?.compactMap { $0["name"] as? String }.joined(separator: ", ") ?? "",
+            album: album?["name"] as? String ?? "",
+            jahr: String((album?["release_date"] as? String ?? "").prefix(4)),
+            geraet: (w["device"] as? [String: Any])?["name"] as? String ?? "",
+            spielt: w["is_playing"] as? Bool == true,
+            position: ((w["progress_ms"] as? NSNumber)?.doubleValue ?? 0) / 1000,
+            dauer: ((titel["duration_ms"] as? NSNumber)?.doubleValue ?? 0) / 1000, stand: jetzt)
+    }
+}
+
+/// Rechts in der Spotify-Kachel, solange kein Bereich gewählt ist: Pegel, wenn der Ton auf diesem Mac läuft,
+/// sonst die Angaben zur Wiedergabe.
+struct SpotifyAnzeige: View {
+    @State private var hier = false
+
+    var body: some View {
+        Group {
+            if hier { TonspektrumAnsicht() } else { LaeuftAnsicht() }
+        }
+        .task {
+            while !Task.isCancelled {
+                hier = Tonspektrum.aktuell.spotifyGibtTonAus
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+}
+
+private struct LaeuftAnsicht: View {
+    @Environment(\.u) private var u
+    @Environment(ConfigStore.self) private var store
+    @Environment(Tastatur.self) private var tastatur
+    @State private var lauf: Wiedergabe?
+    @State private var danach: [SpotifyWeb.Eintrag] = []
+
+    var body: some View {
+        GeometryReader { g in
+            VStack(alignment: .leading, spacing: 0.8 * u) {
+                Label(lauf.map { $0.geraet.isEmpty ? "Spotify" : "Spielt auf " + $0.geraet } ?? "Anderes Gerät",
+                      systemImage: "hifispeaker.fill")
+                    .schrift(u, 1.6, .bold).foregroundStyle(Color(hex: 0x1ED760))
+                Text(lauf?.titel ?? tastatur.spotify.titel).schrift(u, 3, .heavy).lineLimit(1).minimumScaleFactor(0.5)
+                Text(lauf?.interpret ?? tastatur.spotify.interpret).schrift(u, 2.2, .bold).lineLimit(1)
+                if let lauf {
+                    Text(lauf.album + (lauf.jahr.isEmpty ? "" : " · " + lauf.jahr))
+                        .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).lineLimit(1)
+                    fortschritt(lauf)
+                }
+                if let lauf {
+                    // Füllt, was übrig ist.
+                    TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
+                        Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
+                    }
+                    .frame(minHeight: 4 * u)
+                    .overlay(alignment: .topTrailing) {
+                        Text("Pegel nachempfunden").schrift(u, 1.1).foregroundStyle(Theme.gedimmt)
+                    }
+                } else {
+                    Spacer(minLength: 0)
+                }
+                // Nur wenn dafür noch Platz ist.
+                if let naechster = danach.first, g.size.height > 30 * u {
+                    Text("Als Nächstes: " + naechster.name + (naechster.unter.isEmpty ? "" : " · " + naechster.unter))
+                        .schrift(u, 1.6).foregroundStyle(Theme.gedimmt).lineLimit(1)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+        }
+        .padding(.horizontal, u)
+        .task {
+            let web = SpotifyWeb.aktuell
+            while !Task.isCancelled {
+                if web.angemeldet {
+                    let neu = await web.wiedergabe(store.config.spotifyClientID)
+                    // Die Warteschlange ändert sich mit dem Titel.
+                    if neu?.titel != lauf?.titel { danach = await web.warteschlange(store.config.spotifyClientID) ?? [] }
+                    lauf = neu
+                }
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    private func fortschritt(_ lauf: Wiedergabe) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { t in
+            let stelle = lauf.position(t.date)
+            VStack(spacing: 0.4 * u) {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.14))
+                        Capsule().fill(Color(hex: 0x1ED760)).frame(width: g.size.width * (lauf.dauer > 0 ? stelle / lauf.dauer : 0))
+                    }
+                }
+                .frame(height: 1.2 * u)
+                HStack {
+                    Text(Wiedergabe.zeit(stelle))
+                    Spacer()
+                    Text("−" + Wiedergabe.zeit(lauf.dauer - stelle))
+                }
+                .schrift(u, 1.6, .bold).monospacedDigit().foregroundStyle(Theme.gedimmt)
+            }
+        }
+    }
+}
