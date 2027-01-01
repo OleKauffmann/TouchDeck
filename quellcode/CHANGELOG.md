@@ -1,5 +1,9 @@
 # Release Log
 
+## 2.00 – 01.01.2027
+### Neu
+- Wetter: Regenzeile aus dem Radar, sobald in den nächsten zwei Stunden Regen kommt
+
 ## 1.91 – 01.01.2027
 ### Besser
 - Die Backup-Kachel heißt „DEVONthink-Backup“ und gehört zum neuen Modul „DEVONthink“

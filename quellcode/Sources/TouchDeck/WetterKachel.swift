@@ -11,6 +11,8 @@ struct WetterKachel: View {
     private var drohne: Bool { drohnenmodul && !allgemein }
     /// Angetippter Tag; ohne Auswahl gilt heute.
     @State private var gewaehlt: Date?
+    /// Radar der nächsten zwei Stunden.
+    @State private var regen: [Regenwert] = []
 
     var body: some View {
         Glas(waagerecht: 2, senkrecht: 1.6) {
@@ -19,14 +21,19 @@ struct WetterKachel: View {
                 let ku = u * min(max(min(g.size.width / (110 * u), g.size.height / (45 * u)), 0.6), 1.3)
                 TimelineView(.everyMinute) { t in
                     // Der Stundenverlauf erscheint nur, wenn er neben Kopf und Tagen noch Platz hat.
-                    let verlauf = g.size.height / ku >= 40 && g.size.width / ku >= 60 && !wetter.stunden.isEmpty
+                    // Die Radarzeile erscheint nur, wenn in den nächsten zwei Stunden Regen kommt.
+                    let radar = regen.filter { $0.zeit > t.date - 300 }
+                    let nass = radar.contains { $0.staerke > 0 }
+                    let zeile: CGFloat = nass ? 6 : 0
+                    let verlauf = g.size.height / ku - zeile >= 40 && g.size.width / ku >= 60 && !wetter.stunden.isEmpty
                     let tag = gewaehlt.map { max($0, Calendar.current.startOfDay(for: t.date)) }
                         ?? Calendar.current.startOfDay(for: t.date)
                     // Die Tage bleiben flach; was die Kachel an Höhe mehr hat, bekommt vor allem der Stundenverlauf.
-                    let rest = g.size.height / ku - 12.4
+                    let rest = g.size.height / ku - 12.4 - zeile
                     let tageshoehe = min(max(rest - 17, 0), 15.6 + max(rest - 32.6, 0) * 0.25, 21)
                     VStack(spacing: 1.2 * ku) {
                         kopf(t.date, breite: g.size.width / ku, ku)
+                        if nass { regenzeile(radar, ku) }
                         tage(t.date, breite: g.size.width / ku, markiert: verlauf ? tag : nil, ku)
                             .frame(height: verlauf ? tageshoehe * ku : nil)
                         if verlauf {
@@ -38,12 +45,31 @@ struct WetterKachel: View {
                 .transformEnvironment(\.drohnenwetter) { $0 = $0 && !allgemein }
             }
         }
+        .task(id: wetter.ort) {
+            regen = []
+            guard let ort = wetter.ort else { return }
+            while !Task.isCancelled {
+                let neu = await Regenwert.abrufen(ort)
+                if let neu { regen = neu }
+                try? await Task.sleep(for: .seconds(neu == nil ? 60 : 300))
+            }
+        }
         // Eine Weile nach dem Antippen zeigt die Kachel wieder heute.
         .task(id: gewaehlt) {
             guard gewaehlt != nil else { return }
             try? await Task.sleep(for: .seconds(120))
             if !Task.isCancelled { gewaehlt = nil }
         }
+    }
+
+    private func regenzeile(_ werte: [Regenwert], _ u: CGFloat) -> some View {
+        HStack(spacing: 1.4 * u) {
+            Image(systemName: "cloud.rain.fill").schrift(u, 2.4).foregroundStyle(Theme.blau)
+            Text(Regenwert.satz(werte)).schrift(u, 2.2, .bold).lineLimit(1).fixedSize()
+            Regenbalken(werte: werte)
+            Text("2 h").schrift(u, 1.5).foregroundStyle(Theme.gedimmt)
+        }
+        .frame(height: 4.8 * u)
     }
 
     /// `breite`: verfügbare Breite in `u`.

@@ -18,6 +18,12 @@ struct Regenwert: Equatable, Sendable {
         .sorted { $0.zeit < $1.zeit }
     }
 
+    static func abrufen(_ ort: Wetterdienst.Ort) async -> [Regenwert]? {
+        let antwort = await Wetterdienst.holen(String(format: "https://api.brightsky.dev/radar?lat=%.3f&lon=%.3f&distance=0&format=plain",
+                                                      ort.breite, ort.laenge))
+        return lesen(antwort, jetzt: Date())
+    }
+
     static func satz(_ werte: [Regenwert]) -> String {
         guard let erster = werte.first else { return "keine Radardaten" }
         let uhr = Date.FormatStyle.dateTime.hour().minute()
@@ -43,19 +49,7 @@ struct RegenradarKachel: View {
                 Ueberschrift(text: kachel.titel ?? "Regenradar")
                 Text(wetter.ohneOrt ? "Ort in den Einstellungen eintragen" : meldung ?? (werte.isEmpty ? "lädt …" : Regenwert.satz(werte)))
                     .schrift(u, 2.4, .bold).lineLimit(1).minimumScaleFactor(0.5)
-                GeometryReader { g in
-                    // 2,5 mm/h ist schon kräftiger Regen; stärkerer dehnt die Skala.
-                    let hoechst = max(werte.map(\.staerke).max() ?? 0, 2.5)
-                    HStack(alignment: .bottom, spacing: g.size.width * 0.006) {
-                        ForEach(werte, id: \.zeit) { w in
-                            RoundedRectangle(cornerRadius: 0.3 * u)
-                                .fill(w.staerke > 0 ? Theme.blau : .white.opacity(0.12))
-                                .frame(height: max(g.size.height * w.staerke / hoechst, 0.4 * u))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
-                }
+                Regenbalken(werte: werte)
                 HStack {
                     Text("jetzt"); Spacer(); Text("1 h"); Spacer(); Text("2 h")
                 }
@@ -66,13 +60,33 @@ struct RegenradarKachel: View {
             (werte, meldung) = ([], nil)
             guard let ort = wetter.ort else { return }
             while !Task.isCancelled {
-                let antwort = await Wetterdienst.holen(String(format: "https://api.brightsky.dev/radar?lat=%.3f&lon=%.3f&distance=0&format=plain",
-                                                              ort.breite, ort.laenge))
-                let neu = Regenwert.lesen(antwort, jetzt: Date())
+                let neu = await Regenwert.abrufen(ort)
                 if let neu { (werte, meldung) = (neu, nil) }
                 else if werte.isEmpty || Date().timeIntervalSince(werte[0].zeit) > 1800 { (werte, meldung) = ([], "Radar nicht erreichbar") }
                 try? await Task.sleep(for: .seconds(neu == nil ? 60 : 300))
             }
+        }
+    }
+}
+
+/// Ein Balken je fünf Minuten.
+struct Regenbalken: View {
+    @Environment(\.u) private var u
+    var werte: [Regenwert]
+
+    var body: some View {
+        GeometryReader { g in
+            // 2,5 mm/h ist schon kräftiger Regen; stärkerer dehnt die Skala.
+            let hoechst = max(werte.map(\.staerke).max() ?? 0, 2.5)
+            HStack(alignment: .bottom, spacing: g.size.width * 0.006) {
+                ForEach(werte, id: \.zeit) { w in
+                    RoundedRectangle(cornerRadius: 0.3 * u)
+                        .fill(w.staerke > 0 ? Theme.blau : .white.opacity(0.12))
+                        .frame(height: max(g.size.height * w.staerke / hoechst, 0.4 * u))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
         }
     }
 }
