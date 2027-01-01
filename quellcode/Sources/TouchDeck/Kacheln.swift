@@ -152,38 +152,48 @@ struct LaufwerkeKachel: View {
         Glas {
             VStack(spacing: 0.6 * u) {
                 Ueberschrift(text: kachel.titel ?? "Speicher").frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 0)
-                HStack(spacing: 0) {
-                    ForEach(pfade, id: \.self) { pfad in
-                        laufwerk(messwerte.laufwerke[pfad], name: (pfad as NSString).lastPathComponent)
-                            .frame(maxWidth: .infinity)
+                // Die Ringe richten sich nach dem Platz unter der Überschrift, damit nichts herausragt.
+                GeometryReader { g in
+                    let breite = g.size.width / CGFloat(max(pfade.count, 1)) / u - 0.6
+                    let hoehe = g.size.height / u
+                    // Lese- und Schreibrate nur, wenn darüber noch ein lesbarer Ring bleibt.
+                    let raten = hoehe >= 10.5
+                    let ring = max(0, min(11.5, breite, raten ? hoehe - 4.6 : hoehe))
+                    HStack(spacing: 0) {
+                        ForEach(pfade, id: \.self) { pfad in
+                            laufwerk(messwerte.laufwerke[pfad], name: (pfad as NSString).lastPathComponent, ring: ring, raten: raten)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
+                    .frame(width: g.size.width, height: g.size.height)
                 }
-                Spacer(minLength: 0)
             }
         }
     }
 
-    private func laufwerk(_ d: Messwerte.Laufwerk?, name: String) -> some View {
+    private func laufwerk(_ d: Messwerte.Laufwerk?, name: String, ring: CGFloat, raten: Bool) -> some View {
         let farbe = (d?.fuellstand ?? 0) > 0.8 ? Theme.orange : Theme.cyan
+        let mass = ring / 11.5
         return VStack(spacing: 0.4 * u) {
-            Ring(anteil: d?.fuellstand ?? 0, farbe: farbe, durchmesser: 11.5) {
+            Ring(anteil: d?.fuellstand ?? 0, farbe: farbe, durchmesser: ring) {
                 VStack(spacing: 0) {
-                    Text(d.map { "\(Int(($0.fuellstand * 100).rounded()))%" } ?? "–").schrift(u, 2.4, .bold)
-                    Text(d?.name ?? name).schrift(u, 1.2).foregroundStyle(Theme.einheit)
-                        .lineLimit(1).minimumScaleFactor(0.6).frame(width: 7.5 * u)
+                    Text(d.map { "\(Int(($0.fuellstand * 100).rounded()))%" } ?? "–").schrift(u, max(1.4, 2.4 * mass), .bold)
+                    Text(d?.name ?? name).schrift(u, max(0.9, 1.2 * mass)).foregroundStyle(Theme.einheit)
+                        .lineLimit(1).minimumScaleFactor(0.6).frame(width: 0.65 * ring * u)
                 }
             }
-            VStack(spacing: 0) {
-                if let d {
-                    Text("▼ \(Messwerte.rate(d.lesen))").foregroundStyle(Theme.cyan)
-                    Text("▲ \(Messwerte.rate(d.schreiben))").foregroundStyle(Theme.pink)
-                } else {
-                    Text("nicht\nverbunden").foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
+            if raten {
+                VStack(spacing: 0) {
+                    if let d {
+                        Text("▼ \(Messwerte.rate(d.lesen))").foregroundStyle(Theme.cyan)
+                        Text("▲ \(Messwerte.rate(d.schreiben))").foregroundStyle(Theme.pink)
+                    } else {
+                        Text("nicht\nverbunden").foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
+                    }
                 }
+                .schrift(u, 1.6)
+                .lineLimit(d == nil ? 2 : 1)
             }
-            .schrift(u, 1.6)
-            .lineLimit(d == nil ? 2 : 1)
         }
     }
 }

@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.02 – 01.01.2027
+### Behoben
+- Speicher: In niedrigen Kacheln ragten die Ringe oben heraus; sie richten sich jetzt nach dem Platz
+
 ## 3.01 – 01.01.2027
 ### Besser
 - Fehlgeschlagene oder überfällige Sicherungen stehen bei Time Machine und Synology rot hinterlegt
