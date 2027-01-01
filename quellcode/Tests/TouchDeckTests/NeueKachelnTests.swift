@@ -187,3 +187,9 @@ import Testing
     #expect(a == Wiedergabe.nachempfunden(titel: "Lied", stelle: 12))
     #expect(a != Wiedergabe.nachempfunden(titel: "Lied", stelle: 12.3))
 }
+
+@Test func mikrofonVerstaerkung() {
+    #expect(Mithoeren.verstaerkung(spitze: 0.07) > 9 && Mithoeren.verstaerkung(spitze: 0.07) < 11)
+    // Stille wird nicht beliebig hochgezogen, Lautes nicht abgeschwächt.
+    #expect(Mithoeren.verstaerkung(spitze: 0) == 30 && Mithoeren.verstaerkung(spitze: 1) == 1)
+}

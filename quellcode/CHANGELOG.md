@@ -1,5 +1,10 @@
 # Release Log
 
+## 2.50 – 01.01.2027
+### Neu
+- Spotify auf anderen Geräten: auf Wunsch echte Pegel über das Mikrofon („Mithören“), Mikrofon wählbar
+- Release Notes mit einem Klick auf die Version in der Titelleiste des Fensters
+
 ## 2.40 – 01.01.2027
 ### Neu
 - Spotify auf Alexa oder anderem Gerät: Anzeige mit Gerät, Titel, Album, Fortschritt und dem nächsten Titel

@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import EventKit
 import IOKit.hid
 import SwiftUI
@@ -29,7 +30,7 @@ final class Freigaben {
     }
 
     enum Art: String, CaseIterable {
-        case eingabe, bedienung, spotify, ton, kalender, downloads, netz
+        case eingabe, bedienung, spotify, ton, mikrofon, kalender, downloads, netz
 
         var name: String {
             switch self {
@@ -37,6 +38,7 @@ final class Freigaben {
             case .bedienung: "Bedienungshilfen"
             case .spotify: "Spotify steuern (Automation)"
             case .ton: "Systemaudio"
+            case .mikrofon: "Mikrofon"
             case .kalender: "Kalender"
             case .downloads: "Ordner „Downloads“"
             case .netz: "Lokales Netzwerk"
@@ -48,6 +50,7 @@ final class Freigaben {
             case .eingabe: "Berührungen des Touchscreens lesen"
             case .bedienung: "Touch als Klick weitergeben, Tastenkürzel und Medientasten senden"
             case .spotify: "Play, Pause, Lautstärke und laufender Titel"
+            case .mikrofon: "Pegel für Musik aus anderen Geräten im Raum; nichts wird gespeichert"
             case .ton: "Spektrum der Musik; nur der Ton von Spotify wird gelesen, nichts gespeichert"
             case .kalender: "Termine und Monatsblatt anzeigen"
             case .downloads: "Neueste Dateien zeigen"
@@ -62,6 +65,7 @@ final class Freigaben {
             case .bedienung: "Privacy_Accessibility"
             case .spotify: "Privacy_Automation"
             case .ton: "Privacy_ScreenCapture"
+            case .mikrofon: "Privacy_Microphone"
             case .kalender: "Privacy_Calendars"
             case .downloads: "Privacy_FilesAndFolders"
             case .netz: "Privacy_LocalNetwork"
@@ -106,6 +110,9 @@ final class Freigaben {
             case .ton:
                 let stand = gemerkt(Self.tonSchluessel)
                 return Eintrag(id: art, stand: stand, hinweis: stand == .erteilt ? "" : "„Prüfen“ spielt kurz einen sehr leisen Ton.")
+            case .mikrofon:
+                let s = AVCaptureDevice.authorizationStatus(for: .audio)
+                return Eintrag(id: art, stand: s == .authorized ? .erteilt : s == .notDetermined ? .offen : .fehlt)
             case .kalender:
                 let s = EKEventStore.authorizationStatus(for: .event)
                 return Eintrag(id: art, stand: s == .fullAccess ? .erteilt : s == .notDetermined ? .offen : .fehlt)
@@ -144,6 +151,10 @@ final class Freigaben {
             let probe = await Tonspektrum.probe()
             UserDefaults.standard.set(probe.gehoert, forKey: Self.tonSchluessel)
             if !probe.gehoert { oeffnen(art) }
+        case .mikrofon:
+            if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .audio)
+            } else { oeffnen(art) }
         case .kalender:
             if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
                 _ = try? await EKEventStore().requestFullAccessToEvents()

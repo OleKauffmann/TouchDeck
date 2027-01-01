@@ -258,7 +258,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         f.gebraucht = { [store, touch] in
             var art: Set<Freigaben.Art> = [.bedienung]
             if touch.geraetName != nil { art.insert(.eingabe) }
-            if store.config.aktiv(.spotify) { art.formUnion([.spotify, .ton]) }
+            if store.config.aktiv(.spotify) {
+                art.formUnion([.spotify, .ton])
+                if UserDefaults.standard.bool(forKey: Mithoeren.anSchluessel) { art.insert(.mikrofon) }
+            }
             let typen = Set(store.config.moeglicheKacheln.map(\.typ))
             if !typen.isDisjoint(with: [.kalender, .termin]) { art.insert(.kalender) }
             if typen.contains(.downloads) { art.insert(.downloads) }
@@ -301,8 +304,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster = Deckfenster(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 450),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel],
                               backing: .buffered, defer: false)
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        fenster.title = version.map { "TouchDeck \($0)" } ?? "TouchDeck"
+        // Die Version steht als Knopf daneben.
+        fenster.title = "TouchDeck"
         grundtitel = fenster.title
         fenster.identifier = NSUserInterfaceItemIdentifier("deck")
         fenster.appearance = NSAppearance(named: .darkAqua)
@@ -401,7 +404,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func titelKnoepfe() -> NSTitlebarAccessoryViewController {
         let halter = NSView()
         var x: CGFloat = 0
-        for (titel, zeichen, aktion) in [("Bearbeiten", "pencil", #selector(layoutBearbeiten)),
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        for (titel, zeichen, aktion) in [("Version \(version)", "sparkles", #selector(neuesZeigen)),
+                                         ("Bearbeiten", "pencil", #selector(layoutBearbeiten)),
                                          ("Vollbild", "arrow.up.left.and.arrow.down.right", #selector(vollbildUmschalten)),
                                          ("Menü", "gearshape", #selector(menueZeigen(_:))),
                                          ("Hilfe", "questionmark.circle", #selector(hilfeZeigen))] {
@@ -660,6 +665,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             punkt.submenu = untermenue
             menue.addItem(punkt)
         }
+        // Ein Klick auf die Version in der Mac-Menüleiste führt zu den Neuerungen.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let neues = NSMenu(title: "Version \(version)")
+        neues.addItem(withTitle: "Was ist neu …", action: #selector(neuesZeigen), keyEquivalent: "").target = self
+        let punkt = NSMenuItem()
+        punkt.submenu = neues
+        menue.addItem(punkt)
         NSApp.mainMenu = menue
     }
 

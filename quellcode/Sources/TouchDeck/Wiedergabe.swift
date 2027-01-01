@@ -94,14 +94,18 @@ private struct LaeuftAnsicht: View {
                     fortschritt(lauf)
                 }
                 if let lauf {
+                    mikrofonZeile
                     // Füllt, was übrig ist.
-                    TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
-                        Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
+                    Group {
+                        if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
+                            MithoerBalken()
+                        } else {
+                            TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
+                                Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
+                            }
+                        }
                     }
                     .frame(minHeight: 4 * u)
-                    .overlay(alignment: .topTrailing) {
-                        Text("Pegel nachempfunden").schrift(u, 1.1).foregroundStyle(Theme.gedimmt)
-                    }
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -126,6 +130,31 @@ private struct LaeuftAnsicht: View {
                 try? await Task.sleep(for: .seconds(5))
             }
         }
+    }
+
+    /// Woher die Balken kommen, mit Schalter.
+    private var mikrofonZeile: some View {
+        let m = Mithoeren.aktuell
+        return HStack(spacing: u) {
+            Spacer(minLength: 0)
+            if m.verweigert && m.an {
+                knopf("Mikrofon nicht erlaubt ›", "mic.slash") { Freigaben.aktuell.zeigen() }
+            } else if m.an {
+                knopf((m.geraetName.isEmpty ? "Mikrofon" : m.geraetName) + " ›", "mic.fill") { m.wechseln() }
+            } else {
+                Text("Pegel nachempfunden").schrift(u, 1.2).foregroundStyle(Theme.gedimmt)
+            }
+            knopf(m.an ? "Aus" : "Mithören", m.an ? "xmark" : "mic") { m.schalten(!m.an) }
+        }
+    }
+
+    private func knopf(_ text: String, _ symbol: String, _ tun: @escaping () -> Void) -> some View {
+        Label(text, systemImage: symbol)
+            .schrift(u, 1.5, .bold).lineLimit(1)
+            .padding(.horizontal, 1.2 * u).padding(.vertical, 0.7 * u)
+            .background(Capsule().fill(.white.opacity(0.10)))
+            .contentShape(Capsule())
+            .onTapGesture { if !Sperre.aktiv { tun() } }
     }
 
     private func fortschritt(_ lauf: Wiedergabe) -> some View {
