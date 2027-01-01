@@ -483,9 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if fehlen > 0 { eintrag("⚠︎ Berechtigungen … (\(fehlen) \(fehlen == 1 ? "fehlt" : "fehlen"))", #selector(freigabenZeigen)) }
         if let h = touch.hindernis { eintrag("⚠︎ Touch: \(h.text) …", #selector(touchFreigeben)) }
         menu.addItem(.separator())
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         eintrag("Hilfe …", #selector(hilfeZeigen))
-        eintrag("Was ist neu in \(version) …", #selector(neuesZeigen))
         eintrag("Nach Updates suchen …", #selector(updateSuchen))
         menu.addItem(.separator())
         eintrag("TouchDeck beenden", #selector(beenden))
@@ -672,7 +670,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func leistenMenue() {
         let menue = NSMenu()
         menuNeedsUpdate(menue)
-        let knoepfe = [#selector(layoutBearbeiten), #selector(hilfeZeigen), #selector(neuesZeigen)]
+        let knoepfe = [#selector(layoutBearbeiten), #selector(hilfeZeigen)]
         for punkt in menue.items where knoepfe.contains(where: { $0 == punkt.action }) {
             menue.removeItem(punkt)
         }
@@ -709,7 +707,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Ein Klick auf die Version in der Mac-Menüleiste führt zu den Neuerungen.
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let neues = NSMenu(title: "Version \(version)")
-        neues.addItem(withTitle: "Was ist neu …", action: #selector(neuesZeigen), keyEquivalent: "").target = self
+        neues.addItem(withTitle: "Release Notes …", action: #selector(neuesZeigen), keyEquivalent: "").target = self
         let punkt = NSMenuItem()
         punkt.submenu = neues
         menue.addItem(punkt)

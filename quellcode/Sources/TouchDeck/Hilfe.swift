@@ -40,7 +40,7 @@ struct Hilfethema: Identifiable, Equatable {
             Bundle.main.url(forResource: name, withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         }
         let neu = lesen(datei("CHANGELOG")).flatMap { ["#### \($0.titel)"] + $0.zeilen }
-        return lesen(datei("Hilfe")) + [Hilfethema(id: "neu", titel: "Was ist neu", zeilen: neu)]
+        return lesen(datei("Hilfe")) + [Hilfethema(id: "neu", titel: "Release Notes", zeilen: neu)]
     }
 }
 
@@ -54,7 +54,7 @@ final class Hilfe {
     /// Öffnet die Hilfe beim passenden Kapitel.
     func zeigen(_ thema: String) {
         (self.thema, suche) = (thema, "")
-        defer { fenster?.title = thema == "neu" ? "TouchDeck – Was ist neu" : "TouchDeck Hilfe" }
+        defer { fenster?.title = thema == "neu" ? "TouchDeck – Release Notes" : "TouchDeck Hilfe" }
         if fenster == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: HilfeAnsicht(hilfe: self)))
             w.styleMask = [.titled, .closable, .resizable, .miniaturizable]

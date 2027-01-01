@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.11 – 01.01.2027
+### Besser
+- „Was ist neu“ steht nicht mehr im Menü; die Release Notes öffnen sich über „Version“ in der Titelleiste oder in der Mac-Menüleiste
+
 ## 4.10 – 01.01.2027
 ### Behoben
 - Tasten ab der sechsten Spalte eines Tastenfelds lassen sich wieder verschieben, bearbeiten und entfernen; Ordner dort öffnen wieder
