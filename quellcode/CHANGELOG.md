@@ -1,5 +1,11 @@
 # Release Log
 
+## 4.05 – 01.01.2027
+### Neu
+- Kachel „Auto (Volvo)“: Ladestand, Reichweite, Laden, Schloss, offene Türen und Warnungen, mit Tasten für Schloss und Klima; über die Volvo-Integration von Home Assistant
+### Besser
+- FRITZ!Box-Kachel deutlich besser lesbar, von Ole Kauffmann
+
 ## 4.04 – 01.01.2027
 ### Besser
 - Das Mischpult Allen & Heath SQ ist jetzt ein eigenes Plugin. Damit sind alle Funktionen Plugins; Layouts, Tasten und die Adresse des Pults bleiben erhalten

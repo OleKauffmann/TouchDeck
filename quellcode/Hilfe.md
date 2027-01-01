@@ -169,6 +169,12 @@ Licht, Steckdosen, Schalter, Ventilatoren, Szenen, Skripte und Knöpfe lassen si
 - **Token abgelehnt** oder **Anmeldung abgelaufen:** neu anmelden.
 - **keine Verbindung:** Adresse und Netzwerk prüfen.
 
+### Auto (Volvo)
+
+Die Kachel **Auto (Volvo)** zeigt Ladestand und Reichweite, ob geladen wird, ob das Auto verriegelt ist, offene Türen und Klappen, Warnungen und den Kilometerstand. Darunter liegen Tasten zum Verriegeln, Entriegeln (mit Rückfrage) und für die Klima; sie lassen sich beim Bearbeiten ausblenden. Was Dein Auto nicht meldet, fehlt in der Kachel.
+
+Voraussetzung ist die Integration **Volvo** in Home Assistant. Sie braucht einen kostenlosen API-Schlüssel von developer.volvocars.com; die Anleitung steht unter home-assistant.io/integrations/volvo. Ist sie eingerichtet, findet TouchDeck das Auto von selbst.
+
 ## Mischpult Allen & Heath SQ {#sq}
 Plugin einschalten und die IP-Adresse des Pults eintragen oder **Im Netz suchen**. Eine Anmeldung ist nicht nötig.
 

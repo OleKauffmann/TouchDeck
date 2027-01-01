@@ -12,6 +12,9 @@ struct HAVerzeichnis: Equatable, Sendable {
         var versteckt = false
         /// Diagnose oder Konfiguration, etwa Signalstärke.
         var nebensache = false
+        /// Integration, die den Eintrag mitbringt, und deren Kennung für den Wert.
+        var plattform: String?
+        var schluessel: String?
     }
 
     var raeume: [String: Raum] = [:]
@@ -42,7 +45,8 @@ struct HAVerzeichnis: Equatable, Sendable {
             let o = ergebnis as? [String: Any]
             eintraege = Dictionary((o?["entities"] as? [[String: Any]] ?? []).compactMap { e in
                 (e["ei"] as? String).map { ($0, Eintrag(raum: e["ai"] as? String, geraet: e["di"] as? String,
-                                                        versteckt: e["hb"] as? Bool ?? false, nebensache: e["ec"] != nil)) }
+                                                        versteckt: e["hb"] as? Bool ?? false, nebensache: e["ec"] != nil,
+                                                        plattform: e["pl"] as? String, schluessel: e["tk"] as? String)) }
             }, uniquingKeysWith: { a, _ in a })
         }
     }

@@ -12,7 +12,8 @@ final class HomeAssistantErweiterung: TouchDeckPlugin {
     override var name: String { "Home Assistant" }
 
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "haWert", name: "Home Assistant", breite: 4, hoehe: 5, titelHinweis: "Name aus Home Assistant")]
+        [KachelArt(typ: "haWert", name: "Home Assistant", breite: 4, hoehe: 5, titelHinweis: "Name aus Home Assistant"),
+         KachelArt(typ: "haAuto", name: "Auto (Volvo)", breite: 7, hoehe: 8, titelHinweis: "Name des Autos")]
     }
     override var freigaben: Set<String> { ["netz"] }
     override var dauerFreigaben: Set<String> { ["netz"] }
@@ -32,8 +33,12 @@ final class HomeAssistantErweiterung: TouchDeckPlugin {
         return VerbindungsHinweis(titel: "Home Assistant nicht verbunden", grund: ha.meldung) { HomeAssistant.aktuell.neuVerbinden() }
     }
 
-    override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(HAKachel(daten: daten)) }
-    override func kachelEinstellungen(_ typ: String, _ daten: Binding<KachelDaten>) -> AnyView { AnyView(HAKachelWahl(daten: daten)) }
+    override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
+        typ == "haAuto" ? AnyView(HAAutoKachel(daten: daten)) : AnyView(HAKachel(daten: daten))
+    }
+    override func kachelEinstellungen(_ typ: String, _ daten: Binding<KachelDaten>) -> AnyView {
+        typ == "haAuto" ? AnyView(HAAutoWahl(daten: daten)) : AnyView(HAKachelWahl(daten: daten))
+    }
 
     override func ziel(_ typ: String) -> String? { Self.seite(Self.adresse) }
 
