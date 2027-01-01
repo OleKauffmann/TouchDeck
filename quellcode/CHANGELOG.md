@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.92 – 01.01.2027
+### Behoben
+- Spotify: Auch wenn die Musik auf diesem Mac läuft, stehen Album, Jahr, Fortschritt und „Als Nächstes“ über den Balken
+
 ## 3.91 – 01.01.2027
 ### Behoben
 - Claude-Verbrauch (Plugin 1.01): In kleinen Kacheln ragte der Inhalt oben hinaus und die Woche war abgeschnitten
