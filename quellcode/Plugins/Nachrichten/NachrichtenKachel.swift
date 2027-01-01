@@ -17,7 +17,7 @@ struct NachrichtenKachel: View {
                 let neu = chats.reduce(0) { $0 + $1.ungelesen }
                 Ueberschrift(text: (daten.titel ?? "Nachrichten") + (neu > 0 ? " · \(neu) neu" : ""))
                 if gesperrt {
-                    Text("Festplattenvollzugriff fehlt. Freigaben öffnen ›").schrift(u, 1.7, .bold).foregroundStyle(Theme.orange)
+                    Text("Festplattenvollzugriff fehlt. Berechtigungen öffnen ›").schrift(u, 1.7, .bold).foregroundStyle(Theme.orange)
                         .multilineTextAlignment(.center).contentShape(Rectangle())
                         .onTapGesture { if !Sperre.aktiv { Wirt.freigabenZeigen() } }
                 }

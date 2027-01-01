@@ -56,7 +56,7 @@ struct DownloadsKachel: View {
             VStack(alignment: .leading, spacing: 0.6 * u) {
                 Ueberschrift(text: daten.titel ?? "Downloads")
                 if dateien == nil {
-                    Text("Keine Freigabe für den Ordner „Downloads“").schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
+                    Text("Keine Berechtigung für den Ordner „Downloads“").schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
                 } else if dateien?.isEmpty == true {
                     Text("Der Ordner ist leer").schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
                 }

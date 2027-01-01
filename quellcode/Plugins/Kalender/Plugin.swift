@@ -29,7 +29,7 @@ private struct KalenderWahl: View {
         let quelle = Kalender.aktuell
         Section("Inhalt") {
             if quelle.zugriff != .erlaubt {
-                Text("TouchDeck braucht die Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender.")
+                Text("TouchDeck braucht die Berechtigung unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender.")
             }
             ForEach(quelle.kalender) { k in
                 Toggle(isOn: Binding {

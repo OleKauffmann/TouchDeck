@@ -233,7 +233,7 @@ struct TonspektrumAnsicht: View {
                 // Auch hier, damit ein neu gestartetes Spotify wieder gefunden wird.
                 let _ = Tonspektrum.aktuell.pruefen()
                 if Tonspektrum.aktuell.nurStille {
-                    Text("Kein Signal. Freigaben prüfen ›").schrift(u, 1.5, .bold).foregroundStyle(Theme.orange)
+                    Text("Kein Signal. Berechtigungen prüfen ›").schrift(u, 1.5, .bold).foregroundStyle(Theme.orange)
                         .onTapGesture { Wirt.freigabenZeigen() }
                 }
             }

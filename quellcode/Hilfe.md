@@ -2,11 +2,11 @@
 TouchDeck ist ein Dashboard mit Tastenfeld: links Kacheln mit Werten, rechts Tasten, die Programme starten oder Aktionen auslösen.
 
 - **Bearbeiten** (oben rechts) ändert die Anordnung und die Tasten.
-- **Menü** (oben rechts oder das Symbol in der Menüleiste) wechselt das Layout und öffnet Einstellungen und Hilfe.
+- **Menü** (oben rechts oder das Symbol in der Menüleiste) wechselt das Layout und öffnet die Einstellungen.
 - Neue Installationen beginnen mit dem Layout „Standard“: Prozessor, Arbeitsspeicher, Netzwerk, Speicher, Wetter und zwölf Tasten für Programme, die jeder Mac mitbringt. Wer TouchDeck schon länger nutzt, fügt es unter **Einstellungen → Bibliothek und Layouts** hinzu.
 
 ## Einrichtung und Bildschirm {#einrichtung}
-Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über **Menü → Einrichtung** oder **Einstellungen**.
+Beim ersten Start öffnet sich die Einrichtung. Alles, was dort steht, findest Du später unter **Menü → Einstellungen**.
 
 - **Bildschirm:** TouchDeck öffnet auf dem gewählten Bildschirm, auch wenn er erst nach dem Start bereit ist. Im Format „hochkant“ füllt das Fenster ihn aus.
 - **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
@@ -19,9 +19,9 @@ Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über *
 ## Touch-Bedienung {#touch}
 Wähle unter **Einstellungen → Bildschirm** den Touch-Monitor. TouchDeck liest den Touchscreen dann selbst und legt Berührungen auf diesen Bildschirm, solange es läuft.
 
-Dafür braucht TouchDeck zwei Freigaben von macOS: **Eingabeüberwachung** und **Bedienungshilfen**. Fehlt eine, zeigt der Abschnitt „Bildschirm“ sie mit einem Knopf zum Öffnen. Danach TouchDeck neu starten.
+Dafür braucht TouchDeck zwei Berechtigungen von macOS: **Eingabeüberwachung** und **Bedienungshilfen**. Fehlt eine, zeigt der Abschnitt „Bildschirm“ sie mit einem Knopf zum Öffnen. Danach TouchDeck neu starten.
 
-**Der Schalter steht auf „an“, aber es geht nicht:** Dann ist der Eintrag veraltet. Wähle „Freigaben zurücksetzen und neu starten“ und erteile beide Freigaben neu.
+**Der Schalter steht auf „an“, aber es geht nicht:** Dann ist der Eintrag veraltet. Wähle „Berechtigungen zurücksetzen und neu starten“ und erteile beide Berechtigungen neu.
 
 Erprobt ist die Touch-Bedienung mit einem 10″-Display mit WingCool-Touch („T16PB“), dort auch mit mehreren Fingern. Andere USB-Touchscreens werden erkannt, sind aber noch nicht an echten Geräten geprüft.
 
@@ -101,7 +101,7 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**, darü
 
 ## Nachrichten und WhatsApp
 
-Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Zeit sortiert, mit Zahl der ungelesenen. Antippen zeigt den Text für 15 Sekunden, ein zweites Antippen öffnet den Chat. Nötig ist der **Festplattenvollzugriff** (Menü → Freigaben); TouchDeck darf damit alle Dateien lesen, liest für diese Kachel aber nur die beiden Chat-Datenbanken, speichert und verschickt nichts. Mit der Erlaubnis für **Kontakte** stehen Namen statt Nummern. WhatsApp hat dafür keine offizielle Schnittstelle; nach einem Update kann die Anzeige dort ausfallen.
+Eine Kachel mit den neuesten Chats aus **Nachrichten** und **WhatsApp**, nach Zeit sortiert, mit Zahl der ungelesenen. Antippen zeigt den Text für 15 Sekunden, ein zweites Antippen öffnet den Chat. Nötig ist der **Festplattenvollzugriff** (Einstellungen → Berechtigungen); TouchDeck darf damit alle Dateien lesen, liest für diese Kachel aber nur die beiden Chat-Datenbanken, speichert und verschickt nichts. Mit der Erlaubnis für **Kontakte** stehen Namen statt Nummern. WhatsApp hat dafür keine offizielle Schnittstelle; nach einem Update kann die Anzeige dort ausfallen.
 
 ## Bedienen mit der Maus
 
@@ -157,7 +157,7 @@ Ort und Vorhersagetage gelten für alle Wetterkacheln.
 Ort, Vorschau und Grenzwerte stehen unter **Einstellungen → Plugins → Wetter und Flugampel**. Ist dort **Drohnenwetter** eingeschaltet, zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
 
 ## Plugins {#plugins}
-Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus, von Wetter und Kalender über Timer und Time Machine bis Home Assistant, Mischpult und Spotify. Ein ausgeschaltetes Plugin erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
+Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus, von Wetter und Kalender über Timer und Time Machine bis Home Assistant, Mischpult und Spotify. Ein ausgeschaltetes Plugin erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Berechtigungen ab. Vorhandene Kacheln und Tasten bleiben erhalten.
 
 ## Home Assistant {#homeassistant}
 Plugin einschalten, Adresse eintragen und mit Benutzername und Passwort anmelden, bei Bedarf mit Zwei-Faktor-Code. Das Passwort wird nicht gespeichert, nur das Anmelde-Token. Alternativ geht ein langlebiges Zugriffstoken.
@@ -184,7 +184,7 @@ Fader mit Pegelanzeige, Mutes, Szenen, SoftKeys, EQ und Player. Befehle werden n
 Zeigt die Auslastung eines Claude-Abos. Dazu liest TouchDeck, nur wenn die Kachel verwendet wird, das Anmelde-Token von Claude Code aus dem Schlüsselbund und fragt damit api.anthropic.com ab.
 
 ## Berechtigungen {#rechte}
-**Menü → Freigaben …** zeigt alle Erlaubnisse, die Deine eingeschalteten Funktionen brauchen, mit ihrem Stand. „Erlauben“ bzw. „Prüfen“ fragt macOS oder öffnet die passende Liste. Fehlt etwas, steht die Zahl schon im Menü; ist die Touch-Bedienung blockiert, öffnet sich das Fenster beim Start von selbst. Wirkt ein Eintrag trotz Schalter nicht, hilft „Alle zurücksetzen und neu fragen“.
+**Einstellungen → Berechtigungen** zeigt alle Erlaubnisse, die Deine eingeschalteten Funktionen brauchen, mit ihrem Stand. „Erlauben“ bzw. „Prüfen“ fragt macOS oder öffnet die passende Liste. Fehlt etwas, steht **Berechtigungen** mit der Zahl auch direkt im Menü; ist die Touch-Bedienung blockiert, öffnet sich das Fenster beim Start von selbst. Wirkt ein Eintrag trotz Schalter nicht, hilft „Alle zurücksetzen und neu fragen“.
 
 Je nach Funktion fragt macOS nach: Bedienungshilfen (Tastenkürzel, Text, Medientasten, Touch), Eingabeüberwachung (Touch), Automation (Spotify), Kalender (nur lesend) und lokales Netzwerk.
 

@@ -211,7 +211,7 @@ struct TerminKachel: View {
                 VStack(alignment: .leading, spacing: 0.6 * u) {
                     kopf(tag.start)
                     if quelle.zugriff != .erlaubt {
-                        hinweis(quelle.zugriff == .offen ? "warte auf Freigabe" : "Freigabe fehlt: Systemeinstellungen → Datenschutz → Kalender")
+                        hinweis(quelle.zugriff == .offen ? "warte auf Berechtigung" : "Berechtigung fehlt: Systemeinstellungen → Datenschutz → Kalender")
                     } else if termine.isEmpty {
                         hinweis(versatz == 0 ? "keine Termine mehr" : "keine Termine")
                     } else {

@@ -250,7 +250,7 @@ final class Tastatur {
 
     private func darfSenden() -> Bool {
         if Senden.erlaubt { return true }
-        melden("Für Tastenkürzel, Text und Medientasten braucht TouchDeck die Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen.")
+        melden("Für Tastenkürzel, Text und Medientasten braucht TouchDeck die Berechtigung unter Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen.")
         return false
     }
 

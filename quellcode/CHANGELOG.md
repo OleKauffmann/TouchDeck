@@ -1,5 +1,11 @@
 # Release Log
 
+## 4.07 – 01.01.2027
+### Besser
+- Menü neu geordnet und ohne Doppeltes: Neben „Hilfe“, „Version“, „Bearbeiten“ und „Vollbild“ in der Titelleiste stehen diese Punkte nicht noch einmal im Menü
+- „Einrichtung“ entfällt im Menü, alles steht unter „Einstellungen“
+- „Freigaben“ heißt jetzt „Berechtigungen“ und steht in den Einstellungen; im Menü nur, wenn etwas fehlt
+
 ## 4.06 – 01.01.2027
 ### Behoben
 - Hinweise, Update-Fragen und andere Fenster von TouchDeck rutschen nicht mehr hinter das Deck

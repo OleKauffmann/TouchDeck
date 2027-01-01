@@ -481,20 +481,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(Punkt.unter("Layout wechseln", store.config.layouts.map { l in
             Punkt(l.name, an: l.id == store.config.layout.id) { [editor] in editor.waehlen(l.id) }
         }))
+        eintrag("Bearbeiten", #selector(layoutBearbeiten), an: editor.aktiv)
+        menu.addItem(.separator())
         eintrag("Vollbild", #selector(vollbildUmschalten), an: vollbild.aktiv)
         menu.addItem(anheftenMenue())
         eintrag("Mac-Menüleiste verdecken", #selector(menueleisteUmschalten), an: store.config.ohneMenueleiste)
-        eintrag("Bearbeiten", #selector(layoutBearbeiten), an: editor.aktiv)
+        menu.addItem(.separator())
         eintrag("Einstellungen …", #selector(einstellungenZeigen))
+        // Berechtigungen stehen in den Einstellungen; im Menü nur, wenn etwas fehlt.
         Freigaben.aktuell.lesen()
         let fehlen = Freigaben.aktuell.fehlende
-        eintrag(fehlen == 0 ? "Freigaben …" : "⚠︎ Freigaben … (\(fehlen) fehlen)", #selector(freigabenZeigen))
-        eintrag("Einrichtung …", #selector(einrichtungZeigen))
-        eintrag("Hilfe …", #selector(hilfeZeigen))
-        eintrag("Nach Updates suchen …", #selector(updateSuchen))
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        eintrag("Version \(version) – Was ist neu …", #selector(neuesZeigen))
+        if fehlen > 0 { eintrag("⚠︎ Berechtigungen … (\(fehlen) \(fehlen == 1 ? "fehlt" : "fehlen"))", #selector(freigabenZeigen)) }
         if let h = touch.hindernis { eintrag("⚠︎ Touch: \(h.text) …", #selector(touchFreigeben)) }
+        menu.addItem(.separator())
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        eintrag("Hilfe …", #selector(hilfeZeigen))
+        eintrag("Was ist neu in \(version) …", #selector(neuesZeigen))
+        eintrag("Nach Updates suchen …", #selector(updateSuchen))
         menu.addItem(.separator())
         eintrag("TouchDeck beenden", #selector(beenden))
     }
@@ -746,11 +749,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         aufklappen(menue)
     }
 
-    /// Das Menü der Titel- und Menüleiste; „Vollbild“ und „Bearbeiten“ haben in der Leiste eigene Knöpfe.
+    /// Das Menü der Titelleiste und im Vollbild: ohne das, was daneben schon als Knopf steht.
     private func vollbildMenue() {
         let menue = NSMenu()
         menuNeedsUpdate(menue)
-        for punkt in menue.items where [#selector(vollbildUmschalten), #selector(layoutBearbeiten)].contains(punkt.action) {
+        var knoepfe = [#selector(vollbildUmschalten), #selector(layoutBearbeiten)]
+        if !vollbild.aktiv { knoepfe += [#selector(hilfeZeigen), #selector(neuesZeigen)] }
+        for punkt in menue.items where knoepfe.contains(where: { $0 == punkt.action }) {
             menue.removeItem(punkt)
         }
         aufklappen(menue)

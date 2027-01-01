@@ -79,9 +79,10 @@ struct AppPanel: View {
         }
         Section {
             if !editor.einrichtung {
-                zeile(.bildschirm, "display", TouchEingabe.aktuell.freigabeFehlt ? "Freigabe fehlt"
+                zeile(.bildschirm, "display", TouchEingabe.aktuell.freigabeFehlt ? "Berechtigung fehlt"
                       : store.config.bildschirm.flatMap { $0.isEmpty ? nil : $0 } ?? "beliebig")
                 zeile(.allgemein, "gearshape", "")
+                berechtigungen
             }
             zeile(.plugins, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
         }
@@ -97,6 +98,22 @@ struct AppPanel: View {
                 }
             }
         }
+    }
+
+    /// Öffnet das eigene Fenster; der Stand steht schon in der Zeile.
+    private var berechtigungen: some View {
+        let fehlen = Freigaben.aktuell.fehlende
+        return Button { Freigaben.aktuell.zeigen() } label: {
+            HStack {
+                Label("Berechtigungen", systemImage: "lock.shield")
+                Spacer()
+                Text(fehlen == 0 ? "vollständig" : "\(fehlen) \(fehlen == 1 ? "fehlt" : "fehlen")").foregroundStyle(.secondary)
+                Image(systemName: "arrow.up.forward.square").foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 30).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onAppear { Freigaben.aktuell.lesen() }
     }
 
     private func zeile(_ ziel: Seite, _ symbol: String, _ stand: String) -> some View {
@@ -268,7 +285,7 @@ private struct BildschirmWahl: View {
                 ForEach(namen + (gewaehlt.isEmpty || namen.contains(gewaehlt) ? [] : [gewaehlt]), id: \.self) { Text($0).tag($0) }
             }
             LabeledContent("Touch", value: touch.hindernis?.text ?? touch.geraetName ?? "kein Touchscreen gefunden")
-            Button("Alle Freigaben prüfen …") { Freigaben.aktuell.zeigen() }
+            Button("Alle Berechtigungen prüfen …") { Freigaben.aktuell.zeigen() }
             if touch.freigabeFehlt {
                 Text("Für die Touch-Bedienung braucht TouchDeck zwei Freigaben. Jeweils „Öffnen“ wählen, TouchDeck einschalten und danach neu starten.")
                     .font(.callout)
@@ -277,7 +294,7 @@ private struct BildschirmWahl: View {
                 Button("TouchDeck neu starten") { touch.neuerProgrammstart() }
                 Text("Steht der Schalter schon auf „an“ und es geht trotzdem nicht, ist der Eintrag veraltet:")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Freigaben zurücksetzen und neu starten") { touch.freigabenZuruecksetzen() }
+                Button("Berechtigungen zurücksetzen und neu starten") { touch.freigabenZuruecksetzen() }
             }
         }
     }

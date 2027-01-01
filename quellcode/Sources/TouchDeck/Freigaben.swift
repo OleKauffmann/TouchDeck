@@ -177,7 +177,7 @@ final class Freigaben {
         lesen()
         if fenster == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: FreigabenAnsicht()))
-            w.title = "TouchDeck Freigaben"
+            w.title = "TouchDeck Berechtigungen"
             w.styleMask = [.titled, .closable, .resizable]
             w.setContentSize(NSSize(width: 620, height: 560))
             w.isReleasedWhenClosed = false
@@ -210,7 +210,7 @@ private struct FreigabenAnsicht: View {
                 Button("TouchDeck neu starten") { TouchEingabe.aktuell.neuerProgrammstart() }
                 Spacer()
                 Button("Alle zurücksetzen und neu fragen …") {
-                    guard Dialog.fragen("Alle Freigaben von TouchDeck zurücksetzen? macOS fragt danach neu.", knopf: "Zurücksetzen") else { return }
+                    guard Dialog.fragen("Alle Berechtigungen von TouchDeck zurücksetzen? macOS fragt danach neu.", knopf: "Zurücksetzen") else { return }
                     UserDefaults.standard.removeObject(forKey: "freigabeTon")
                     TouchEingabe.aktuell.freigabenZuruecksetzen(alle: true)
                 }
